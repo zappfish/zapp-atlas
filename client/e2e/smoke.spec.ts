@@ -458,6 +458,7 @@ async function experimentOf(page: Page, nickname: string) {
   });
   return {
     path: `/research-groups/${groups[0].id}/studies/${study.id}/experiments/${experiment.id}`,
+    addExposure: (data: object) => post(`/api/experiments/${experiment.id}/exposures`, data),
     exposures: async () =>
       (await (await page.request.get(`/api/studies/${study.id}`)).json()).experiment[0]
         .exposure_event,
@@ -511,6 +512,57 @@ test("an exposure event is saved without what was removed from its card", async 
   const [single] = await experiment.exposures();
   expect(single.regimen.exposure_regimen_type).toBe("single");
   expect(single.regimen.total_exposure_duration ?? null).toBeNull();
+});
+
+test("a number or a stage that cannot be read stops the save", async ({ page }) => {
+  await signIn(page);
+  const experiment = await experimentOf(page, "Unreadable values test");
+  await experiment.addExposure({
+    route: "aquatic_environment",
+    regimen: { exposure_regimen_type: "continuous" },
+    stressor: [
+      { chemical_id: "CHEBI:41774", concentration: { numeric_value: 10, unit: "µM" } },
+    ],
+    exposure_start_stage: "ZFS:0000019",
+  });
+  await page.goto(experiment.path);
+
+  const event = page.getByRole("form", { name: "Exposure event 1" });
+  const save = event.getByRole("button", { name: "Save exposure event" });
+  // The card's own toggle is its first; the info buttons inside open too.
+  await event.locator("button[aria-expanded]").first().click();
+
+  const concentration = event.getByRole("textbox", { name: "Substance concentration" });
+  await concentration.fill("10x");
+  await save.click();
+  await expect(event.getByText("Enter a number, e.g. 10 or 2.5.")).toBeVisible();
+  await expect(save).toBeVisible();
+  await concentration.fill("12");
+
+  const start = event.getByRole("textbox", { name: "Start stage" });
+  await start.fill("soon");
+  await save.click();
+  await expect(event.getByText("Enter a number, e.g. 72.")).toBeVisible();
+  await expect(save).toBeVisible();
+
+  // Neither refusal replaced what was stored with nothing.
+  expect(await experiment.exposures()).toMatchObject([
+    {
+      stressor: [{ concentration: { numeric_value: 10, unit: "µM" } }],
+      exposure_start_stage: "ZFS:0000019",
+    },
+  ]);
+
+  await start.fill("30");
+  await save.click();
+  await expect(save).toBeHidden();
+  expect(await experiment.exposures()).toMatchObject([
+    {
+      stressor: [{ concentration: { numeric_value: 12, unit: "µM" } }],
+      // 30 hpf, as the stage it falls in.
+      exposure_start_stage: "ZFS:0000030",
+    },
+  ]);
 });
 
 // A valid PNG, one red pixel: the server reads an upload's first bytes.

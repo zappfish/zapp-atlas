@@ -10,25 +10,26 @@ const DECIMAL = /^\d+(\.\d+)?$/;
  * A number and the unit it is in, as one value.
  *
  * What is typed and the unit chosen are held here, and the form is given a
- * quantity only once there is a number. A unit with no number measures
- * nothing, so it is never the form's value.
+ * quantity once something is typed. A unit with no number measures nothing,
+ * so it is never the form's value. Text that is not a number is given as
+ * typed, for the schema to refuse: given as nothing, it would be saved as no
+ * quantity, over the one stored.
  */
 export const useQuantity = (name: string, defaultUnit: string) => {
   const { field } = useController({ name });
-  const saved = field.value as Quantity | undefined;
+  const saved = field.value as Quantity | null | undefined;
   const [text, setText] = useState(
-    saved?.numeric_value === undefined ? "" : String(saved.numeric_value),
+    saved?.numeric_value == null ? "" : String(saved.numeric_value),
   );
   const [unit, setUnit] = useState(saved?.unit ?? defaultUnit);
 
-  const isNumber = DECIMAL.test(text.trim());
   const hold = (nextText: string, nextUnit: string) => {
     setText(nextText);
     setUnit(nextUnit);
     field.onChange(
-      DECIMAL.test(nextText.trim())
-        ? { numeric_value: Number(nextText), unit: nextUnit }
-        : undefined,
+      nextText.trim() === ""
+        ? undefined
+        : { numeric_value: asNumber(nextText), unit: nextUnit },
     );
   };
 
@@ -38,8 +39,9 @@ export const useQuantity = (name: string, defaultUnit: string) => {
     type: (next: string) => hold(next, unit),
     choose: (next: string) => hold(text, next),
     onBlur: field.onBlur,
+    // Said as it is typed; the schema's own refusal waits for the box to be left.
     error:
-      text.trim() === "" || isNumber
+      text.trim() === "" || DECIMAL.test(text.trim())
         ? undefined
         : "Enter a number, e.g. 10 or 2.5.",
   };

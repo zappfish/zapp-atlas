@@ -156,8 +156,10 @@ editing pages". The things that are easy to get wrong:
 - **A control that holds more than the schema stores keeps the rest to
   itself.** A stage is typed as a time and stored as a ZFS stage; a quantity
   is a number and a unit. `StageField` and `useQuantity` hold what was typed
-  in component state and give the form only the schema's value. `toBody`
-  throws on a key the schema does not have.
+  in component state and give the form only the schema's value. Text they
+  cannot read is given as typed, so the schema refuses it and the save stops;
+  given as nothing, it would be saved over the stored value. `toBody` throws
+  on a key the schema does not have.
 - **A card saves what its level owns.** An experiment's page saves the
   experiment; each exposure event, observation and image beneath it is a card
   that saves on its own. Nothing sends two levels in one request, and a card

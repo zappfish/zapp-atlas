@@ -15,7 +15,9 @@ const describe = (stage: Stage) =>
  *
  * The form's value is the stage the time falls in, which is what the schema
  * stores. What was typed is held here and not kept: a saved stage comes back
- * as its name and the hours it covers.
+ * as its name and the hours it covers. Text that falls in no stage is given
+ * to the form as typed, for the schema to refuse: given as nothing, it would
+ * be saved as no stage, over the one stored.
  */
 const StageField = ({
   label,
@@ -35,7 +37,10 @@ const StageField = ({
   const hold = (nextText: string, nextUnit: string) => {
     setText(nextText);
     setUnit(nextUnit);
-    field.onChange(stageAt(stages, nextText, nextUnit)?.stage_id);
+    field.onChange(
+      stageAt(stages, nextText, nextUnit)?.stage_id ??
+        (nextText.trim() || undefined),
+    );
   };
 
   const typed = text.trim() !== "";
