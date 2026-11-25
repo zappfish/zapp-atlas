@@ -131,3 +131,27 @@ def test_a_blank_publication_counts_as_unpublished_on_the_client(study, valid) -
     rule = {key: definition[key] for key in ("if", "then")}
 
     assert Draft201909Validator(rule).is_valid(study) is valid
+
+
+# Slots that hold a term, by class, and the prefix the schema gives each. The
+# last two are classes of shared term rows, whose prefix is their identifier's.
+TERM_SLOTS = [
+    ("ExposureEvent", "exposure_start_stage", "ZFS"),
+    ("ExposureEvent", "exposure_end_stage", "ZFS"),
+    ("Phenotype", "stage", "ZFS"),
+    ("StressorChemical", "chemical_id", "CHEBI"),
+    ("VehicleOfTransmission", "chemical_id", "CHEBI"),
+    ("ChemicalCabinetEntry", "chemical_id", "CHEBI"),
+    ("PhenotypeTerm", "term_uri", "ZP"),
+    ("ExposureType", "term_uri", "ECTO"),
+]
+
+
+@pytest.mark.parametrize(("class_name", "slot", "prefix"), TERM_SLOTS)
+def test_a_term_slot_takes_only_its_ontologys_terms_on_the_client(class_name, slot, prefix) -> None:
+    declared = json.loads(CLIENT_SCHEMA.read_text())["$defs"][class_name]["properties"][slot]
+    holds = Draft201909Validator(declared).is_valid
+
+    assert holds(f"{prefix}:0000001")
+    assert not holds("NCIT:C12345")
+    assert not holds("72")

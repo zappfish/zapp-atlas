@@ -135,7 +135,8 @@
           "examples": [
             "CHEBI:16236"
           ],
-          "type": "string"
+          "type": "string",
+          "pattern": "^(CHEBI):"
         },
         "id": {
           "description": "Auto-generated integer identifier.",
@@ -389,7 +390,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^(ZFS):"
         },
         "exposure_start_stage": {
           "description": "The developmental stage of fish when exposure started, as one of ZFIN's stages.",
@@ -399,7 +401,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^(ZFS):"
         },
         "exposure_type": {
           "anyOf": [
@@ -510,7 +513,8 @@
           "examples": [
             "ECTO:9000057"
           ],
-          "type": "string"
+          "type": "string",
+          "pattern": "^(ECTO):"
         }
       },
       "required": [
@@ -804,7 +808,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^(ZFS):"
         }
       },
       "required": [
@@ -878,7 +883,8 @@
           "examples": [
             "ZP:0105827"
           ],
-          "type": "string"
+          "type": "string",
+          "pattern": "^(ZP):"
         }
       },
       "required": [
@@ -1145,7 +1151,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^(CHEBI):"
         },
         "comment": {
           "description": "Additional comments.",
@@ -1489,7 +1496,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^(CHEBI):"
         },
         "comment": {
           "description": "Additional comments.",

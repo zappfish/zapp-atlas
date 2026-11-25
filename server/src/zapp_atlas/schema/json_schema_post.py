@@ -1,7 +1,7 @@
 """Post-process ``gen-json-schema`` output for the client.
 
 Reads the generator's JSON Schema on stdin and writes the client's copy on
-stdout. Two things happen here that the generator does not do itself.
+stdout. These things happen here that the generator does not do itself.
 
 **Unconditional class rules are made effective.** A LinkML rule with
 ``postconditions`` and no ``preconditions`` is emitted as a bare ``then`` with
@@ -20,6 +20,11 @@ field as ``""`` (see ``makeEmpty``), so the key is always there and the rule
 would never apply. The server treats blank as missing; this makes the client
 agree, for the rule's condition and for the fields it then requires.
 
+**A CURIE is held to its slot's ontologies.** ``id_prefixes`` on a slot, or on
+a class of shared term rows, says which ontologies a term may come from. The
+generator leaves it out, so it is added as a ``pattern``. The server checks
+the same declaration, and the term itself, in ``api.terms``.
+
 **The do-not-edit notice is injected.** JSON has no comments, so it rides in
 the standard ``$comment`` keyword as the first key.
 """
@@ -29,6 +34,10 @@ from __future__ import annotations
 import json
 import sys
 from typing import Any
+
+from linkml_runtime import SchemaView
+
+from zapp_atlas.schema.view import schema_view
 
 NOTICE = "GENERATED FILE. DO NOT EDIT. Regenerate with `make schema`."
 
@@ -97,10 +106,27 @@ def blank_counts_as_absent(node: Any) -> Any:
     return node
 
 
+def name_ontologies(schema: dict[str, Any], view: SchemaView) -> dict[str, Any]:
+    """Give every slot that holds a term a ``pattern`` of the prefixes its
+    ``id_prefixes`` allow. A class's own ``id_prefixes`` are its identifier's."""
+    for class_name, definition in schema["$defs"].items():
+        if "properties" not in definition:  # an enum
+            continue
+        identifier = view.get_identifier_slot(class_name)
+        for slot_name, declared in definition["properties"].items():
+            prefixes = view.induced_slot(slot_name, class_name).id_prefixes
+            if not prefixes and identifier is not None and identifier.name == slot_name:
+                prefixes = view.get_class(class_name).id_prefixes
+            if prefixes:
+                declared["pattern"] = f"^({'|'.join(prefixes)}):"
+    return schema
+
+
 def main() -> None:
     schema = json.load(sys.stdin)
     schema = hoist_unconditional_then(schema)
     schema = blank_counts_as_absent(schema)
+    schema = name_ontologies(schema, schema_view())
     json.dump({"$comment": NOTICE, **schema}, sys.stdout, indent=2, ensure_ascii=False)
     print()
 
