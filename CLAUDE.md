@@ -160,6 +160,10 @@ editing pages". The things that are easy to get wrong:
   cannot read is given as typed, so the schema refuses it and the save stops;
   given as nothing, it would be saved over the stored value. `toBody` throws
   on a key the schema does not have.
+- **A folded section or card stays mounted.** It is hidden (`EntryFold`, or
+  the `hidden` attribute). Unmounting it drops the values of fields
+  registered with `shouldUnregister`, and the next save clears them on the
+  server.
 - **A card saves what its level owns.** An experiment's page saves the
   experiment; each exposure event, observation and image beneath it is a card
   that saves on its own. Nothing sends two levels in one request, and a card

@@ -350,10 +350,17 @@ class:
 
 Where a control takes more than the schema stores, it keeps the rest in its
 own state and gives the form the schema's value: `StageField` takes a time and
-holds the stage it falls in, by the table the server serves, `useQuantity` takes a number and a unit and
-holds a quantity once there is a number, and an image's `Measure` holds the
-two as the one text its slot stores. An image's file is not a field at all: it
-is handed to the card, which uploads it beside the fields.
+holds the stage it falls in, by the table the server serves, `useQuantity`
+takes a number and a unit and holds a quantity, and an image's `Measure` holds
+the two as the one text its slot stores. Text one of them cannot read is given
+to the form as typed, so the schema refuses it and the save stops. An image's
+file is not a field at all: it is handed to the card, which uploads it beside
+the fields.
+
+A folded section or card is hidden, not unmounted, so the form keeps what was
+entered in it. When the form's own check stops a save, the line beside the
+Save button says so (`refusal` in `problems.ts`), since the problem may be on
+a field that is folded away.
 
 ## How the two halves wire together
 
