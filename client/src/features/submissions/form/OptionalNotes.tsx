@@ -13,7 +13,7 @@ import Field from "./Field";
 
 /** Anything the section's own fields do not capture. */
 const OptionalNotes = ({ name }: { name: string }) => {
-  const { register, getValues } = useFormContext();
+  const { register, getValues, setValue } = useFormContext();
   // Open on notes that were saved, so they are not hidden behind the toggle.
   const [isOpen, setIsOpen] = useState(() => Boolean(getValues(name)));
 
@@ -26,7 +26,14 @@ const OptionalNotes = ({ name }: { name: string }) => {
           </Field>
           <NotesFoot>
             <FieldHint>These notes will be publicly visible in the Atlas.</FieldHint>
-            <NotesRemove type="button" onClick={() => setIsOpen(false)}>
+            <NotesRemove
+              type="button"
+              onClick={() => {
+                // The notes go with the box, or they would be saved unseen.
+                setValue(name, null, { shouldDirty: true });
+                setIsOpen(false);
+              }}
+            >
               Remove notes
             </NotesRemove>
           </NotesFoot>

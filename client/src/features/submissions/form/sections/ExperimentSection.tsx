@@ -192,6 +192,25 @@ const regimens = (route: Route): [Regimen, Regimen] =>
     ? ["continuous", "repeated"]
     : ["single", "repeated"];
 
+/**
+ * The slots a regimen is not asked for. They are cleared when it is chosen,
+ * or a continuous exposure would be saved with the counts of a repeated one.
+ */
+const NOT_ASKED = {
+  continuous: [
+    "individual_exposure_duration",
+    "number_of_individual_exposure",
+    "interval_between_individual_exposures",
+  ],
+  single: [
+    "individual_exposure_duration",
+    "number_of_individual_exposure",
+    "interval_between_individual_exposures",
+    "total_exposure_duration",
+  ],
+  repeated: [],
+} as const satisfies Record<Regimen, string[]>;
+
 const DURATION_UNITS = ["minute", "hour", "day"];
 
 /** The stressor's concentration: a number, with its unit chosen beside it. */
@@ -257,13 +276,18 @@ export const ExposureFields = ({ groupId }: { groupId: number }) => {
     "vehicle.0.manufacturer",
   ]);
 
+  const chooseRegimen = (next: Regimen) => {
+    setValue("regimen.exposure_regimen_type", next, { shouldDirty: true });
+    for (const slot of NOT_ASKED[next]) {
+      setValue(`regimen.${slot}`, null, { shouldDirty: true });
+    }
+  };
+
   // The regimen options differ by route, so a route change picks the first of
   // the new set rather than leaving a value the radios no longer offer.
   const chooseRoute = (next: Route) => {
     setValue("route", next, { shouldDirty: true });
-    setValue("regimen.exposure_regimen_type", regimens(next)[0], {
-      shouldDirty: true,
-    });
+    chooseRegimen(regimens(next)[0]);
   };
 
   const repeated = regimen === "repeated";
@@ -420,8 +444,8 @@ export const ExposureFields = ({ groupId }: { groupId: number }) => {
                     <RadioLabel>
                       <input
                         type="radio"
-                        value={option}
-                        {...register("regimen.exposure_regimen_type")}
+                        checked={regimen === option}
+                        onChange={() => chooseRegimen(option)}
                       />
                       {REGIMEN_LABELS[option]}
                     </RadioLabel>

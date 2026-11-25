@@ -443,6 +443,76 @@ test("what a folded section or card holds is still saved", async ({ page }) => {
   );
 });
 
+/** A study with one experiment, and the exposure events stored for it. */
+async function experimentOf(page: Page, nickname: string) {
+  const groups = await (await page.request.get("/api/research-groups")).json();
+  const post = async (path: string, data: object) =>
+    (await page.request.post(path, { data })).json();
+  const study = await post("/api/studies", {
+    research_group: groups[0].id,
+    status: "draft",
+    nickname,
+  });
+  const experiment = await post(`/api/studies/${study.id}/experiments`, {
+    standard_rearing_condition: true,
+  });
+  return {
+    path: `/research-groups/${groups[0].id}/studies/${study.id}/experiments/${experiment.id}`,
+    exposures: async () =>
+      (await (await page.request.get(`/api/studies/${study.id}`)).json()).experiment[0]
+        .exposure_event,
+  };
+}
+
+test("an exposure event is saved without what was removed from its card", async ({
+  page,
+}) => {
+  await signIn(page);
+  const experiment = await experimentOf(page, "Removed fields test");
+  await page.goto(experiment.path);
+
+  await page.getByRole("button", { name: "+ Add an exposure event" }).click();
+  const event = page.getByRole("form", { name: "Exposure event 1" });
+  await event.getByLabel("Select a chemical from your cabinet").selectOption({ index: 1 });
+
+  // Notes that are removed are not kept behind the closed box.
+  await event.getByRole("button", { name: "Add notes" }).click();
+  await event.getByRole("textbox", { name: "Notes" }).fill("Not for the record");
+  await event.getByRole("button", { name: "Remove notes" }).click();
+
+  // What is asked of a repeated exposure goes when the regimen changes.
+  await event.getByRole("radio", { name: "Repeated exposures" }).check();
+  await event.getByRole("textbox", { name: "Number of exposures" }).fill("3");
+  await event.getByRole("textbox", { name: "Duration per exposure" }).fill("2");
+  await event.getByRole("textbox", { name: "Total duration of exposure" }).fill("24");
+  await event.getByRole("radio", { name: "Continuous exposure" }).check();
+  // The total duration is asked of both, and is kept.
+  await expect(event.getByRole("textbox", { name: "Exposure duration" })).toHaveValue("24");
+  await event.getByRole("button", { name: "Save exposure event" }).click();
+  await expect(event.getByRole("button", { name: "Save exposure event" })).toBeHidden();
+
+  const [continuous] = await experiment.exposures();
+  expect(continuous.comment ?? null).toBeNull();
+  expect(continuous.regimen).toMatchObject({
+    exposure_regimen_type: "continuous",
+    total_exposure_duration: { numeric_value: 24, unit: "minute" },
+  });
+  expect(continuous.regimen.number_of_individual_exposure ?? null).toBeNull();
+  expect(continuous.regimen.individual_exposure_duration ?? null).toBeNull();
+
+  // A single dose has no duration, so a change of route takes that too.
+  await page.reload();
+  // The card's own toggle is its first; the info buttons inside open too.
+  await event.locator("button[aria-expanded]").first().click();
+  await event.getByRole("radio", { name: "via injection" }).check();
+  await event.getByRole("button", { name: "Save exposure event" }).click();
+  await expect(event.getByRole("button", { name: "Save exposure event" })).toBeHidden();
+
+  const [single] = await experiment.exposures();
+  expect(single.regimen.exposure_regimen_type).toBe("single");
+  expect(single.regimen.total_exposure_duration ?? null).toBeNull();
+});
+
 // A valid PNG, one red pixel: the server reads an upload's first bytes.
 const PNG =
   "89504E470D0A1A0A0000000D4948445200000001000000010802000000907753DE" +
