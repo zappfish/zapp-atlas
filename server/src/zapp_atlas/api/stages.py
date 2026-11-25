@@ -22,10 +22,7 @@ def check_stage_order(session: Session, exposure: ExposureEvent) -> None:
     zfin: Zfin = session.info["zfin"]
     start = zfin.stage(exposure.exposure_start_stage)
     end = zfin.stage(exposure.exposure_end_stage)
-    # Both are stages the labels have, or they would not have been stored. A
-    # stage the labels have and this table lacks is "Unknown", which has no
-    # place in the order.
-    if start is not None and end is not None and end.start_hours < start.start_hours:
+    if end.start_hours < start.start_hours:
         raise SchemaRuleViolation(
             f"ExposureEvent: exposure_end_stage ({end.name}) is before "
             f"exposure_start_stage ({start.name})."

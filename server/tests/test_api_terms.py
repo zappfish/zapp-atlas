@@ -86,6 +86,7 @@ def test_a_term_the_bundle_has_no_ontology_for_keeps_the_label_it_was_sent(
     "stage",
     [
         "ZFS:9999999",  # no such stage
+        "ZFS:0000000",  # ZFIN's "Unknown", which is no stage a fish is at
         "ZP:0105827",  # a real term that is not a stage
         "72 hpf",  # a time, which the form turns into a stage
     ],

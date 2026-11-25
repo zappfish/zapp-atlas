@@ -142,9 +142,11 @@ $(TMP)/%-labels.tsv: $(TMP)/%.owl $(RECIPES)
 	$(ROBOT) export --input $< --include classes --header "ID|LABEL" --export $@
 
 # ZFIN's developmental stages are terms too, named by their ZFS ids. Their
-# labels come from the same download zfin.db takes their hours from.
+# labels come from the same download zfin.db takes their hours from, without
+# "Unknown" (ZFS:0000000), which zfin.db leaves out of its stages too: the
+# two files have to agree on what is a stage.
 $(TMP)/zfs-labels.tsv: $(TMP)/zfin/stage_ontology.txt $(RECIPES)
-	{ printf 'ID\tLABEL\n'; cut -f2,3 $<; } > $@
+	{ printf 'ID\tLABEL\n'; cut -f2,3 $< | grep -vw 'ZFS:0000000'; } > $@
 
 $(DIST)/labels.db: $(TMP)/zp-labels.tsv $(TMP)/zfa-filtered-labels.tsv $(TMP)/chebi-labels.tsv \
 		$(TMP)/zfs-labels.tsv scripts/labels_db.py $(RECIPES) | $(DIST)

@@ -244,12 +244,14 @@ class Zfin:
             )
         ]
 
-    def stage(self, stage_id: str) -> Stage | None:
+    def stage(self, stage_id: str) -> Stage:
+        """A stage a stage slot holds. The labels a slot's value is checked
+        against are built from the file this table is, so it is here."""
         row = self.db.execute(
             "SELECT stage_id, name, start_hours, end_hours FROM stage WHERE stage_id = ?",
             (stage_id,),
         ).fetchone()
-        return Stage(**row) if row else None
+        return Stage(**row)
 
     # -- wild types -----------------------------------------------------------
 
