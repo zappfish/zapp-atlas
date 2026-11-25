@@ -52,9 +52,10 @@ const FormSection = ({
         </FormSectionToggle>
       </FormSectionHead>
 
-      {open && (
-        <FormSectionBody id={`${slug}-body`}>{children}</FormSectionBody>
-      )}
+      {/* Hidden, not removed: a field that leaves the page leaves the form. */}
+      <FormSectionBody id={`${slug}-body`} hidden={!open}>
+        {children}
+      </FormSectionBody>
     </FormSectionBox>
   );
 };

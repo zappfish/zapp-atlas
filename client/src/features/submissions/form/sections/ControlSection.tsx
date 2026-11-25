@@ -3,6 +3,7 @@ import {
   AddButton,
   AddRow,
   EntryCard,
+  EntryFold,
   EntryHead,
   EntryRemove,
   FieldGrid,
@@ -75,7 +76,7 @@ const Control = ({
         <GroupSummaryText>{summary.join(" • ")}</GroupSummaryText>
       )}
 
-      {isOpen && (
+      <EntryFold hidden={!isOpen}>
         <FieldGrid>
           <Field wide label="Control type" labels="value">
             {(_id, labelId) => (
@@ -184,7 +185,7 @@ const Control = ({
             {(id) => <TextArea id={id} rows={3} {...register(`${at}.comment`)} />}
           </Field>
         </FieldGrid>
-      )}
+      </EntryFold>
     </EntryCard>
   );
 };

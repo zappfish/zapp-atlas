@@ -390,6 +390,59 @@ test("an experiment is set up on its page, saved, reopened and changed", async (
   await expect(page.locator("#experiments").getByText("1 exposure event")).toBeVisible();
 });
 
+test("what a folded section or card holds is still saved", async ({ page }) => {
+  await signIn(page);
+  const groups = await (await page.request.get("/api/research-groups")).json();
+  const post = async (path: string, data: object) =>
+    (await page.request.post(path, { data })).json();
+  const study = await post("/api/studies", {
+    research_group: groups[0].id,
+    status: "draft",
+    nickname: "Folding test",
+  });
+  const experiment = await post(`/api/studies/${study.id}/experiments`, {
+    standard_rearing_condition: false,
+    rearing_condition_comment: "Kept in the dark",
+    control: [
+      {
+        control_type: "Vehicle control",
+        vehicle_if_treated: {
+          vehicle_type: "other_not_listed",
+          unrecognized_chemical_name: "Fish water",
+        },
+      },
+    ],
+  });
+
+  await page.goto(
+    `/research-groups/${groups[0].id}/studies/${study.id}/experiments/${experiment.id}`,
+  );
+  await page.getByRole("button", { name: "Collapse Experiment Information" }).click();
+  await expect(page.getByRole("textbox", { name: "Describe the conditions" })).toBeHidden();
+  await page.getByRole("button", { name: "Control 1" }).click();
+  await expect(page.getByRole("textbox", { name: "Vehicle name" })).toBeHidden();
+
+  // A change elsewhere, and a save with both still folded.
+  await page.getByLabel("Select a fish line from your tank").selectOption({ index: 1 });
+  await expect(page.getByText("Changes not saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Save experiment" }).click();
+  await expect(page.getByText("Changes not saved.")).toBeHidden();
+
+  const [stored] = (await (await page.request.get(`/api/studies/${study.id}`)).json())
+    .experiment;
+  expect(stored).toMatchObject({
+    fish: { background_name: "AB" },
+    rearing_condition_comment: "Kept in the dark",
+    control: [{ vehicle_if_treated: { unrecognized_chemical_name: "Fish water" } }],
+  });
+
+  // Opened again, each holds what it did.
+  await page.getByRole("button", { name: "Expand Experiment Information" }).click();
+  await expect(page.getByRole("textbox", { name: "Describe the conditions" })).toHaveValue(
+    "Kept in the dark",
+  );
+});
+
 // A valid PNG, one red pixel: the server reads an upload's first bytes.
 const PNG =
   "89504E470D0A1A0A0000000D4948445200000001000000010802000000907753DE" +

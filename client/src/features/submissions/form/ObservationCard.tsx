@@ -15,6 +15,7 @@ import {
   EntryActions,
   EntryCaret,
   EntryCard,
+  EntryFold,
   EntryHead,
   EntryList,
   EntryListAdd,
@@ -215,36 +216,34 @@ const ObservationCard = ({
         </EntryRemove>
       </EntryHead>
 
-      {isOpen && (
-        <>
-          <Images studyId={studyId} observation={saved} />
+      <EntryFold hidden={!isOpen}>
+        <Images studyId={studyId} observation={saved} />
 
-          <FormProvider {...form}>
-            <EntryPart onSubmit={submit}>
-              <PhenotypeFields />
+        <FormProvider {...form}>
+          <EntryPart onSubmit={submit}>
+            <PhenotypeFields />
 
-              <EntryActions>
-                <EntryStatus role="status">
-                  {save.error
-                    ? save.error.message
-                    : !saved
-                      ? "Not saved yet."
-                      : isSaved
-                        ? "Saved."
-                        : "Changes not saved."}
-                </EntryStatus>
-                <button
-                  className="btn btn--primary"
-                  type="submit"
-                  disabled={save.isPending}
-                >
-                  {save.isPending ? "Saving…" : "Save observation"}
-                </button>
-              </EntryActions>
-            </EntryPart>
-          </FormProvider>
-        </>
-      )}
+            <EntryActions>
+              <EntryStatus role="status">
+                {save.error
+                  ? save.error.message
+                  : !saved
+                    ? "Not saved yet."
+                    : isSaved
+                      ? "Saved."
+                      : "Changes not saved."}
+              </EntryStatus>
+              <button
+                className="btn btn--primary"
+                type="submit"
+                disabled={save.isPending}
+              >
+                {save.isPending ? "Saving…" : "Save observation"}
+              </button>
+            </EntryActions>
+          </EntryPart>
+        </FormProvider>
+      </EntryFold>
 
       {/* Inside the card, so that one card still directly follows another. */}
       {saved && (

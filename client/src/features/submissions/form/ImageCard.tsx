@@ -132,7 +132,12 @@ const ImageCard = ({
           {saved ? (
             <Upload>
               <UploadChosen>
-                <PreviewImage src={imageUrl(saved.id)} alt={`Image ${n}`} />
+                {/* Fetched when its observation is opened, not with the page. */}
+                <PreviewImage
+                  src={imageUrl(saved.id)}
+                  alt={`Image ${n}`}
+                  loading="lazy"
+                />
               </UploadChosen>
             </Upload>
           ) : (

@@ -14,6 +14,7 @@ import { sameBody, toBody, type Body } from "@/schema/bodies";
 import {
   EntryActions,
   EntryCaret,
+  EntryFold,
   EntryForm,
   EntryHead,
   EntryRemove,
@@ -140,30 +141,28 @@ const ExposureEventCard = ({
           </EntryRemove>
         </EntryHead>
 
-        {isOpen && (
-          <>
-            <ExposureFields groupId={groupId} />
+        <EntryFold hidden={!isOpen}>
+          <ExposureFields groupId={groupId} />
 
-            <EntryActions>
-              <EntryStatus role="status">
-                {save.error
-                  ? save.error.message
-                  : !saved
-                    ? "Not saved yet."
-                    : isSaved
-                      ? "Saved."
-                      : "Changes not saved."}
-              </EntryStatus>
-              <button
-                className="btn btn--primary"
-                type="submit"
-                disabled={save.isPending}
-              >
-                {save.isPending ? "Saving…" : "Save exposure event"}
-              </button>
-            </EntryActions>
-          </>
-        )}
+          <EntryActions>
+            <EntryStatus role="status">
+              {save.error
+                ? save.error.message
+                : !saved
+                  ? "Not saved yet."
+                  : isSaved
+                    ? "Saved."
+                    : "Changes not saved."}
+            </EntryStatus>
+            <button
+              className="btn btn--primary"
+              type="submit"
+              disabled={save.isPending}
+            >
+              {save.isPending ? "Saving…" : "Save exposure event"}
+            </button>
+          </EntryActions>
+        </EntryFold>
 
         {/* Inside the card, so that one card still directly follows another. */}
         {saved && (

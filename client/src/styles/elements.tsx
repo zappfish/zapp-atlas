@@ -288,6 +288,11 @@ export const EntryCaret = ({
 );
 /** What a folded group holds, so it can be told from its neighbours. */
 export const GroupSummaryText = styled("p", "form-entry__summary");
+/**
+ * What a group shows when open. Folded, it is `hidden` and stays on the
+ * page, so what was entered in it is still the form's.
+ */
+export const EntryFold = styled("div", "form-entry__fold");
 export const EntryBody = styled("div", "image-entry");
 export const EntryMeta = styled("div", "image-entry__meta");
 export const EntryFooter = styled("div", "form-entry__footer");
