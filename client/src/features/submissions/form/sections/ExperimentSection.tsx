@@ -11,7 +11,7 @@ import {
   TextArea,
   TextInput,
 } from "@/styles/elements";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useFormState } from "react-hook-form";
 import Field from "../Field";
 import OptionalNotes from "../OptionalNotes";
 import InfoTip from "../InfoTip";
@@ -63,6 +63,12 @@ const Substance = ({ groupId }: { groupId: number }) => {
   const { setValue, watch } = useFormContext<Body<"ExposureEvent">>();
   const { data: cabinet = [] } = useCabinet(groupId);
   const chemicalId = watch("stressor.0.chemical_id") ?? "";
+  // Asked for once anything else is said of the stressor. Shown here, as the
+  // panel has no field of its own for the message to land on.
+  const { errors } = useFormState<Body<"ExposureEvent">>({
+    name: "stressor.0.chemical_id",
+  });
+  const missing = errors.stressor?.[0]?.chemical_id?.message;
   // An entry, like a stressor, stores only the identifier, so names are looked up.
   const names = useChemicalNames([
     ...cabinet.map((row) => row.chemical_id),
@@ -126,6 +132,7 @@ const Substance = ({ groupId }: { groupId: number }) => {
         lead="Search the database when the chemical is not in your cabinet."
         backLabel="Use cabinet"
         onBack={() => setIsSearching(false)}
+        error={missing}
       >
         <ChemicalPicker onPick={(chemical: Staged) => take(chemical.chebiId)} />
       </StockSearch>
@@ -157,6 +164,7 @@ const Substance = ({ groupId }: { groupId: number }) => {
           Search ChEBI
         </StockSearchButton>
       }
+      error={missing}
     >
       <AddChemicalForm
         groupId={groupId}

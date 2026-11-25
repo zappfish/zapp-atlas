@@ -9,6 +9,7 @@ import {
   type FieldErrors,
   type FieldPath,
   type FieldValues,
+  type FormState,
   type Resolver,
   type UseFormSetError,
 } from "react-hook-form";
@@ -140,3 +141,18 @@ export function showProblems<Values extends FieldValues>(
     });
   }
 }
+
+/**
+ * What to say beside Save when the form's own check stopped the last one and
+ * the values still do not pass. A problem can land on a field the page is
+ * not showing, and a save that did nothing has to say so.
+ *
+ * `isValid` and not `errors`: a field's error is cleared when that field is
+ * next checked, so one a rule shares with another field outlasts the fix.
+ */
+export const refusal = <Values extends FieldValues>(
+  state: FormState<Values>,
+): string | undefined =>
+  state.isSubmitted && !state.isSubmitSuccessful && !state.isValid
+    ? "Not saved. Some of what is entered needs fixing."
+    : undefined;

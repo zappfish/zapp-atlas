@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { ApiError } from "@/api/client";
 import { useGroup, useSaveExperiment, useStudy } from "@/api/hooks";
 import type { Experiment, Study } from "@/api/types";
-import { bodyResolver, showProblems } from "@/problems";
+import { bodyResolver, refusal, showProblems } from "@/problems";
 import { sameBody, toBody, type Body } from "@/schema/bodies";
 import {
   AddButton,
@@ -242,13 +242,13 @@ const Loaded = ({
             <FormActions
               title={saved ? "Fish, rearing and controls" : "Save to continue"}
               hint={
-                save.error
-                  ? save.error.message
-                  : !saved
-                    ? "Exposure events are added once the experiment is saved."
-                    : isSaved
-                      ? "Saved."
-                      : "Changes not saved."
+                refusal(form.formState) ??
+                save.error?.message ??
+                (!saved
+                  ? "Exposure events are added once the experiment is saved."
+                  : isSaved
+                    ? "Saved."
+                    : "Changes not saved.")
               }
               label="Save experiment"
               isPending={save.isPending}

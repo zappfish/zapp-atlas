@@ -5,7 +5,7 @@ import { useDeleteImage, useReplaceImage, useUploadImage } from "@/api/hooks";
 import { imageUrl } from "@/api/images";
 import type { Image } from "@/api/types";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { bodyResolver, showProblems } from "@/problems";
+import { bodyResolver, refusal, showProblems } from "@/problems";
 import { ImageScopeEnum } from "@/schema";
 import { sameBody, toBody, type Body } from "@/schema/bodies";
 import {
@@ -156,13 +156,13 @@ const ImageCard = ({
 
         <EntryActions>
           <EntryStatus role="status">
-            {save.error
-              ? save.error.message
-              : !saved
+            {refusal(form.formState) ??
+              save.error?.message ??
+              (!saved
                 ? "Not uploaded yet."
                 : isSaved
                   ? "Saved."
-                  : "Changes not saved."}
+                  : "Changes not saved.")}
           </EntryStatus>
           <button className="btn btn--primary" type="submit" disabled={save.isPending}>
             {save.isPending ? "Saving…" : saved ? "Save image" : "Upload image"}

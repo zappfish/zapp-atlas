@@ -565,6 +565,29 @@ test("a number or a stage that cannot be read stops the save", async ({ page }) 
   ]);
 });
 
+test("a save the form stops says so, and why", async ({ page }) => {
+  await signIn(page);
+  const experiment = await experimentOf(page, "Refused save test");
+  await page.goto(experiment.path);
+
+  await page.getByRole("button", { name: "+ Add an exposure event" }).click();
+  const event = page.getByRole("form", { name: "Exposure event 1" });
+  const save = event.getByRole("button", { name: "Save exposure event" });
+
+  // A concentration with no chemical it is of: the chemical's panel says so.
+  await event.getByRole("textbox", { name: "Substance concentration" }).fill("10");
+  await save.click();
+  await expect(event.getByText("Not saved. Some of what is entered needs fixing.")).toBeVisible();
+  await expect(event.getByText("This is required.")).toBeVisible();
+  expect(await experiment.exposures()).toHaveLength(0);
+
+  await event.getByLabel("Select a chemical from your cabinet").selectOption({ index: 1 });
+  await expect(event.getByText("Not saved. Some of what is entered needs fixing.")).toBeHidden();
+  await save.click();
+  await expect(save).toBeHidden();
+  expect(await experiment.exposures()).toHaveLength(1);
+});
+
 // A valid PNG, one red pixel: the server reads an upload's first bytes.
 const PNG =
   "89504E470D0A1A0A0000000D4948445200000001000000010802000000907753DE" +

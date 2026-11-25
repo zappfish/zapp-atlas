@@ -8,7 +8,7 @@ import {
 } from "@/api/hooks";
 import type { Observation } from "@/api/types";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { bodyResolver, showProblems, type Problem } from "@/problems";
+import { bodyResolver, refusal, showProblems, type Problem } from "@/problems";
 import { sameBody, toBody, type Body } from "@/schema/bodies";
 import {
   EmptyText,
@@ -225,13 +225,13 @@ const ObservationCard = ({
 
             <EntryActions>
               <EntryStatus role="status">
-                {save.error
-                  ? save.error.message
-                  : !saved
+                {refusal(form.formState) ??
+                  save.error?.message ??
+                  (!saved
                     ? "Not saved yet."
                     : isSaved
                       ? "Saved."
-                      : "Changes not saved."}
+                      : "Changes not saved.")}
               </EntryStatus>
               <button
                 className="btn btn--primary"

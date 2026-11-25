@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import {
+  FieldError,
   SubstanceAdd,
   SubstanceBack,
   SubstanceBody,
@@ -42,6 +43,7 @@ export const StockChoices = ({
   emptyText,
   whenEmpty,
   alternatives,
+  error,
   children,
 }: {
   title: string;
@@ -56,49 +58,58 @@ export const StockChoices = ({
   whenEmpty?: ReactNode;
   /** The other ways to get one, after "OR". */
   alternatives?: ReactNode;
+  /** What is wrong with nothing being chosen. */
+  error?: string;
   /** Dialogs the panel opens, rendered alongside it. */
   children?: ReactNode;
-}) => (
-  <SubstanceCard>
-    <SubstanceBody>
-      <SubstanceTitle>{title}</SubstanceTitle>
-      <SubstanceChoices>
-        {options.length > 0 ? (
-          <SelectInput
-            defaultValue=""
-            aria-label={selectLabel}
-            onChange={(e) => {
-              if (e.target.value) onPick(e.target.value);
-            }}
-          >
-            <option value="" disabled>
-              {placeholder}
-            </option>
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+}) => {
+  const errorId = useId();
+
+  return (
+    <SubstanceCard>
+      <SubstanceBody>
+        <SubstanceTitle>{title}</SubstanceTitle>
+        <SubstanceChoices>
+          {options.length > 0 ? (
+            <SelectInput
+              defaultValue=""
+              aria-label={selectLabel}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onChange={(e) => {
+                if (e.target.value) onPick(e.target.value);
+              }}
+            >
+              <option value="" disabled>
+                {placeholder}
               </option>
-            ))}
-          </SelectInput>
-        ) : (
-          <>
-            <SubstanceLead>{emptyText}</SubstanceLead>
-            {whenEmpty}
-          </>
-        )}
+              {options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </SelectInput>
+          ) : (
+            <>
+              <SubstanceLead>{emptyText}</SubstanceLead>
+              {whenEmpty}
+            </>
+          )}
 
-        {alternatives && (
-          <>
-            <SubstanceOr>OR</SubstanceOr>
-            {alternatives}
-          </>
-        )}
-      </SubstanceChoices>
-    </SubstanceBody>
+          {alternatives && (
+            <>
+              <SubstanceOr>OR</SubstanceOr>
+              {alternatives}
+            </>
+          )}
+        </SubstanceChoices>
+        {error && <FieldError id={errorId}>{error}</FieldError>}
+      </SubstanceBody>
 
-    {children}
-  </SubstanceCard>
-);
+      {children}
+    </SubstanceCard>
+  );
+};
 
 /** What was chosen, in place of the ways of choosing it. */
 export const StockChosen = ({
@@ -139,12 +150,15 @@ export const StockSearch = ({
   lead,
   backLabel,
   onBack,
+  error,
   children,
 }: {
   title: string;
   lead: string;
   backLabel: string;
   onBack: () => void;
+  /** What is wrong with nothing being chosen. */
+  error?: string;
   children: ReactNode;
 }) => (
   <SubstanceCard>
@@ -157,7 +171,10 @@ export const StockSearch = ({
         {backLabel}
       </SubstanceBack>
     </SubstanceHead>
-    <SubstanceBody>{children}</SubstanceBody>
+    <SubstanceBody>
+      {children}
+      {error && <FieldError>{error}</FieldError>}
+    </SubstanceBody>
   </SubstanceCard>
 );
 
