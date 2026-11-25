@@ -249,12 +249,10 @@ by hand:
 
 | File | What it provides |
 |------|------------------|
-| `document.ts` | `schemaDocument` — `schema.json`, typed once |
-| `types.ts` | `Draft<T>` |
-| `variants.ts` | `toInputSchema`, `toDraftSchema` |
-| `validation.ts` | `compile`, `parseAs`, and a reference validator |
 | `bodies.ts` | `Body<Class>`, `validateBody`, `toBody`, `sameBody`: what the API accepts for a class |
-| `empty.ts` | `makeEmpty` (blank instances), `updateAt` (deep update) |
+| `document.ts` | `schemaDocument` — `schema.json`, typed once |
+| `variants.ts` | `toInputSchema`: the schema without the `id` a body does not have |
+| `validation.ts` | `compile`: an Ajv validator for one class |
 
 `client/src/schema/README.md` is the guide for building the form against these,
 and is the right starting point for whoever writes the editor.

@@ -1,24 +1,11 @@
 /**
- * Runtime validation + type-safe unmarshalling, driven by the generated JSON
- * Schema (`./schema.json`) via Ajv.
- *
- * The same compiled validator serves both boundaries:
- *   - outgoing: validate a request body before sending it (`allErrors`
- *     gives every field problem at once, for inline form feedback);
- *   - incoming: validate a server response — an Ajv validator is a TypeScript
- *     type guard (`data is T`), so a successful check narrows `unknown → T`
- *     with a runtime guarantee (no unchecked `as` cast).
- *
- * A validator for a class as it is read is compiled here (`validateStudy`,
- * whose `$ref`s take in the whole tree). Validators for request bodies are in
- * `./bodies`.
+ * Validators compiled from the generated JSON Schema (`./schema.json`) with
+ * Ajv. The ones a form uses, for request bodies, are in `./bodies`.
  */
 
 import Ajv2019 from "ajv/dist/2019";
-import type { ErrorObject, ValidateFunction } from "ajv";
+import type { ValidateFunction } from "ajv";
 
-import { schemaDocument } from "./document";
-import type { Study } from "./index";
 import type { JSONSchemaDocument } from "./variants";
 
 // strict:false — the LinkML output carries annotation keywords ($comment, title,
@@ -39,30 +26,3 @@ export function compile<T>(
 ): ValidateFunction<T> {
   return ajv.compile<T>({ $defs: doc.$defs, $ref: `#/$defs/${defName}` });
 }
-
-/** Thrown by {@link parseAs} when data does not match its schema. */
-export class SchemaValidationError extends Error {
-  constructor(readonly errors: ErrorObject[]) {
-    super(`Payload did not match schema (${errors.length} error(s))`);
-    this.name = "SchemaValidationError";
-  }
-}
-
-/**
- * Validate `data` and return it narrowed to `T`, throwing on failure —
- * Zod `.parse()`-style ergonomics. Use to unmarshal server responses.
- */
-export function parseAs<T>(validate: ValidateFunction<T>, data: unknown): T {
-  if (!validate(data)) {
-    throw new SchemaValidationError(validate.errors ?? []);
-  }
-  return data;
-}
-
-// --- Reference validator: Study ----------------------------------------------
-
-/** Validate a Study read from the API (`id` present); narrows `unknown → Study`. */
-export const validateStudy: ValidateFunction<Study> = compile<Study>(
-  schemaDocument,
-  "Study",
-);

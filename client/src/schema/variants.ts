@@ -1,14 +1,11 @@
 /**
- * Derive schema flavours from the single generated read JSON Schema
- * (`./schema.json`) at runtime — no separate generated files.
+ * The request-body flavour of the generated JSON Schema (`./schema.json`),
+ * derived at runtime so there is no second generated file.
  *
- * Every entity constraint lives in the document's `$defs` (nested references are
- * `$ref`s into `$defs`), so relaxing a def's `required` list cascades to every
- * place that entity is used.
- *
- *   - read   → the generated schema as-is (server responses; `id` present).
- *   - input  → `id` dropped from every `required` (request bodies).
- *   - draft  → all `required` dropped (in-progress entries; deferred use).
+ * The generated schema describes each class as it is read back, with its
+ * `id` required. Every class's constraints live in the document's `$defs`
+ * (nested references are `$ref`s into `$defs`), so dropping `id` from a
+ * def's `required` list reaches every place the class is used.
  */
 
 export interface JSONSchemaDef {
@@ -53,9 +50,4 @@ function transformRequired(
 /** Request bodies: `id` is server-generated, so drop it from `required`. */
 export function toInputSchema(schema: JSONSchemaDocument): JSONSchemaDocument {
   return transformRequired(schema, (field) => field !== "id");
-}
-
-/** In-progress drafts: nothing is required (deferred — not wired up yet). */
-export function toDraftSchema(schema: JSONSchemaDocument): JSONSchemaDocument {
-  return transformRequired(schema, () => false);
 }

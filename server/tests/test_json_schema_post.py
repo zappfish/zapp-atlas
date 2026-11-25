@@ -112,7 +112,7 @@ def test_an_absence_rule_leaves_slots_that_are_not_text_alone() -> None:
 
 
 # What the unpublished-study rule makes of a study, as the client's Ajv would
-# see it. The first is `makeEmpty`'s blank form: every text field present as "".
+# see it. The first is a form nothing is typed in: every text field present as "".
 STUDIES = [
     ({"publication": "", "nickname": ""}, False),
     ({"publication": "", "nickname": "   "}, False),

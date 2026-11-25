@@ -15,9 +15,9 @@ and are left alone.
 
 **"When X is absent" rules count a blank X as absent.** A precondition of
 ``value_presence: ABSENT`` is emitted as ``if: {not: {required: [X]}}``, which
-only asks whether the key is there. The client's blank forms carry every text
-field as ``""`` (see ``makeEmpty``), so the key is always there and the rule
-would never apply. The server treats blank as missing; this makes the client
+only asks whether the key is there. A form's text field holds ``""`` when
+nothing is typed in it, so the key is always there and the rule would never
+apply. The server treats blank as missing; this makes the client
 agree, for the rule's condition and for the fields it then requires.
 
 **A CURIE is held to its slot's ontologies.** ``id_prefixes`` on a slot, or on
