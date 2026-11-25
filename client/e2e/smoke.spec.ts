@@ -588,6 +588,28 @@ test("a save the form stops says so, and why", async ({ page }) => {
   expect(await experiment.exposures()).toHaveLength(1);
 });
 
+test("a folded section or card opens on a problem a save finds in it", async ({ page }) => {
+  await signIn(page);
+  const experiment = await experimentOf(page, "Folded problem test");
+  await page.goto(experiment.path);
+
+  // "Other" asks for a name, which is not given, and the card is folded away.
+  await page.getByLabel("Vehicle used").selectOption("other_not_listed");
+  const name = page.getByRole("textbox", { name: "Vehicle name" });
+  await page.getByRole("button", { name: "Control 1" }).click();
+  await page.getByRole("button", { name: "Collapse Control" }).click();
+  await expect(name).toBeHidden();
+
+  await page.getByRole("button", { name: "Save experiment" }).click();
+  await expect(page.getByText("Not saved. Some of what is entered needs fixing.")).toBeVisible();
+  await expect(name).toBeVisible();
+  await expect(page.locator("#control").getByText("This is required.")).toBeVisible();
+
+  await name.fill("Fish water");
+  await page.getByRole("button", { name: "Save experiment" }).click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+});
+
 // A valid PNG, one red pixel: the server reads an upload's first bytes.
 const PNG =
   "89504E470D0A1A0A0000000D4948445200000001000000010802000000907753DE" +

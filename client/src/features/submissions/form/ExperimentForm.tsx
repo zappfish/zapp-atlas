@@ -19,7 +19,7 @@ import {
   PageLead,
   PageTitle,
 } from "@/styles/elements";
-import { sectionStatuses } from "./status";
+import { sectionProblems, sectionStatuses } from "./status";
 import FormActions from "./FormActions";
 import FormNav from "./FormNav";
 import FormSection from "./FormSection";
@@ -158,6 +158,7 @@ const Loaded = ({
   // Watched, so a dot answers to what has been entered rather than to a save.
   const entered = form.watch();
   const statuses = sectionStatuses(entered, saved?.exposure_event?.length ?? 0);
+  const problems = sectionProblems(form.formState.errors);
   // Whether saving would change anything, which is what the form's own
   // "dirty" flag is not: it stays set after saved values come back.
   const isSaved = saved && sameBody("Experiment", entered, ownFields(saved));
@@ -217,6 +218,7 @@ const Loaded = ({
               title={fish.label}
               step={1}
               isActive={active === fish.slug}
+              hasProblem={problems[fish.slug]}
             >
               <FishSection groupId={groupId} />
             </FormSection>
@@ -226,6 +228,7 @@ const Loaded = ({
               title={experiment.label}
               step={2}
               isActive={active === experiment.slug}
+              hasProblem={problems[experiment.slug]}
             >
               <Rearing />
             </FormSection>
@@ -235,6 +238,7 @@ const Loaded = ({
               title={control.label}
               step={3}
               isActive={active === control.slug}
+              hasProblem={problems[control.slug]}
             >
               <ControlSection />
             </FormSection>

@@ -16,7 +16,7 @@ import {
   TextArea,
   TextInput,
 } from "@/styles/elements";
-import { useFieldArray, useFormContext } from "react-hook-form";
+import { useFieldArray, useFormContext, useFormState } from "react-hook-form";
 import { ManufacturerEnum, VehicleEnum } from "@/schema";
 import type { Body } from "@/schema/bodies";
 import Field from "../Field";
@@ -39,11 +39,14 @@ const Control = ({
   index: number;
   onRemove?: () => void;
 }) => {
-  const [isOpen, setIsOpen] = useState(n === 1);
-  const toggle = useCallback(() => setIsOpen((was) => !was), []);
+  const [isUnfolded, setIsUnfolded] = useState(n === 1);
+  const toggle = useCallback(() => setIsUnfolded((was) => !was), []);
 
   const { register, watch } = useFormContext<Body<"Experiment">>();
   const at = `control.${index}` as const;
+  const { errors } = useFormState<Body<"Experiment">>({ name: at });
+  // A problem is not folded away: the card opens on it, and stays open.
+  const isOpen = isUnfolded || Boolean(errors.control?.[index]);
   const [type, vehicle, supplier] = watch([
     `${at}.control_type`,
     `${at}.vehicle_if_treated.vehicle_type`,

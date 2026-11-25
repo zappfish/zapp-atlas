@@ -1,3 +1,4 @@
+import type { FieldErrors } from "react-hook-form";
 import type { Body } from "@/schema/bodies";
 import type { SectionSlug, SectionStatus } from "./sections";
 
@@ -27,4 +28,17 @@ export const sectionStatuses = (
     ? "complete"
     : "not-started",
   exposures: exposureEvents > 0 ? "complete" : "not-started",
+});
+
+/** Which sections hold a problem, by the same fields as their statuses. */
+export const sectionProblems = (
+  errors: FieldErrors<Body<"Experiment">>,
+): Record<SectionSlug, boolean> => ({
+  fish: Boolean(errors.fish),
+  experiment: Boolean(
+    errors.standard_rearing_condition || errors.rearing_condition_comment,
+  ),
+  control: Boolean(errors.control),
+  // Each exposure event is a form of its own.
+  exposures: false,
 });
