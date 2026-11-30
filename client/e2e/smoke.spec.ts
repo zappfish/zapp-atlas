@@ -7,10 +7,22 @@
  * See playwright.config.ts for how the server is started.
  */
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** The group the seed gives the development identity. */
 const GROUP = "Zebrafish Toxicology Lab";
+
+/**
+ * Waits for an exposure event's card to be saved, which folds it. Its Save
+ * button going is no sign of that: the button is renamed while the request
+ * is on its way. The card's own toggle is its first; the info buttons inside
+ * open too.
+ */
+const folded = (card: Locator) =>
+  expect(card.locator("button[aria-expanded]").first()).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
 
 async function signIn(page: Page) {
   await page.goto("/login");
@@ -337,7 +349,7 @@ test("an experiment is set up on its page, saved, reopened and changed", async (
   await group.getByLabel("Additional exposure condition").fill("Plates sealed");
   await group.getByRole("button", { name: "Save exposure event" }).click();
   // Folded to a line once saved.
-  await expect(group.getByRole("button", { name: "Save exposure event" })).toBeHidden();
+  await folded(group);
   await expect(group.getByText(/10 µM/)).toBeVisible();
 
   expect(await stored()).toMatchObject([
@@ -490,7 +502,7 @@ test("an exposure event is saved without what was removed from its card", async 
   // The total duration is asked of both, and is kept.
   await expect(event.getByRole("textbox", { name: "Exposure duration" })).toHaveValue("24");
   await event.getByRole("button", { name: "Save exposure event" }).click();
-  await expect(event.getByRole("button", { name: "Save exposure event" })).toBeHidden();
+  await folded(event);
 
   const [continuous] = await experiment.exposures();
   expect(continuous.comment ?? null).toBeNull();
@@ -507,7 +519,7 @@ test("an exposure event is saved without what was removed from its card", async 
   await event.locator("button[aria-expanded]").first().click();
   await event.getByRole("radio", { name: "via injection" }).check();
   await event.getByRole("button", { name: "Save exposure event" }).click();
-  await expect(event.getByRole("button", { name: "Save exposure event" })).toBeHidden();
+  await folded(event);
 
   const [single] = await experiment.exposures();
   expect(single.regimen.exposure_regimen_type).toBe("single");
@@ -555,7 +567,7 @@ test("a number or a stage that cannot be read stops the save", async ({ page }) 
 
   await start.fill("30");
   await save.click();
-  await expect(save).toBeHidden();
+  await folded(event);
   expect(await experiment.exposures()).toMatchObject([
     {
       stressor: [{ concentration: { numeric_value: 12, unit: "µM" } }],
@@ -584,7 +596,7 @@ test("a save the form stops says so, and why", async ({ page }) => {
   await event.getByLabel("Select a chemical from your cabinet").selectOption({ index: 1 });
   await expect(event.getByText("Not saved. Some of what is entered needs fixing.")).toBeHidden();
   await save.click();
-  await expect(save).toBeHidden();
+  await folded(event);
   expect(await experiment.exposures()).toHaveLength(1);
 });
 
