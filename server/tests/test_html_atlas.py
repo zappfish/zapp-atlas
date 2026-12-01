@@ -1,0 +1,98 @@
+"""The public atlas on the home page: the records of published studies."""
+
+from fastapi.testclient import TestClient
+from support import body, collection_url, make_tree, signout
+
+from zapp_atlas.html.atlas import PAGE_SIZE, describe_fish
+from zapp_atlas.schema.sqla import Allele, Fish, TransientReagent
+
+
+def _add_observations(client: TestClient, group: int, exposure_id: int, count: int) -> None:
+    for _ in range(count):
+        res = client.post(
+            collection_url("PhenotypeObservationSet", exposure_id),
+            json=body("PhenotypeObservationSet", group),
+        )
+        assert res.status_code == 201, res.text
+
+
+def test_an_empty_atlas_says_it_has_no_records(client: TestClient) -> None:
+    res = client.get("/")
+
+    assert res.status_code == 200
+    assert "<strong>0</strong> records" in res.text
+    assert "No records found" in res.text
+
+
+def test_a_published_observation_is_a_record(client: TestClient, tree: dict[str, dict]) -> None:
+    signout(client)
+
+    res = client.get("/")
+
+    assert "<strong>1</strong> records" in res.text
+    # Each part of the record, in words rather than ids.
+    assert "edematous pericardial region" in res.text
+    assert "<dd>ethanol</dd>" in res.text
+    assert "<dd>ti282a; MO1-fgf8a (AB)</dd>" in res.text
+    assert "<dd>PMID:22194820</dd>" in res.text
+    assert "<dd>Larval:Protruding-mouth</dd>" in res.text
+
+
+def test_a_draft_is_not_in_the_atlas(client: TestClient, group: int) -> None:
+    make_tree(client, group, status="draft")
+
+    # Not even for a member of its group: the atlas is what is public.
+    assert "<strong>0</strong> records" in client.get("/").text
+
+
+def test_the_list_view_shows_the_same_records(client: TestClient, tree: dict[str, dict]) -> None:
+    res = client.get("/?view=list")
+
+    assert '<ul class="atlas-list">' in res.text
+    assert '<li class="atlas-row">' in res.text
+    assert "edematous pericardial region" in res.text
+
+
+def test_records_come_a_page_at_a_time(
+    client: TestClient, group: int, tree: dict[str, dict]
+) -> None:
+    _add_observations(client, group, tree["ExposureEvent"]["id"], PAGE_SIZE)
+
+    first = client.get("/").text
+    second = client.get("/?page=2").text
+
+    assert f"<strong>{PAGE_SIZE + 1}</strong> records" in first
+    assert first.count('<article class="atlas-card">') == PAGE_SIZE
+    assert second.count('<article class="atlas-card">') == 1
+    assert 'aria-label="Results pages"' in first
+
+
+def test_a_page_past_the_last_shows_the_last(
+    client: TestClient, group: int, tree: dict[str, dict]
+) -> None:
+    _add_observations(client, group, tree["ExposureEvent"]["id"], PAGE_SIZE)
+
+    res = client.get("/?page=99")
+
+    assert res.text.count('<article class="atlas-card">') == 1
+
+
+def test_a_fish_is_described_as_the_client_describes_it() -> None:
+    def fish(**kwargs: object) -> Fish:
+        return Fish(**{"allele": [], "transient_reagent": [], **kwargs})
+
+    assert describe_fish(fish(background_name="AB")) == "AB"
+    assert describe_fish(fish()) == "Fish"
+    assert (
+        describe_fish(
+            fish(
+                background_name="TU",
+                allele=[
+                    Allele(allele_symbol="b1", zygosity="homozygous"),
+                    Allele(allele_symbol="b2", zygosity="heterozygous"),
+                ],
+                transient_reagent=[TransientReagent(reagent_symbol="MO1-fgf8a")],
+            )
+        )
+        == "b1/b1; b2/+; MO1-fgf8a (TU)"
+    )

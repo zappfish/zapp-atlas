@@ -1,6 +1,6 @@
 {#
   One phenotype record as a grid card. The including loop provides:
-    - r: a record with image, phenotypes (list), chemical, fish, study_id, age
+    - r: an atlas.Record
 #}
 <article class="atlas-card">
   <div class="atlas-card__media">
@@ -9,10 +9,10 @@
   <div class="atlas-card__body">
     {% include "partials/atlas_phenotypes.html" %}
     <dl class="atlas-card__meta">
-      <div><dt>Chemical</dt><dd>{{ r.chemical }}</dd></div>
-      <div><dt>Fish</dt><dd>{{ r.fish }}</dd></div>
-      <div><dt>Study Id</dt><dd>{{ r.study_id }}</dd></div>
-      <div><dt>Age</dt><dd>{{ r.age }}</dd></div>
+      <div><dt>Chemical</dt><dd>{{ r.chemical or "–" }}</dd></div>
+      <div><dt>Fish</dt><dd>{{ r.fish or "–" }}</dd></div>
+      <div><dt>Study</dt><dd>{{ r.study or "–" }}</dd></div>
+      <div><dt>Age</dt><dd>{{ r.age or "–" }}</dd></div>
     </dl>
   </div>
 </article>
