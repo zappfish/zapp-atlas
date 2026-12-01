@@ -110,12 +110,17 @@
 
 .atlas {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 1fr;
   gap: 1.75rem;
   max-width: 1200px;
   width: 100%;
   margin: 0 auto;
   padding: 2rem 1.5rem 3rem;
+}
+
+/* The filter sidebar takes a column of its own when there is one. */
+.atlas:has(> .atlas-sidebar) {
+  grid-template-columns: 260px 1fr;
 }
 
 
@@ -721,7 +726,7 @@
 /* ---- Responsive --------------------------------------------------------- */
 
 @media (max-width: 860px) {
-  .atlas {
+  .atlas:has(> .atlas-sidebar) {
     grid-template-columns: 1fr;
   }
 

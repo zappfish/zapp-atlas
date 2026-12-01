@@ -1,7 +1,6 @@
 """Static data for the public phenotype atlas home page.
 
-Shaped like the search API responses: a stats summary, a page of phenotype
-records, the facet groups for the filter sidebar, and the active filter chips.
+A stats summary and a page of phenotype records.
 """
 
 from __future__ import annotations
@@ -85,46 +84,3 @@ def page(number: int = 1):
         "current_page": number,
         "total_pages": total_pages,
     }
-
-
-# Sidebar filter facets. `open` sets the initial expanded state; `searchable`
-# adds a search box within the group.
-FACETS = [
-    {
-        "key": "phenotype",
-        "label": "Phenotype",
-        "open": True,
-        "searchable": True,
-        "options": [
-            {"label": "abnormal head morph", "checked": True},
-            {"label": "Abnormal Fin Morphology", "checked": True},
-            {"label": "Abnormal Body Curvature", "checked": False},
-            {"label": "Absent Swim Bladder", "checked": False},
-        ],
-    },
-    {"key": "anatomical", "label": "Anatomical Structure", "open": False, "options": []},
-    {"key": "chemical", "label": "Chemical", "open": False, "options": []},
-    {
-        "key": "age",
-        "label": "Age/Stage",
-        "open": True,
-        "searchable": True,
-        "options": [
-            {"label": "24 hpf", "checked": True, "count": 24},
-            {"label": "20 hpf", "checked": False, "count": 14},
-            {"label": "15 hpf", "checked": False, "count": 5},
-            {"label": "5 hpf", "checked": False, "count": 2},
-        ],
-    },
-    {"key": "fish", "label": "Fish", "open": False, "options": []},
-    {"key": "provenance", "label": "Provenance", "open": False, "options": []},
-]
-
-# Currently-applied filters, shown as removable chips above the results.
-ACTIVE_FILTERS = [
-    "abnormal head morph",
-    "Abnormal Fin Morphology",
-    "24 hpf",
-]
-
-SORT_OPTIONS = ["Relevance", "Newest", "Oldest"]

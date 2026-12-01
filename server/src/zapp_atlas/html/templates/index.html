@@ -10,14 +10,6 @@
       <h1 class="atlas-banner__title">{{ title }}</h1>
       <p class="atlas-banner__desc">{{ description }}</p>
 
-      <div class="atlas-search">
-        {% include "icons/search.svg" %}
-        <input type="search" class="atlas-search__input"
-               placeholder="Search phenotypes, chemicals, fish lines …"
-               aria-label="Search the atlas">
-        <button class="btn btn--primary atlas-search__btn" type="button">Search</button>
-      </div>
-
       <dl class="atlas-stats">
         <div><dt>Records</dt><dd>{{ stats.records }}</dd></div>
         <div><dt>Contributors</dt><dd>{{ stats.contributors }}</dd></div>
@@ -29,21 +21,6 @@
 
   {# ---- Results ---- #}
   <div class="atlas">
-    {# ---- Filter sidebar ---- #}
-    <aside class="atlas-sidebar">
-      <header class="atlas-sidebar__head">
-        <h2 class="atlas-sidebar__title">
-          {% include "icons/sliders.svg" %}
-          Filters
-        </h2>
-        <button class="atlas-sidebar__clear" type="button">Clear all</button>
-      </header>
-
-      {% for facet in facets %}
-        {% include "partials/atlas_facet.html" %}
-      {% endfor %}
-    </aside>
-
     {# ---- Results column ---- #}
     <div class="atlas-results">
       <div class="atlas-toolbar">
@@ -52,15 +29,6 @@
         </p>
 
         <div class="atlas-toolbar__right">
-          <label class="atlas-sort">
-            Sort by
-            <select aria-label="Sort results">
-              {% for opt in sort_options %}
-                <option>{{ opt }}</option>
-              {% endfor %}
-            </select>
-          </label>
-
           {# View toggle: plain links so the choice survives in the URL and
              needs no script. #}
           <div class="atlas-view" role="group" aria-label="View">
@@ -77,19 +45,6 @@
           </div>
         </div>
       </div>
-
-      {% if active_filters %}
-        <div class="atlas-chips">
-          {% for f in active_filters %}
-            <span class="atlas-chip">
-              {{ f }}
-              <button type="button" class="atlas-chip__x" aria-label="Remove {{ f }}">
-                {% include "icons/xmark.svg" %}
-              </button>
-            </span>
-          {% endfor %}
-        </div>
-      {% endif %}
 
       {% if view == "list" %}
         <ul class="atlas-list">
