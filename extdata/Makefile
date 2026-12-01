@@ -61,6 +61,9 @@ $(TMP)/zfa.owl: sources.mk | $(TMP)
 $(TMP)/chebi_lite.owl.gz: sources.mk | $(TMP)
 	curl -fsSL -o $@ $(CHEBI_URL)
 
+$(TMP)/ecto-base.owl: sources.mk | $(TMP)
+	curl -fsSL -o $@ $(ECTO_URL)
+
 # ROBOT finds plugins by file name: this one is invoked as `robot upheno:...`.
 $(TMP)/plugins/upheno.jar: sources.mk | $(TMP)/plugins
 	curl -fsSL -o $@ $(UPHENO_PLUGIN_URL)
@@ -124,6 +127,13 @@ $(TMP)/chebi.owl: $(TMP)/chebi_lite.owl.gz sparql/labels-only.rq $(RECIPES)
 	$(ROBOT) convert --input $(TMP)/chebi.ttl --output $@
 	rm $(TMP)/chebi_lite.owl $(TMP)/chebi.ttl
 
+# ECTO is only used to check an exposure type and give it its label. The
+# base file labels ECTO's own terms and no others, so only its obsolete terms
+# need taking out.
+$(TMP)/ecto.owl: $(TMP)/ecto-base.owl $(RECIPES)
+	$(ROBOT) remove --input $< --select "owl:deprecated='true'^^xsd:boolean" \
+		--output $@
+
 # --- Outputs -----------------------------------------------------------------
 
 $(DIST)/zp.json: $(TMP)/zp.owl $(RECIPES) | $(DIST)
@@ -136,8 +146,8 @@ $(DIST)/%.json.gz: $(DIST)/%.json $(RECIPES)
 	gzip -9 --no-name --keep --force $<
 
 # ID and label of every class, for the server's label lookups. Classes with
-# no label (the GO and other terms ZP refers to, ChEBI's obsolete terms) are
-# skipped when the table is built.
+# no label (the GO and other terms ZP refers to, ChEBI's obsolete terms, the
+# chemicals ECTO's terms are about) are skipped when the table is built.
 $(TMP)/%-labels.tsv: $(TMP)/%.owl $(RECIPES)
 	$(ROBOT) export --input $< --include classes --header "ID|LABEL" --export $@
 
@@ -149,7 +159,7 @@ $(TMP)/zfs-labels.tsv: $(TMP)/zfin/stage_ontology.txt $(RECIPES)
 	{ printf 'ID\tLABEL\n'; cut -f2,3 $< | grep -vw 'ZFS:0000000'; } > $@
 
 $(DIST)/labels.db: $(TMP)/zp-labels.tsv $(TMP)/zfa-filtered-labels.tsv $(TMP)/chebi-labels.tsv \
-		$(TMP)/zfs-labels.tsv scripts/labels_db.py $(RECIPES) | $(DIST)
+		$(TMP)/ecto-labels.tsv $(TMP)/zfs-labels.tsv scripts/labels_db.py $(RECIPES) | $(DIST)
 	$(PY) scripts/labels_db.py $@ $(filter %.tsv,$^)
 
 $(DIST)/zfin_counts.tsv: $(TMP)/fish_to_phenotype.tsv scripts/zfin_counts.py $(RECIPES) | $(DIST)
@@ -169,6 +179,7 @@ $(DIST)/manifest.json: $(BUNDLE) scripts/manifest.py
 		zfin_fish_to_phenotype '$(FISH_TO_PHENOTYPE_URL)' $(TMP)/fish_to_phenotype.tsv \
 		zfa '$(ZFA_URL)' $(TMP)/zfa.owl \
 		chebi '$(CHEBI_URL)' $(TMP)/chebi_lite.owl.gz \
+		ecto '$(ECTO_URL)' $(TMP)/ecto-base.owl \
 		upheno_plugin '$(UPHENO_PLUGIN_URL)' $(TMP)/plugins/upheno.jar \
 		$(foreach f,$(ZFIN_FILES),zfin/$(f) '$(ZFIN_BASE)/$(f)' $(TMP)/zfin/$(f)) \
 		> $(TMP)/sources.tsv
