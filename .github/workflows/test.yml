@@ -16,7 +16,7 @@ jobs:
       - name: Install dependencies
         working-directory: server
         run: uv sync --frozen
-      # The /edit tests hit routes that render the built React client, so the
+      # Some tests hit routes that render the built React client, so the
       # client must be built before pytest runs (mirrors the Docker image).
       - uses: actions/setup-node@v4
         with:

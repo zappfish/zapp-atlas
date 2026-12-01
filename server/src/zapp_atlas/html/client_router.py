@@ -5,7 +5,7 @@ view to render once it has booted. They share a URL space with html/router.py,
 which renders the public pages, so this file lists the paths it owns rather
 than claiming a subtree.
 
-Keep this list and the client's routes in App.tsx in agreement: a path served
+Keep this list and the client's routes in routes.tsx in agreement: a path served
 here but unknown to React renders an empty page, and one React knows but this
 does not 404s on a direct load.
 

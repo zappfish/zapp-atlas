@@ -5,14 +5,16 @@ toxicological phenotype observations. It has two user-facing surfaces backed by
 one FastAPI server and one shared data model:
 
 - **Viewing** — server-rendered HTML, driven by [HTMX](https://htmx.org). Served
-  at `/` (and everything that isn't `/edit` or `/api`).
-- **Authoring** — a React single-page app, served under `/edit`.
+  at `/` and the public pages beside it.
+- **Authoring** — a React single-page app, served at the paths listed in
+  `html/client_router.py` (`/my-submissions`, `/research-groups/…`).
 
-Both halves talk to the same JSON API (`/api/…`) and derive their data shapes
-from a single [LinkML](https://linkml.io) schema. Crucially, **both are rendered
-into the same HTML shell**: FastAPI serves the document for `/edit` too, so the
-React app inherits the site header, nav, footer, and stylesheet rather than
-being a separate website that happens to share a domain.
+The two share one URL space rather than the client claiming a prefix. Both
+halves talk to the same JSON API (`/api/…`) and derive their data shapes from a
+single [LinkML](https://linkml.io) schema. Crucially, **both are rendered into
+the same HTML shell**: FastAPI serves the document for the client's pages too,
+so the React app inherits the site header, nav, footer, and stylesheet rather
+than being a separate website that happens to share a domain.
 
 ```
                          ┌─────────────────────────────────────────────┐
@@ -20,8 +22,8 @@ being a separate website that happens to share a domain.
                          │                                               │
     GET /          ──────┼─►  html router  → Jinja2 templates (HTMX)     │
     GET /static/*  ──────┼─►  StaticFiles   → css, vendored htmx.js       │
-    GET /edit/*    ──────┼─►  edit router   → edit.html (extends base)    │
-    GET /edit/assets/* ──┼─►  StaticFiles   → client/dist/assets (JS/CSS) │
+    GET client pages ────┼─►  client router → app.html (extends base)    │
+    GET /assets/*  ──────┼─►  StaticFiles   → client/dist/assets (JS/CSS) │
     /auth/*,/registered ─┼─►  auth router   → ORCID OAuth                 │
     /api/*         ──────┼─►  api routers   → JSON CRUD (SQLite)          │
                          └─────────────────────────────────────────────┘
@@ -32,7 +34,7 @@ being a separate website that happens to share a domain.
 ```
 zapp-atlas/
 ├── server/            FastAPI backend + LinkML schema (source of truth)
-├── client/            React + Vite + TypeScript editing SPA (served at /edit)
+├── client/            React + Vite + TypeScript editing SPA
 ├── extdata/           Offline build of the read-only reference bundle: ontologies
 │                      (served at /extdata) and ZFIN's registry of fish lines
 ├── legacy/            Archived Flask server + first-pass React demo (NOT wired in)
@@ -53,12 +55,12 @@ build backend is Hatchling (`pyproject.toml`). The package is `zapp_atlas`
 
 ```
 server/src/zapp_atlas/
-├── main.py            create_app(): wires routers, mounts /static and /edit,
+├── main.py            create_app(): wires routers, mounts /static and /assets,
 │                      lifespan inits DB engine/session + seeds
 ├── settings.py        AppSettings (pydantic-settings, ZAPP_ env prefix, .env)
 ├── html/              Server-rendered HTML: every document the app returns
 │   ├── router.py      GET / , /login , /partials/hello (Jinja2)
-│   ├── edit_router.py GET /edit/* — the host document for the React SPA
+│   ├── client_router.py  the React client's paths — its host document
 │   ├── templating.py  the shared Jinja2 environment (all HTML renders here)
 │   ├── vite.py        resolves the client's JS/CSS (dev server or manifest)
 │   ├── templates/     base.html (header/content/footer) + pages + partials/
@@ -102,8 +104,8 @@ server/src/zapp_atlas/
 | `GET /login` | `html` router | HTML login page |
 | `GET /partials/*` | `html` router | HTML fragments for HTMX swaps |
 | `GET /static/*` | `StaticFiles` | css, vendored htmx |
-| `GET /edit/*` | `edit` router | HTML shell hosting the React SPA |
-| `GET /edit/assets/*` | `StaticFiles` | the client's built JS/CSS |
+| `GET /my-submissions`, `GET /research-groups/…` | `client` router | HTML shell hosting the React SPA (signed-out callers go to `/login`) |
+| `GET /assets/*` | `StaticFiles` | the client's built JS/CSS |
 | `/auth/orcid/*`, `GET /registered` | `auth` router | ORCID OAuth + status |
 | `POST /auth/dev/login` | `auth` router | dev-only fake sign-in (see below) |
 | `/api/{studies,experiments,exposures,observations,images}` | `api` routers | the study tree, one resource per level (see below) |
@@ -116,11 +118,12 @@ server/src/zapp_atlas/
 | `GET /extdata/<hash>/*` | `extdata` router | ontology files for the client, immutable per hash |
 | `GET /health` | `main` | `{"status":"ok"}` |
 
-Route order matters in `create_app`: the `/edit/assets` mount is registered
-**before** the `/edit/{path:path}` catch-all, which would otherwise swallow
-requests for the asset files.
+There is no catch-all for the client: `html/client_router.py` registers each
+path in `client/src/routes.tsx` by name, so the two lists must agree. A path
+React knows but the server does not 404s on a direct load; one the server
+serves but React does not renders an empty page.
 
-If the client is neither built nor pointed at a dev server, `/edit` returns a
+If the client is neither built nor pointed at a dev server, its pages return a
 503 page explaining how to start it — a missing build is a setup problem, not a
 404.
 
@@ -292,19 +295,20 @@ client/
 ├── tests/              unit tests (vitest), with the request examples the
 │                       server writes
 ├── e2e/                browser tests (Playwright)
-├── vite.config.ts      base '/edit/', '@'→src alias, manifest build
+├── vite.config.ts      base '/', '@'→src alias, manifest build
 ├── tsconfig.json       strict; verbatimModuleSyntax + noUnused*; target es2023
 ├── tsconfig.node.json  Node typing for vite.config.ts (editor only)
 └── eslint.config.js    flat config: typescript-eslint + react-hooks/react-refresh
 ```
 
 **There is no `index.html` here.** The HTML document comes from the server
-(`html/templates/edit.html`), in both dev and production, which is what lets the
+(`html/templates/app.html`), in both dev and production, which is what lets the
 SPA sit inside the shared shell. Consequences:
 
 - The build is **asset-only**: `rollupOptions.input` is `src/main.tsx`, and
   `build.manifest` is on so the server can find the hashed filenames.
-- **`base: '/edit/'`** so those asset URLs resolve under `/edit/assets/`.
+- **`base: '/'`** so those asset URLs resolve under `/assets/`, shared by
+  every page the client renders.
 - **No `/api` dev proxy is needed** — the page is served from the FastAPI
   origin, so `/api` requests already land on the backend.
 - Scripts are `dev`, `build`, `lint`. (`preview` was removed: it served a
@@ -364,18 +368,18 @@ a field that is folded away.
 
 ## How the two halves wire together
 
-In both modes FastAPI renders the `/edit` document; only the source of the
+In both modes FastAPI renders the client's document; only the source of the
 client's JS/CSS changes. `html/vite.py` decides which:
 
 - **In production:** one FastAPI process serves everything. `npm run build`
   emits `client/dist/assets` plus `.vite/manifest.json`; the server reads the
-  manifest for the hashed filenames and serves the files at `/edit/assets`.
+  manifest for the hashed filenames and serves the files at `/assets`.
 - **In development:** two processes, but **you browse only one**. uvicorn serves
-  everything on `:8000` — including the `/edit` page. Vite runs on `:5173`
+  everything on `:8000` — including the client's pages. Vite runs on `:5173`
   purely as a module server, and `ZAPP_VITE_DEV_SERVER=http://localhost:5173`
   tells the template to point its `<script>` tags there, so HMR works.
 
-> Open `http://localhost:8000/edit/` — **not** the Vite port. Vite serves no
+> Open `http://localhost:8000/my-submissions` — **not** the Vite port. Vite serves no
 > HTML; hitting `:5173` directly gets you nothing useful.
 
 ## Dev workflow
@@ -390,7 +394,7 @@ just dev-api                           # http://localhost:8000
 # Working on the React editing client (two terminals)
 just dev-client                        # Vite module server on :5173
 just dev-api-hmr                       # uvicorn, pointed at Vite
-#   → open http://localhost:8000/edit/  (NOT :5173)
+#   → open http://localhost:8000/my-submissions  (NOT :5173)
 
 just test          # pytest
 just test-client   # the client's unit tests (vitest)
@@ -526,7 +530,7 @@ See [extdata/README.md](extdata/README.md#deployment).
   `html/templates/`. Don't build HTML strings in Python; markup belongs in
   templates where it can be edited without touching routes.
 - **`html/static/styles.css` is the site stylesheet**, loaded by `base.html` and
-  therefore in effect on `/edit` too. `client/src/styles.css` is bundled by Vite
+  therefore in effect on the client's pages too. `client/src/styles.css` is bundled by Vite
   and applies only to the React surface. Shared design tokens, typography, and
   the header/nav/footer belong in the former so both surfaces stay consistent;
   put only editor-specific rules in the latter. Both are currently empty — the

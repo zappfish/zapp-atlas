@@ -8,10 +8,11 @@ This file is only the things that are easy to get wrong.
 
 ```sh
 just install       # deps for both halves; creates server/.env if absent
-just dev-api       # everything on :8000 (HTML, /api, /edit) — Python and
-                   # templates hot-reload; the React client does not
+just dev-api       # everything on :8000 (HTML, /api, the React client) —
+                   # Python and templates hot-reload; the React client does not
 just dev-client    # Vite module server on :5173, for React work
-just dev-api-hmr   # run alongside dev-client, then open :8000/edit/ — NOT :5173
+just dev-api-hmr   # run alongside dev-client, then open :8000/my-submissions
+                   # — NOT :5173
 just test          # pytest
 just test-client   # the client's unit tests (vitest)
 just e2e           # browser tests (Playwright): builds the client, starts the
@@ -95,13 +96,16 @@ document — renders through the shared environment in `html/templating.py`, fro
 can be edited without touching a route.
 
 **The React client renders inside the server-rendered shell.** FastAPI serves
-the `/edit` document from `templates/edit.html`, which extends `base.html`, so
+the client's pages from `templates/app.html`, which extends `base.html`, so
 React mounts into `#root` and inherits the site header, nav, footer, and
 stylesheet. `client/` has no `index.html`; its build is asset-only plus a Vite
-manifest, which `html/vite.py` reads. Consequences worth remembering:
+manifest, which `html/vite.py` reads, and its JS/CSS is served at `/assets`.
+Consequences worth remembering:
 
-- In `create_app`, the `/edit/assets` mount **must** stay registered before the
-  `/edit/{path:path}` catch-all, or the catch-all swallows the asset files.
+- The client's pages share the URL space with the server-rendered ones, so
+  there is no catch-all: `html/client_router.py` lists each path the client
+  owns. **A new route in `client/src/routes.tsx` needs adding there too**, or
+  a direct load of it 404s.
 - Server-rendered styles live in `html/static/css/`, split by concern and
   linked from `base.html`: `base.css` (design tokens, reset, shared bits —
   loads first), `layout.css` (header, nav, footer), and per-page files

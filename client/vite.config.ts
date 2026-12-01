@@ -4,13 +4,13 @@ import react from '@vitejs/plugin-react';
 import path from 'node:path';
 
 // The editing client renders *inside* the server-rendered shell: FastAPI
-// serves the HTML document (html/templates/edit.html, which extends
+// serves the HTML document (html/templates/app.html, which extends
 // base.html) and this build only supplies the JS/CSS that document loads.
 // There is no index.html here — the page comes from the server in both dev
 // and production, so the React app inherits the site header, nav, and styles.
 //
-//   dev   FastAPI serves /edit/ and points <script> at the Vite dev server,
-//         so HMR still works.
+//   dev   FastAPI serves the client's pages and points <script> at the Vite
+//         dev server, so HMR still works.
 //   prod  `npm run build` emits assets plus .vite/manifest.json; the server
 //         reads the manifest to find the hashed filenames.
 //
