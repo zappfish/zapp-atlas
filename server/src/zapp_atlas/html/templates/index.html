@@ -3,8 +3,103 @@
 {% block title %}ZAPP Atlas{% endblock %}
 
 {% block content %}
-  <section class="coming-soon">
-    <h1>Coming soon</h1>
-    <p>The Zebrafish Toxicology Phenotype Atlas is on its way.</p>
+  {# ---- Banner ---- #}
+  <section class="atlas-banner">
+    <div class="atlas-banner__inner">
+      <p class="atlas-banner__eyebrow">Phenotype Atlas</p>
+      <h1 class="atlas-banner__title">Zebrafish toxicology phenotype reference</h1>
+      <p class="atlas-banner__desc">
+        A community-curated visual reference of zebrafish phenotypes arising
+        from toxicological exposure. Each record links a chemical, dose, and
+        developmental stage to annotated images, with provenance traceable to
+        the contributing lab and publication.
+      </p>
+
+      <dl class="atlas-stats">
+        <div><dt>Records</dt><dd>{{ total_results }}</dd></div>
+        <div>
+          <dt>Contributors</dt>
+          <dd>{{ stats.labs }} {{ "lab" if stats.labs == 1 else "labs" }}</dd>
+        </div>
+        <div>
+          <dt>Last updated</dt>
+          <dd>
+            {%- if stats.last_updated -%}
+              {{ stats.last_updated.day }} {{ stats.last_updated.strftime("%B %Y") }}
+            {%- else -%}
+              –
+            {%- endif -%}
+          </dd>
+        </div>
+      </dl>
+    </div>
   </section>
+
+  {# ---- Results ---- #}
+  <div class="atlas">
+    {# ---- Results column ---- #}
+    <div class="atlas-results">
+      <div class="atlas-toolbar">
+        <p class="atlas-toolbar__count">
+          <strong>{{ total_results }}</strong> records
+        </p>
+
+        <div class="atlas-toolbar__right">
+          {# View toggle: plain links so the choice survives in the URL and
+             needs no script. #}
+          <div class="atlas-view" role="group" aria-label="View">
+            <a class="atlas-view__btn {{ 'is-active' if view == 'grid' }}"
+               href="/?view=grid&page={{ current_page }}" aria-label="Grid view"
+               {{ 'aria-current=true' if view == 'grid' }}>
+              {% include "icons/grid.svg" %}
+            </a>
+            <a class="atlas-view__btn {{ 'is-active' if view == 'list' }}"
+               href="/?view=list&page={{ current_page }}" aria-label="List view"
+               {{ 'aria-current=true' if view == 'list' }}>
+              {% include "icons/list.svg" %}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {# The empty state stands on its own: inside the list it would be a
+         <div> in a <ul>. #}
+      {% if not records %}
+        {% include "partials/atlas_empty.html" %}
+      {% elif view == "list" %}
+        <ul class="atlas-list">
+          {% for r in records %}
+            {% include "partials/atlas_row.html" %}
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="atlas-grid">
+          {% for r in records %}
+            {% include "partials/atlas_card.html" %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {# ---- Pagination ---- #}
+      {% if total_pages > 1 %}
+        <nav class="atlas-pager" aria-label="Results pages">
+          {% set prev = current_page - 1 if current_page > 1 else 1 %}
+          {% set next = current_page + 1 if current_page < total_pages else total_pages %}
+          <a class="atlas-pager__btn {{ 'is-disabled' if current_page == 1 }}"
+             href="/?view={{ view }}&page={{ prev }}" aria-label="Previous page">
+            {% include "icons/angle-left.svg" %}
+          </a>
+          {% for n in range(1, total_pages + 1) %}
+            <a class="atlas-pager__page {{ 'is-active' if n == current_page }}"
+               href="/?view={{ view }}&page={{ n }}"
+               {{ 'aria-current=page' if n == current_page }}>{{ n }}</a>
+          {% endfor %}
+          <a class="atlas-pager__btn {{ 'is-disabled' if current_page == total_pages }}"
+             href="/?view={{ view }}&page={{ next }}" aria-label="Next page">
+            {% include "icons/angle-right.svg" %}
+          </a>
+        </nav>
+      {% endif %}
+    </div>
+  </div>
 {% endblock %}

@@ -2683,7 +2683,10 @@ export type $defs = Record<string, never>;
 export interface operations {
     index_page__get: {
         parameters: {
-            query?: never;
+            query?: {
+                view?: string;
+                page?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2697,6 +2700,15 @@ export interface operations {
                 };
                 content: {
                     "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

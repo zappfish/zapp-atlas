@@ -60,6 +60,7 @@ server/src/zapp_atlas/
 ├── settings.py        AppSettings (pydantic-settings, ZAPP_ env prefix, .env)
 ├── html/              Server-rendered HTML: every document the app returns
 │   ├── router.py      GET / , /login , /partials/hello (Jinja2)
+│   ├── atlas.py       the home page's records: published observation sets
 │   ├── client_router.py  the React client's paths — its host document
 │   ├── templating.py  the shared Jinja2 environment (all HTML renders here)
 │   ├── vite.py        resolves the client's JS/CSS (dev server or manifest)
@@ -101,7 +102,7 @@ server/src/zapp_atlas/
 
 | Path | Handler | Returns |
 |------|---------|---------|
-| `GET /` | `html` router | HTML home page (HTMX) |
+| `GET /` | `html` router | the public atlas: records of published studies (`?view=grid\|list&page=N`) |
 | `GET /login` | `html` router | HTML login page |
 | `GET /partials/*` | `html` router | HTML fragments for HTMX swaps |
 | `GET /static/*` | `StaticFiles` | css, vendored htmx |

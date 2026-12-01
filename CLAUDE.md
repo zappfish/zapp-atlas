@@ -190,10 +190,13 @@ editing pages". The things that are easy to get wrong:
 
 The HTML surface is styled (design tokens, header, footer, login page, and a
 signed-in header chip). A shared template context processor exposes the
-signed-in identity as `current_identity` to every page. Pages so far: homepage,
-login, and a research group dashboard whose fish tank / chemical cabinet /
-submissions render from placeholder data (`html/dashboard_placeholder.py`)
-until the group-scoped endpoints are wired in.
+signed-in identity as `current_identity` to every page. The server-rendered
+pages are the home page, login, the curation guidelines, and placeholders for
+downloads and help. The home page is the public atlas: one record per
+phenotype observation set in a published study, read by `html/atlas.py`, with
+paging and a grid or list view. Its search, filters, sort and links to a
+record's own page are not built yet, so the page leaves them out. A research
+group's dashboard is React (see "The editing pages" in ARCHITECTURE.md).
 `Fish` is a description (background, alleles with zygosity, injected
 reagents); the server sets its ZFIN ids on save by matching the description
 against the registry, and a request cannot send them. The names beside the
