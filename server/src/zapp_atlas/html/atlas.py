@@ -7,11 +7,13 @@ stages the phenotypes were seen at.
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 from math import ceil
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from zapp_atlas.db.revisions import StudyRevision
 from zapp_atlas.labels import Labels
 from zapp_atlas.schema.pydantic_crud import StudyStatusEnum
 from zapp_atlas.schema.sqla import (
@@ -25,6 +27,36 @@ from zapp_atlas.schema.sqla import (
 )
 
 PAGE_SIZE = 12
+
+PUBLISHED = Study.status == StudyStatusEnum.published.value
+
+
+@dataclass(frozen=True)
+class Stats:
+    labs: int
+    """Research groups with a published study."""
+    last_updated: datetime | None
+    """When a published study was last saved; None while there are none."""
+
+
+def stats(session: Session) -> Stats:
+    saved = [
+        session.scalar(
+            select(func.max(StudyRevision.created_at))
+            .join(Study, StudyRevision.study_id == Study.id)
+            .where(PUBLISHED)
+        ),
+        # A study the seed wrote has no revisions; its own row's time stands in.
+        session.scalar(select(func.max(Study.updated_at)).where(PUBLISHED)),
+    ]
+    times = [time for time in saved if time is not None]
+    return Stats(
+        labs=session.scalar(
+            select(func.count(func.distinct(Study.research_group_id))).where(PUBLISHED)
+        )
+        or 0,
+        last_updated=max(times) if times else None,
+    )
 
 
 @dataclass(frozen=True)
@@ -57,7 +89,7 @@ def page(session: Session, labels: Labels, number: int) -> Page:
         .join(ExposureEvent, PhenotypeObservationSet.ExposureEvent_id == ExposureEvent.id)
         .join(Experiment, ExposureEvent.Experiment_id == Experiment.id)
         .join(Study, Experiment.Study_id == Study.id)
-        .where(Study.status == StudyStatusEnum.published.value)
+        .where(PUBLISHED)
     )
     total = session.scalar(select(func.count()).select_from(published.subquery())) or 0
     count = max(1, ceil(total / PAGE_SIZE))

@@ -31,17 +31,13 @@ def index_page(
 ) -> HTMLResponse:
     # The public atlas: the records of published studies, a page at a time.
     # `view` toggles the results layout between the card grid and a list.
-    from zapp_atlas.html import home_placeholder as data
-
     results = atlas.page(session, labels, page)
     return templates.TemplateResponse(
         request,
         "index.html",
         {
             "view": "list" if view == "list" else "grid",
-            "title": data.TITLE,
-            "description": data.DESCRIPTION,
-            "stats": data.ATLAS_STATS,
+            "stats": atlas.stats(session),
             "records": results.records,
             "total_results": results.total,
             "current_page": results.number,

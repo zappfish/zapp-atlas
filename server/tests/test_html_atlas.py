@@ -1,7 +1,9 @@
 """The public atlas on the home page: the records of published studies."""
 
+from datetime import UTC, datetime
+
 from fastapi.testclient import TestClient
-from support import body, collection_url, make_tree, signout
+from support import body, collection_url, make_group, make_tree, signout
 
 from zapp_atlas.html.atlas import PAGE_SIZE, describe_fish
 from zapp_atlas.schema.sqla import Allele, Fish, TransientReagent
@@ -36,6 +38,27 @@ def test_a_published_observation_is_a_record(client: TestClient, tree: dict[str,
     assert "<dd>ti282a; MO1-fgf8a (AB)</dd>" in res.text
     assert "<dd>PMID:22194820</dd>" in res.text
     assert "<dd>Larval:Protruding-mouth</dd>" in res.text
+
+
+def test_the_banner_counts_what_is_published(
+    client: TestClient, group: int, tree: dict[str, dict]
+) -> None:
+    # A second group with only a draft is not a contributor yet.
+    make_tree(client, make_group(client, "Other Lab"), status="draft")
+    today = datetime.now(UTC).date()
+
+    res = client.get("/")
+
+    assert "<dt>Records</dt><dd>1</dd>" in res.text
+    assert "<dd>1 lab</dd>" in res.text
+    assert f"{today.day} {today:%B %Y}" in res.text
+
+
+def test_with_nothing_published_the_banner_has_no_last_update(client: TestClient) -> None:
+    res = client.get("/")
+
+    assert "<dd>0 labs</dd>" in res.text
+    assert "<dd>–</dd>" in res.text
 
 
 def test_a_draft_is_not_in_the_atlas(client: TestClient, group: int) -> None:

@@ -7,14 +7,30 @@
   <section class="atlas-banner">
     <div class="atlas-banner__inner">
       <p class="atlas-banner__eyebrow">Phenotype Atlas</p>
-      <h1 class="atlas-banner__title">{{ title }}</h1>
-      <p class="atlas-banner__desc">{{ description }}</p>
+      <h1 class="atlas-banner__title">Zebrafish toxicology phenotype reference</h1>
+      <p class="atlas-banner__desc">
+        A community-curated visual reference of zebrafish phenotypes arising
+        from toxicological exposure. Each record links a chemical, dose, and
+        developmental stage to annotated images, with provenance traceable to
+        the contributing lab and publication.
+      </p>
 
       <dl class="atlas-stats">
-        <div><dt>Records</dt><dd>{{ stats.records }}</dd></div>
-        <div><dt>Contributors</dt><dd>{{ stats.contributors }}</dd></div>
-        <div><dt>Last updated</dt><dd>{{ stats.last_updated }}</dd></div>
-        <div><dt>License</dt><dd>{{ stats.license }}</dd></div>
+        <div><dt>Records</dt><dd>{{ total_results }}</dd></div>
+        <div>
+          <dt>Contributors</dt>
+          <dd>{{ stats.labs }} {{ "lab" if stats.labs == 1 else "labs" }}</dd>
+        </div>
+        <div>
+          <dt>Last updated</dt>
+          <dd>
+            {%- if stats.last_updated -%}
+              {{ stats.last_updated.day }} {{ stats.last_updated.strftime("%B %Y") }}
+            {%- else -%}
+              –
+            {%- endif -%}
+          </dd>
+        </div>
       </dl>
     </div>
   </section>
