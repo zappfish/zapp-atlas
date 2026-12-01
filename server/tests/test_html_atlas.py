@@ -26,6 +26,13 @@ def test_an_empty_atlas_says_it_has_no_records(client: TestClient) -> None:
     assert "No records found" in res.text
 
 
+def test_an_empty_list_is_not_an_empty_ul(client: TestClient) -> None:
+    res = client.get("/?view=list")
+
+    assert "No records found" in res.text
+    assert '<ul class="atlas-list">' not in res.text
+
+
 def test_a_published_observation_is_a_record(client: TestClient, tree: dict[str, dict]) -> None:
     signout(client)
 

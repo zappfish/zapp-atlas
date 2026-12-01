@@ -62,20 +62,20 @@
         </div>
       </div>
 
-      {% if view == "list" %}
+      {# The empty state stands on its own: inside the list it would be a
+         <div> in a <ul>. #}
+      {% if not records %}
+        {% include "partials/atlas_empty.html" %}
+      {% elif view == "list" %}
         <ul class="atlas-list">
           {% for r in records %}
             {% include "partials/atlas_row.html" %}
-          {% else %}
-            {% include "partials/atlas_empty.html" %}
           {% endfor %}
         </ul>
       {% else %}
         <div class="atlas-grid">
           {% for r in records %}
             {% include "partials/atlas_card.html" %}
-          {% else %}
-            {% include "partials/atlas_empty.html" %}
           {% endfor %}
         </div>
       {% endif %}
