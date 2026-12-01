@@ -19,6 +19,7 @@ const FormSection = ({
   title,
   step,
   isActive,
+  hasProblem = false,
   children,
 }: {
   /** Anchor id, so the nav can scroll to it. */
@@ -27,10 +28,14 @@ const FormSection = ({
   step: number;
   /** The section the nav points at. */
   isActive: boolean;
+  /** Something in the section has to be fixed before the form can be saved. */
+  hasProblem?: boolean;
   children?: ReactNode;
 }) => {
-  const [open, setOpen] = useState(true);
-  const toggle = useCallback(() => setOpen((wasOpen) => !wasOpen), []);
+  const [isFolded, setIsFolded] = useState(false);
+  const toggle = useCallback(() => setIsFolded((was) => !was), []);
+  // A problem is not folded away: the section opens on it, and stays open.
+  const open = hasProblem || !isFolded;
 
   return (
     <FormSectionBox id={slug} isOpen={open} isActive={isActive}>
@@ -52,9 +57,10 @@ const FormSection = ({
         </FormSectionToggle>
       </FormSectionHead>
 
-      {open && (
-        <FormSectionBody id={`${slug}-body`}>{children}</FormSectionBody>
-      )}
+      {/* Hidden, not removed: a field that leaves the page leaves the form. */}
+      <FormSectionBody id={`${slug}-body`} hidden={!open}>
+        {children}
+      </FormSectionBody>
     </FormSectionBox>
   );
 };
