@@ -406,7 +406,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },
@@ -479,7 +479,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text",
       "colour": 1
@@ -547,7 +547,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text",
       "id": 1
@@ -615,7 +615,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text",
       "phenotype_observation": []
@@ -875,7 +875,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },
@@ -941,7 +941,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },
@@ -1007,7 +1007,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },
@@ -1073,7 +1073,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },
@@ -1179,7 +1179,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },
@@ -1246,7 +1246,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },
@@ -1452,7 +1452,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },
@@ -1519,7 +1519,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },
@@ -1571,7 +1571,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },
@@ -1621,7 +1621,7 @@
       "comment": "some text",
       "exposure_type": {
         "term_uri": "ECTO:9000057",
-        "term_label": "some text"
+        "term_label": "exposure to bisphenol A"
       },
       "additional_exposure_condition": "some text"
     },

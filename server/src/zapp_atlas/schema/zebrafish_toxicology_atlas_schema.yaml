@@ -284,8 +284,10 @@ classes:
 
   ExposureType:
     is_a: OntologyEntity
-    description: |
-      An exposure-type term from ECTO.
+    description: >-
+      An exposure-type term from the Environmental Conditions, Treatments and
+      Exposures Ontology (ECTO). Named by its id; the server takes its label
+      from the ontology.
     id_prefixes:
       - ECTO
     slots:
@@ -296,7 +298,8 @@ classes:
         examples:
           - value: ECTO:9000057
       term_label:
-        required: true
+        examples:
+          - value: exposure to bisphenol A
 
   # The fish, as the curator describes it
   Fish:
@@ -720,7 +723,7 @@ slots:
     inlined: true
     inlined_as_list: true
   term_label:
-    description: The human-readable label for the phenotype ontology term.
+    description: The human-readable label of the ontology term.
     range: string
   control_type:
     description: Type of control (e.g., wildtype vs mutant, treated vs untreated).

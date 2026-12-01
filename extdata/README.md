@@ -21,7 +21,7 @@ nothing else is affected.
 | `zp.json`, `zp.json.gz` | ZP's ZAPP subset | client: phenotype picker |
 | `zfa.json`, `zfa.json.gz` | ZFA | client: phenotype picker (anatomy) |
 | `zfin_counts.tsv` | ZP's `fish_to_phenotype.tsv` | client: sorting by ZFIN usage |
-| `labels.db` | ZP, ZFA (same filtered OWL as the JSON), ChEBI lite, ZFIN's stages | server: label lookups, and checking the terms a request names |
+| `labels.db` | ZP, ZFA (same filtered OWL as the JSON), ChEBI lite, ECTO's base file, ZFIN's stages | server: label lookups, and checking the terms a request names |
 | `zfin.db` | six ZFIN bulk downloads | server: fish and stage lookups (`/api/zfin`) |
 | `manifest.json` | | everything: versions, sizes, checksums |
 
@@ -44,6 +44,11 @@ Two ZP-specific steps:
 reads it through `zapp_atlas/labels.py`. Terms without a label are left out
 (including ChEBI's obsolete terms, which have none), and callers fall back to
 the CURIE.
+
+The server refuses a term the table does not have, so the table has to hold
+every ontology the schema names with `id_prefixes`. ECTO is there for that
+reason alone: an exposure type is an ECTO term. Its obsolete terms carry
+labels, unlike ChEBI's, so they are removed before the labels are exported.
 
 ## ZFIN
 

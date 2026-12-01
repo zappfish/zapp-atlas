@@ -417,8 +417,7 @@ class PhenotypeTerm(OntologyEntity):
 
 class ExposureType(OntologyEntity):
     """
-    An exposure-type term from ECTO.
-
+    An exposure-type term from the Environmental Conditions, Treatments and Exposures Ontology (ECTO). Named by its id; the server takes its label from the ontology.
     """
 
     __tablename__ = "ExposureType"

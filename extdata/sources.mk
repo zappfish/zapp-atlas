@@ -18,6 +18,10 @@ ZFA_URL := http://purl.obolibrary.org/obo/zfa/releases/2026-07-16/zfa.owl
 # ChEBI "lite" (labels and hierarchy only), latest archived release.
 CHEBI_URL := https://ftp.ebi.ac.uk/pub/databases/chebi/archive/rel255/ontology/chebi_lite.owl.gz
 
+# Environmental Conditions, Treatments and Exposures Ontology: the base file,
+# which has ECTO's own terms and not the ontologies it imports.
+ECTO_URL := https://github.com/EnvironmentOntology/environmental-exposure-ontology/releases/download/v2026-07-28/ecto-base.owl
+
 # TEMPORARY: the uPheno ROBOT plugin, used to add UPHENO:0000003
 # ("phenotype is associated with entity") edges that the ZAPP subset should
 # already carry. Remove it, and the step that uses it in the Makefile, once a
