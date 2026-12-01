@@ -1,8 +1,8 @@
 """Ontology term labels, from the extdata bundle's labels.db.
 
-The table holds a label for every ZP, ZFA, and ChEBI term in the bundle (ZP
-terms under their ZAPP preferred labels, as the phenotype picker shows
-them). Lookups are primary-key reads on a read-only SQLite file, so they are
+The table holds a label for every ZP, ZFA, ChEBI and ECTO term in the bundle
+(ZP terms under their ZAPP preferred labels, as the phenotype picker shows
+them), and for ZFIN's developmental stages. Lookups are primary-key reads on a read-only SQLite file, so they are
 cheap enough to make per term while rendering.
 
 Terms the table doesn't know -- obsolete ChEBI terms, other ontologies, or
@@ -47,17 +47,6 @@ class Labels:
     def available(self) -> bool:
         """Is there a table to look terms up in?"""
         return self._db is not None
-
-    def covers(self, prefix: str) -> bool:
-        """Does the table hold any term of an ontology, by its CURIE prefix?"""
-        if self._db is None:
-            return False
-        # A range over the primary key: every id from "ZP:" up to, but not
-        # including, "ZP;" (the character after a colon).
-        row = self._db.execute(
-            "SELECT 1 FROM term WHERE id >= ? AND id < ? LIMIT 1", (f"{prefix}:", f"{prefix};")
-        ).fetchone()
-        return row is not None
 
     def label(self, curie: str) -> str | None:
         """The term's label, or None if the table has none for it."""

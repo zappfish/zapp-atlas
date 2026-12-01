@@ -417,13 +417,14 @@ A request says which ontology term it means by the term's CURIE, and the
 server checks it (`api/terms.py`). The schema declares which ontology a slot
 draws from, as `id_prefixes`: on a slot that holds a CURIE (`chemical_id` is
 a ChEBI term), or on a class of shared term rows (`PhenotypeTerm` is a ZP
-term). A CURIE with another prefix is refused, and so is one `labels.db` does
-not have. A term's label is the bundle's: what a body sends for it is not
-used, and a stored term's label is brought up to date when it is next named.
+term, `ExposureType` an ECTO term). A CURIE with another prefix is refused,
+and so is one `labels.db` does not have. A term's label is the bundle's: what
+a body sends for it is not used, and a stored term's label is brought up to
+date when it is next named.
 
-The bundle does not carry every ontology the schema names. A term from one it
-lacks, which today is an exposure type from ECTO, is held to its prefix alone
-and keeps the label it was sent with.
+A shared term has one row, which every study that names the term shows, so
+its label must never be a request's wording. The bundle therefore has to
+carry every ontology the schema names. A term of one it lacks is refused.
 
 A developmental stage is such a term: a stage slot holds one of ZFIN's stages
 by its ZFS id. `zfin.db` has each stage's hours post fertilization, served at

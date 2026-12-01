@@ -1666,18 +1666,30 @@
       },
       "ExposureType": {
         "additionalProperties": false,
-        "description": "An exposure-type term from ECTO.",
+        "description": "An exposure-type term from the Environmental Conditions, Treatments and Exposures Ontology (ECTO). Named by its id; the server takes its label from the ontology.",
         "properties": {
           "term_label": {
-            "description": "The human-readable label for the phenotype ontology term.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The human-readable label of the ontology term.",
             "linkml_meta": {
               "domain_of": [
                 "PhenotypeTerm",
                 "ExposureType"
+              ],
+              "examples": [
+                {
+                  "value": "exposure to bisphenol A"
+                }
               ]
             },
-            "title": "Term Label",
-            "type": "string"
+            "title": "Term Label"
           },
           "term_uri": {
             "description": "The URI of the phenotype ontology term.",
@@ -1697,8 +1709,7 @@
           }
         },
         "required": [
-          "term_uri",
-          "term_label"
+          "term_uri"
         ],
         "title": "ExposureType",
         "type": "object"
@@ -1707,15 +1718,27 @@
         "description": "What the API returns for ExposureType, with everything beneath it.",
         "properties": {
           "term_label": {
-            "description": "The human-readable label for the phenotype ontology term.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The human-readable label of the ontology term.",
             "linkml_meta": {
               "domain_of": [
                 "PhenotypeTerm",
                 "ExposureType"
+              ],
+              "examples": [
+                {
+                  "value": "exposure to bisphenol A"
+                }
               ]
             },
-            "title": "Term Label",
-            "type": "string"
+            "title": "Term Label"
           },
           "term_uri": {
             "description": "The URI of the phenotype ontology term.",
@@ -1735,8 +1758,7 @@
           }
         },
         "required": [
-          "term_uri",
-          "term_label"
+          "term_uri"
         ],
         "title": "ExposureTypeRead",
         "type": "object"
@@ -2883,7 +2905,7 @@
                 "type": "null"
               }
             ],
-            "description": "The human-readable label for the phenotype ontology term.",
+            "description": "The human-readable label of the ontology term.",
             "linkml_meta": {
               "domain_of": [
                 "PhenotypeTerm",
@@ -2932,7 +2954,7 @@
                 "type": "null"
               }
             ],
-            "description": "The human-readable label for the phenotype ontology term.",
+            "description": "The human-readable label of the ontology term.",
             "linkml_meta": {
               "domain_of": [
                 "PhenotypeTerm",

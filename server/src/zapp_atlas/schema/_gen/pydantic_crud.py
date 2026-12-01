@@ -1444,7 +1444,7 @@ class PhenotypeTerm(OntologyEntity):
 
     term_uri: str = Field(default=..., description="""The URI of the phenotype ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType'],
          'examples': [{'value': 'ZP:0105827'}]} })
-    term_label: Optional[str] = Field(default=None, description="""The human-readable label for the phenotype ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType'],
+    term_label: Optional[str] = Field(default=None, description="""The human-readable label of the ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType'],
          'examples': [{'value': 'edematous pericardial region'}]} })
 
 
@@ -1454,24 +1454,26 @@ class PhenotypeTermRead(ReadBaseModel):
     """
     term_uri: str = Field(default=..., description="""The URI of the phenotype ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType'],
          'examples': [{'value': 'ZP:0105827'}]} })
-    term_label: Optional[str] = Field(default=None, description="""The human-readable label for the phenotype ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType'],
+    term_label: Optional[str] = Field(default=None, description="""The human-readable label of the ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType'],
          'examples': [{'value': 'edematous pericardial region'}]} })
 
 
 class ExposureType(OntologyEntity):
     """
-    An exposure-type term from ECTO.
-
+    An exposure-type term from the Environmental Conditions, Treatments and Exposures Ontology (ECTO). Named by its id; the server takes its label from the ontology.
     """
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'from_schema': 'https://w3id.org/sierra-moxon/zebrafish-toxicology-atlas-schema',
          'id_prefixes': ['ECTO'],
-         'slot_usage': {'term_label': {'name': 'term_label', 'required': True},
+         'slot_usage': {'term_label': {'examples': [{'value': 'exposure to bisphenol '
+                                                              'A'}],
+                                       'name': 'term_label'},
                         'term_uri': {'examples': [{'value': 'ECTO:9000057'}],
                                      'name': 'term_uri'}}})
 
     term_uri: str = Field(default=..., description="""The URI of the phenotype ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType'],
          'examples': [{'value': 'ECTO:9000057'}]} })
-    term_label: str = Field(default=..., description="""The human-readable label for the phenotype ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType']} })
+    term_label: Optional[str] = Field(default=None, description="""The human-readable label of the ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType'],
+         'examples': [{'value': 'exposure to bisphenol A'}]} })
 
 
 class ExposureTypeRead(ReadBaseModel):
@@ -1480,7 +1482,8 @@ class ExposureTypeRead(ReadBaseModel):
     """
     term_uri: str = Field(default=..., description="""The URI of the phenotype ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType'],
          'examples': [{'value': 'ECTO:9000057'}]} })
-    term_label: str = Field(default=..., description="""The human-readable label for the phenotype ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType']} })
+    term_label: Optional[str] = Field(default=None, description="""The human-readable label of the ontology term.""", json_schema_extra = { "linkml_meta": {'domain_of': ['PhenotypeTerm', 'ExposureType'],
+         'examples': [{'value': 'exposure to bisphenol A'}]} })
 
 
 class Fish(ZappEntity):

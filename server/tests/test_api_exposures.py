@@ -99,7 +99,7 @@ def test_put_exposure_missing_404(client: TestClient, group: int) -> None:
 
 # -- route and exposure type ----------------------------------------------------
 # The route is one of the schema's own values. The exposure type is an
-# ontology term, sent with its label and not yet checked by the server.
+# ontology term, checked against the bundle (see test_api_terms.py).
 
 
 def test_create_exposure_with_route_round_trips(client: TestClient, group: int) -> None:

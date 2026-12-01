@@ -494,20 +494,19 @@ export interface ControlImage extends ZappEntity {
 export interface PhenotypeTerm extends OntologyEntity {
     /** The URI of the phenotype ontology term. */
     term_uri: string,
-    /** The human-readable label for the phenotype ontology term. */
+    /** The human-readable label of the ontology term. */
     term_label?: string,
 }
 
 
 /**
- * An exposure-type term from ECTO.
-
+ * An exposure-type term from the Environmental Conditions, Treatments and Exposures Ontology (ECTO). Named by its id; the server takes its label from the ontology.
  */
 export interface ExposureType extends OntologyEntity {
     /** The URI of the phenotype ontology term. */
     term_uri: string,
-    /** The human-readable label for the phenotype ontology term. */
-    term_label: string,
+    /** The human-readable label of the ontology term. */
+    term_label?: string,
 }
 
 

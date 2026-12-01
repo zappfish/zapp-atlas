@@ -1,21 +1,27 @@
 """A term a request names is checked against the reference bundle.
 
-The tests' bundle (``tests/labels_fixture``) holds a few ZP, ZFA and ChEBI
-terms and nothing from ECTO, as the real one holds none.
+The tests' bundle (``tests/labels_fixture``) holds a few terms of each
+ontology the schema names.
 """
 
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from support import item_url, make_group, signin
+from support import OUTSIDER, item_url, make_group, make_tree, signin
 
 EDEMA = {"term_uri": "ZP:0105827", "term_label": "edematous pericardial region"}
+BPA_EXPOSURE = {"term_uri": "ECTO:9000057", "term_label": "exposure to bisphenol A"}
 
 
 def _phenotype(client: TestClient, tree: dict, term: dict):
     url = item_url("PhenotypeObservationSet", tree["PhenotypeObservationSet"]["id"])
     return client.put(url, json={"phenotype": [{"phenotype_term_id": term}]})
+
+
+def _exposure_type(client: TestClient, tree: dict, term: dict):
+    url = item_url("ExposureEvent", tree["ExposureEvent"]["id"])
+    return client.put(url, json={"exposure_type": term})
 
 
 def _stressor(client: TestClient, tree: dict, chemical_id: str):
@@ -67,19 +73,47 @@ def test_a_cabinet_holds_chemicals_the_bundle_has(client: TestClient, group: int
     assert client.post(url, json={"chemical_id": "CHEBI:999999999"}).status_code == 422
 
 
-def test_a_term_the_bundle_has_no_ontology_for_keeps_the_label_it_was_sent(
+def test_an_exposure_types_label_is_the_bundles_whatever_the_body_says(
     client: TestClient, tree: dict
 ) -> None:
-    """The bundle has nothing from ECTO, so an exposure type is held to its prefix."""
-    url = item_url("ExposureEvent", tree["ExposureEvent"]["id"])
-    sent = {"term_uri": "ECTO:9000057", "term_label": "exposure to bisphenol A"}
-
-    res = client.put(url, json={"exposure_type": sent})
+    res = _exposure_type(client, tree, BPA_EXPOSURE | {"term_label": "exposure to plastic"})
     assert res.status_code == 200, res.text
-    assert res.json()["exposure_type"] == sent
+    assert res.json()["exposure_type"] == BPA_EXPOSURE
 
-    wrong = {"term_uri": "ZP:0105827", "term_label": "a phenotype"}
-    assert client.put(url, json={"exposure_type": wrong}).status_code == 422
+    res = _exposure_type(client, tree, {"term_uri": "ECTO:9000057"})
+    assert res.json()["exposure_type"] == BPA_EXPOSURE
+
+
+@pytest.mark.parametrize(
+    "term_uri",
+    [
+        "ECTO:9999999",  # no such term
+        "ZP:0105827",  # a real term, of an ontology an exposure type is not from
+    ],
+)
+def test_an_exposure_type_is_an_ecto_term_the_bundle_has(
+    client: TestClient, tree: dict, term_uri: str
+) -> None:
+    res = _exposure_type(client, tree, {"term_uri": term_uri, "term_label": "anything"})
+    assert res.status_code == 422, res.text
+    assert term_uri in res.text
+
+
+def test_no_request_rewords_a_term_another_groups_study_names(
+    client: TestClient, tree: dict
+) -> None:
+    """A shared term has one row, which every study that names it shows."""
+    assert _exposure_type(client, tree, BPA_EXPOSURE).status_code == 200
+
+    signin(client, OUTSIDER)
+    theirs = make_tree(client, make_group(client, "Other Lab"), status="draft")
+    res = _exposure_type(client, theirs, BPA_EXPOSURE | {"term_label": "reworded"})
+    assert res.status_code == 200, res.text
+    assert res.json()["exposure_type"] == BPA_EXPOSURE
+
+    # The first study is published, so the other group's member can read it.
+    first = client.get(item_url("ExposureEvent", tree["ExposureEvent"]["id"]))
+    assert first.json()["exposure_type"] == BPA_EXPOSURE
 
 
 @pytest.mark.parametrize(

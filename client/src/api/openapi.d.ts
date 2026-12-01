@@ -1385,14 +1385,14 @@ export interface components {
         ExposureRouteEnum: "aquatic_environment" | "ingestion" | "gavage" | "injection";
         /**
          * ExposureType
-         * @description An exposure-type term from ECTO.
+         * @description An exposure-type term from the Environmental Conditions, Treatments and Exposures Ontology (ECTO). Named by its id; the server takes its label from the ontology.
          */
         ExposureType: {
             /**
              * Term Label
-             * @description The human-readable label for the phenotype ontology term.
+             * @description The human-readable label of the ontology term.
              */
-            term_label: string;
+            term_label?: string | null;
             /**
              * Term Uri
              * @description The URI of the phenotype ontology term.
@@ -1406,9 +1406,9 @@ export interface components {
         ExposureTypeRead: {
             /**
              * Term Label
-             * @description The human-readable label for the phenotype ontology term.
+             * @description The human-readable label of the ontology term.
              */
-            term_label: string;
+            term_label?: string | null;
             /**
              * Term Uri
              * @description The URI of the phenotype ontology term.
@@ -1759,7 +1759,7 @@ export interface components {
         PhenotypeTerm: {
             /**
              * Term Label
-             * @description The human-readable label for the phenotype ontology term.
+             * @description The human-readable label of the ontology term.
              */
             term_label?: string | null;
             /**
@@ -1775,7 +1775,7 @@ export interface components {
         PhenotypeTermRead: {
             /**
              * Term Label
-             * @description The human-readable label for the phenotype ontology term.
+             * @description The human-readable label of the ontology term.
              */
             term_label?: string | null;
             /**
