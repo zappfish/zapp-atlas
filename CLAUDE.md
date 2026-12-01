@@ -108,10 +108,13 @@ Consequences worth remembering:
   a direct load of it 404s.
 - Server-rendered styles live in `html/static/css/`, split by concern and
   linked from `base.html`: `base.css` (design tokens, reset, shared bits —
-  loads first), `layout.css` (header, nav, footer), and per-page files
-  (`login.css`, `dashboard.css`). Add a new page's styles as its own file and
-  link it in `base.html`. `client/src/styles.css` is for editor-specific rules
-  only.
+  loads first), `layout.css` (header, nav, footer), `components.css` (toast,
+  modals), and per-page files (`login.css`, `guidelines.css`). Add a new
+  server-rendered page's styles as its own file and link it in `base.html`.
+  A React page's styles are bundled with the client and imported by its
+  component (`client/src/styles/dashboard.css`,
+  `features/submissions/form/form.css`), building on the tokens in
+  `base.css`.
 
 **`html/` renders documents, `api/` is read-write JSON.** Keep mutations behind
 `/api`.

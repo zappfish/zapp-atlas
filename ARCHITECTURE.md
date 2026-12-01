@@ -64,7 +64,8 @@ server/src/zapp_atlas/
 │   ├── templating.py  the shared Jinja2 environment (all HTML renders here)
 │   ├── vite.py        resolves the client's JS/CSS (dev server or manifest)
 │   ├── templates/     base.html (header/content/footer) + pages + partials/
-│   └── static/        styles.css (the one stylesheet) + vendored htmx.min.js
+│   └── static/        css/ (the site's stylesheets), fonts, logos, ui.js,
+│                      and a vendored htmx.min.js
 ├── auth/              ORCID OAuth (login, callback, status, logout)
 │   ├── router.py      /auth/orcid/* , /registered
 │   ├── services.py    OAuth flow helpers, cookie names
@@ -272,8 +273,10 @@ generated interfaces are plain data and field names are already snake_case
 
 Server-rendered with Jinja2. `base.html` is the single layout
 (header / `<main>` content / footer); pages extend it; HTMX fragments live in
-`templates/partials/`. The one stylesheet is `static/styles.css` (intentionally
-near-empty for now); htmx is vendored in `static/` rather than loaded from a CDN.
+`templates/partials/`. Styles are in `static/css/`, split by concern and all
+linked from `base.html`; `static/ui.js` holds the small UI behaviours every page
+shares (menus, modals). htmx is vendored in `static/` rather than loaded from a
+CDN.
 This surface needs no build step.
 
 ### Authoring surface (React) — `client/`
@@ -529,12 +532,17 @@ See [extdata/README.md](extdata/README.md#deployment).
   the shared environment in `html/templating.py` and lives under
   `html/templates/`. Don't build HTML strings in Python; markup belongs in
   templates where it can be edited without touching routes.
-- **`html/static/styles.css` is the site stylesheet**, loaded by `base.html` and
-  therefore in effect on the client's pages too. `client/src/styles.css` is bundled by Vite
-  and applies only to the React surface. Shared design tokens, typography, and
-  the header/nav/footer belong in the former so both surfaces stay consistent;
-  put only editor-specific rules in the latter. Both are currently empty — the
-  shell is intentionally unstyled.
+- **The site's stylesheets are in `html/static/css/`**, linked from `base.html`
+  and therefore in effect on the client's pages too: `base.css` (design tokens,
+  reset, shared bits; loads first), `layout.css` (header, nav, footer),
+  `components.css` (toast and modals), and one file per server-rendered page
+  (`login.css`, `guidelines.css`). Shared tokens, typography, and the
+  header/nav/footer belong there so both surfaces stay consistent. The client
+  bundles its own styles with Vite, and they apply only to the pages it
+  renders: `client/src/styles/dashboard.css`, imported by the dashboard shell,
+  and `features/submissions/form/form.css`, by the experiment form. Both build
+  on the tokens in `base.css`; the form adds its own spacing scale and field
+  colours.
 - **`legacy/` is archived** and not part of the build.
 - Every `/api` write requires a signed-in caller, and writes to the study tree
   require membership of the study's research group. A test fails if a write
