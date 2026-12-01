@@ -133,8 +133,8 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         )
     else:
         logger.warning(
-            "React client build not found at %s. /edit will explain how to "
-            "build it; run `npm run build` in the client/ directory, or set "
+            "React client build not found at %s. Its pages will explain how "
+            "to build it; run `npm run build` in the client/ directory, or set "
             "ZAPP_VITE_DEV_SERVER to use the Vite dev server.",
             CLIENT_DIST_DIR,
         )

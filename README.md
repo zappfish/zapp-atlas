@@ -18,7 +18,7 @@ just dev-api           # http://localhost:8000
 ```
 
 That serves everything: the HTML pages at `/`, the JSON API at `/api`, the
-React editing client at `/edit`, and the ontology files at `/extdata`.
+React editing client at `/my-submissions` and `/research-groups/…`, and the ontology files at `/extdata`.
 
 `just extdata` builds the read-only ontology bundle (ZP, ZFA, ChEBI labels)
 into `extdata/dist`. The app runs without it, but anything that needs
@@ -28,7 +28,7 @@ to the CURIE. Rebuild it after changing anything in `extdata/`; see
 
 To work on the React client with hot reloading, run `just dev-client` in one
 terminal and `just dev-api-hmr` in another, then open
-<http://localhost:8000/edit/> — the page comes from FastAPI, not from Vite.
+<http://localhost:8000/my-submissions> — the page comes from FastAPI, not from Vite.
 
 `just test` runs the pytest suite. `just seed` reseeds the dev DB (seeding
 also runs automatically on FastAPI startup unless `ZAPP_SKIP_SEED=1`).

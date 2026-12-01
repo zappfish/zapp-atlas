@@ -1,6 +1,6 @@
 # Schema toolkit: building the editing forms against the LinkML model
 
-How the editing client (`/edit`) gets what a form needs from the project's LinkML
+How the editing client gets what a form needs from the project's LinkML
 schema: static types, request bodies, a check before a request is sent, and a place to
 show what the server refused.
 
