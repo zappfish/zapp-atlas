@@ -14,6 +14,9 @@ chemical, and what it is listed under when picked. ``Nickname`` is the one
 definition of what counts as one, shared with the study service. It may also
 carry a ``manufacturer`` (#175) — part of the cabinet grain, so the same
 chemical from two suppliers is two entries — and a ``vehicle_type`` default.
+
+A membership may carry a ``title`` (#168): what the member does in the group.
+It is free text beside ``role``, which is what grants permissions.
 """
 
 import re
@@ -28,6 +31,7 @@ from pydantic import (
     computed_field,
     field_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from zapp_atlas.schema.pydantic_crud import (
     FishInput,
@@ -49,37 +53,6 @@ class _FromAttributes(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class MemberIn(BaseModel):
-    """Add a member to a group. ``research_group`` comes from the path."""
-
-    member: str
-    role: ResearchGroupRoleEnum
-
-    @field_validator("member")
-    @classmethod
-    def _valid_orcid(cls, value: str) -> str:
-        if not _ORCID_RE.match(value):
-            raise ValueError(f"Invalid ORCID: {value}")
-        return value
-
-
-class MemberPatch(BaseModel):
-    """Change a member's role. ``member`` is identity, so it isn't patchable."""
-
-    role: ResearchGroupRoleEnum
-
-
-class MemberOut(_FromAttributes):
-    id: int
-    member: str
-    # Display name from the member's OrcidIdentity row; null until a name has
-    # been prefetched from ORCID's public API or set by the person's own login.
-    name: str | None = None
-    role: ResearchGroupRoleEnum
-    created_at: datetime | None
-    updated_at: datetime | None
-
-
 def blank_to_none(value: object) -> object:
     """Trim a piece of text; text that is blank is no text at all."""
     if isinstance(value, str):
@@ -96,9 +69,62 @@ Nickname = Annotated[
     BeforeValidator(blank_to_none),
 ]
 
+# What a member does in the group ("PI", "Lab manager"). Trimmed like a
+# nickname, but not unique within the group. The length limit matches the
+# ``title`` slot's pattern in the schema.
+Title = Annotated[
+    Annotated[str, StringConstraints(max_length=200)] | None,
+    BeforeValidator(blank_to_none),
+]
+
 # Free text that collapses blank to absent, so a rule requiring it (the
 # ``other_not_listed`` escape hatches) cannot be satisfied with whitespace.
 FreeText = Annotated[str | None, BeforeValidator(blank_to_none)]
+
+
+class MemberIn(BaseModel):
+    """Add a member to a group. ``research_group`` comes from the path."""
+
+    member: str
+    role: ResearchGroupRoleEnum
+    title: Title = None
+
+    @field_validator("member")
+    @classmethod
+    def _valid_orcid(cls, value: str) -> str:
+        if not _ORCID_RE.match(value):
+            raise ValueError(f"Invalid ORCID: {value}")
+        return value
+
+
+class MemberPatch(BaseModel):
+    """Change a member's role, title, or both. A field left out stays as it is,
+    and a blank or null title removes it. ``member`` is identity, so it isn't
+    patchable."""
+
+    # Optional so that it can be left out; a sent null is refused below, and
+    # SkipJsonSchema keeps null out of the published schema.
+    role: ResearchGroupRoleEnum | SkipJsonSchema[None] = None
+    title: Title = None
+
+    @field_validator("role")
+    @classmethod
+    def _role_is_kept(cls, value: ResearchGroupRoleEnum | None) -> ResearchGroupRoleEnum:
+        if value is None:
+            raise ValueError("A member must have a role")
+        return value
+
+
+class MemberOut(_FromAttributes):
+    id: int
+    member: str
+    # Display name from the member's OrcidIdentity row; null until a name has
+    # been prefetched from ORCID's public API or set by the person's own login.
+    name: str | None = None
+    role: ResearchGroupRoleEnum
+    title: str | None
+    created_at: datetime | None
+    updated_at: datetime | None
 
 
 class CabinetEntryIn(BaseModel):

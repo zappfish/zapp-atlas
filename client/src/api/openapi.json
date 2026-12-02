@@ -2365,6 +2365,18 @@
           },
           "role": {
             "$ref": "#/components/schemas/ResearchGroupRoleEnum"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
         "required": [
@@ -2410,6 +2422,17 @@
           "role": {
             "$ref": "#/components/schemas/ResearchGroupRoleEnum"
           },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
           "updated_at": {
             "anyOf": [
               {
@@ -2427,6 +2450,7 @@
           "id",
           "member",
           "role",
+          "title",
           "created_at",
           "updated_at"
         ],
@@ -2434,15 +2458,25 @@
         "type": "object"
       },
       "MemberPatch": {
-        "description": "Change a member's role. ``member`` is identity, so it isn't patchable.",
+        "description": "Change a member's role, title, or both. A field left out stays as it is,\nand a blank or null title removes it. ``member`` is identity, so it isn't\npatchable.",
         "properties": {
           "role": {
-            "$ref": "#/components/schemas/ResearchGroupRoleEnum"
+            "$ref": "#/components/schemas/ResearchGroupRoleEnum",
+            "title": "Role"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
-        "required": [
-          "role"
-        ],
         "title": "MemberPatch",
         "type": "object"
       },

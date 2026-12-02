@@ -585,6 +585,10 @@
   color: var(--muted);
   font-family: ui-monospace, Menlo, monospace;
 }
+.member__who .member__title {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
 .member__role {
   flex-shrink: 0;
   font-size: var(--text-xs);

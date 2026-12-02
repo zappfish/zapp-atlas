@@ -491,6 +491,7 @@ export const MemberAvatar = styled("span", "member__avatar");
 export const MemberWho = styled("span", "member__who");
 export const MemberName = styled("span", "member__name");
 export const MemberOrcid = styled("span", "member__orcid");
+export const MemberTitle = styled("span", "member__title");
 
 /** Admin and member read differently, so the role is not just a word. */
 export const MemberRole = ({

@@ -14,11 +14,18 @@ export const fetchMembers = (groupId: number, signal?: AbortSignal) =>
 export const createGroup = (name: string) =>
   send<Group>("POST", "/research-groups", { name });
 
+/** A blank title is stored as none. */
 export const addMember = (
   groupId: number,
   member: string,
   role: ResearchGroupRole,
-) => send<Member>("POST", `/research-groups/${groupId}/members`, { member, role });
+  title: string,
+) =>
+  send<Member>("POST", `/research-groups/${groupId}/members`, {
+    member,
+    role,
+    title,
+  });
 
 export const removeMember = (groupId: number, memberId: number) =>
   send<null>("DELETE", `/research-groups/${groupId}/members/${memberId}`);

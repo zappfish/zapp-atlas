@@ -275,8 +275,15 @@ export const useMembers = (groupId: number) =>
 export const useAddMember = (groupId: number) => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ member, role }: { member: string; role: ResearchGroupRole }) =>
-      addMember(groupId, member, role),
+    mutationFn: ({
+      member,
+      role,
+      title,
+    }: {
+      member: string;
+      role: ResearchGroupRole;
+      title: string;
+    }) => addMember(groupId, member, role, title),
     onSuccess: () =>
       client.invalidateQueries({ queryKey: keys.members(groupId) }),
   });

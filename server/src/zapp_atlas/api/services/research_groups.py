@@ -93,9 +93,11 @@ def list_members(session: Session, group_id: int) -> list[tuple[ResearchGroupMem
     return [(membership, name) for membership, name in rows]
 
 
-def add_member(session: Session, group_id: int, member: str, role: str) -> ResearchGroupMember:
+def add_member(
+    session: Session, group_id: int, member: str, role: str, title: str | None = None
+) -> ResearchGroupMember:
     membership = ResearchGroupMember(
-        research_group_id=group_id, member=orcid_curie(member), role=role
+        research_group_id=group_id, member=orcid_curie(member), role=role, title=title
     )
     session.add(membership)
     commit_or_conflict(session, "That ORCID is already a member of this group")
@@ -115,20 +117,24 @@ def get_membership(session: Session, group_id: int, member_id: int) -> ResearchG
     )
 
 
-def update_member_role(
-    session: Session, group_id: int, member_id: int, role: str
+def update_member(
+    session: Session, group_id: int, member_id: int, changes: dict[str, object]
 ) -> ResearchGroupMember | None:
-    """Change a member's role. ``None`` if no such membership under this group.
+    """Apply ``changes`` (a new ``role``, ``title``, or both) to a membership.
+    ``None`` if no such membership under this group.
 
-    ``role`` is the only mutable field: ``member`` and ``research_group`` are
-    identity, and changing either describes a different membership.
+    ``role`` and ``title`` are the only mutable fields: ``member`` and
+    ``research_group`` are identity, and changing either describes a different
+    membership.
     """
     membership = get_membership(session, group_id, member_id)
     if membership is None:
         return None
-    if role != ResearchGroupRoleEnum.admin.value:
+    role = changes.get("role")
+    if role is not None and role != ResearchGroupRoleEnum.admin.value:
         _reject_if_last_admin(session, membership)
-    membership.role = role
+    for name, value in changes.items():
+        setattr(membership, name, value)
     commit_or_conflict(session, "Could not update this membership")
     session.refresh(membership)
     return membership

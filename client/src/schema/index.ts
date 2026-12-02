@@ -594,6 +594,8 @@ export interface ResearchGroupMember extends ZappEntity {
     member: string,
     /** A member's permission level within a research group. */
     role: string,
+    /** What a member does in the group, as free text, e.g. "PI" or "Lab manager". It grants nothing (role is what carries permissions) and is not unique within the group: two members can both be "Postdoc". At most 200 characters. */
+    title?: string,
 }
 
 

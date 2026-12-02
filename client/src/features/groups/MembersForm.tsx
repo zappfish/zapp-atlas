@@ -12,6 +12,7 @@ import {
   MemberOrcid,
   MemberRole,
   MemberRow,
+  MemberTitle,
   MemberWho,
   MembersAdd,
   MembersDivider,
@@ -63,6 +64,7 @@ const MembersForm = ({
 }) => {
   const [orcid, setOrcid] = useState("");
   const [role, setRole] = useState<ResearchGroupRole>("member");
+  const [title, setTitle] = useState("");
   const [removing, setRemoving] = useState<Member | null>(null);
 
   const { data: members = [] } = useMembers(groupId);
@@ -80,14 +82,20 @@ const MembersForm = ({
     addMember.reset();
     setOrcid("");
     setRole("member");
+    setTitle("");
     onClose();
   };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     addMember.mutate(
-      { member: asCurie(bareOrcid(orcid.trim())), role },
-      { onSuccess: () => setOrcid("") },
+      { member: asCurie(bareOrcid(orcid.trim())), role, title },
+      {
+        onSuccess: () => {
+          setOrcid("");
+          setTitle("");
+        },
+      },
     );
   };
 
@@ -117,6 +125,7 @@ const MembersForm = ({
                   </MemberAvatar>
                   <MemberWho>
                     <MemberName>{member.name ?? bareOrcid(member.member)}</MemberName>
+                    {member.title && <MemberTitle>{member.title}</MemberTitle>}
                     {member.name && (
                       <MemberOrcid>ORCID: {bareOrcid(member.member)}</MemberOrcid>
                     )}
@@ -145,8 +154,8 @@ const MembersForm = ({
                 <MembersDivider />
                 <MembersSubhead>Add member</MembersSubhead>
                 <ModalText>
-                  Enter an ORCID and choose a role. Their name appears once they
-                  have signed in.
+                  Enter an ORCID and choose a role, and optionally what they do
+                  in the lab. Their name appears once they have signed in.
                 </ModalText>
                 <MembersAdd onSubmit={submit}>
                   <ModalInput
@@ -155,6 +164,13 @@ const MembersForm = ({
                     required
                     placeholder="e.g. 0000-0002-1825-0097"
                     aria-label="ORCID"
+                  />
+                  <ModalInput
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    maxLength={200}
+                    placeholder="Title, e.g. PI"
+                    aria-label="Title"
                   />
                   <ModalSelect
                     value={role}
