@@ -1976,6 +1976,7 @@ class ResearchGroupMember(ZappEntity):
     member: str = Field(default=..., description="""ORCID identifier of a research group member.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ResearchGroupMember'],
          'examples': [{'value': 'ORCID:0000-0002-1825-0097'}]} })
     role: ResearchGroupRoleEnum = Field(default=..., description="""A member's permission level within a research group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ResearchGroupMember']} })
+    title: Optional[str] = Field(default=None, description="""What a member does in the group, as free text, e.g. \"PI\" or \"Lab manager\". It grants nothing (role is what carries permissions) and is not unique within the group: two members can both be \"Postdoc\". At most 200 characters.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ResearchGroupMember']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -1989,6 +1990,19 @@ class ResearchGroupMember(ZappEntity):
                     raise ValueError(err_msg)
         elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid member format: {v}"
+            raise ValueError(err_msg)
+        return v
+
+    @field_validator('title')
+    def pattern_title(cls, v):
+        pattern=re.compile(r"^.{0,200}$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid title format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid title format: {v}"
             raise ValueError(err_msg)
         return v
 
@@ -2004,6 +2018,7 @@ class ResearchGroupMemberInput(ConfiguredBaseModel):
     member: str = Field(default=..., description="""ORCID identifier of a research group member.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ResearchGroupMember'],
          'examples': [{'value': 'ORCID:0000-0002-1825-0097'}]} })
     role: ResearchGroupRoleEnum = Field(default=..., description="""A member's permission level within a research group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ResearchGroupMember']} })
+    title: Optional[str] = Field(default=None, description="""What a member does in the group, as free text, e.g. \"PI\" or \"Lab manager\". It grants nothing (role is what carries permissions) and is not unique within the group: two members can both be \"Postdoc\". At most 200 characters.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ResearchGroupMember']} })
 
     @field_validator('member')
     def pattern_member(cls, v):
@@ -2015,6 +2030,19 @@ class ResearchGroupMemberInput(ConfiguredBaseModel):
                     raise ValueError(err_msg)
         elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid member format: {v}"
+            raise ValueError(err_msg)
+        return v
+
+    @field_validator('title')
+    def pattern_title(cls, v):
+        pattern=re.compile(r"^.{0,200}$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid title format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid title format: {v}"
             raise ValueError(err_msg)
         return v
 
@@ -2030,6 +2058,7 @@ class ResearchGroupMemberRead(ReadBaseModel):
     member: str = Field(default=..., description="""ORCID identifier of a research group member.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ResearchGroupMember'],
          'examples': [{'value': 'ORCID:0000-0002-1825-0097'}]} })
     role: ResearchGroupRoleEnum = Field(default=..., description="""A member's permission level within a research group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ResearchGroupMember']} })
+    title: Optional[str] = Field(default=None, description="""What a member does in the group, as free text, e.g. \"PI\" or \"Lab manager\". It grants nothing (role is what carries permissions) and is not unique within the group: two members can both be \"Postdoc\". At most 200 characters.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ResearchGroupMember']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -2043,6 +2072,19 @@ class ResearchGroupMemberRead(ReadBaseModel):
                     raise ValueError(err_msg)
         elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid member format: {v}"
+            raise ValueError(err_msg)
+        return v
+
+    @field_validator('title')
+    def pattern_title(cls, v):
+        pattern=re.compile(r"^.{0,200}$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid title format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid title format: {v}"
             raise ValueError(err_msg)
         return v
 

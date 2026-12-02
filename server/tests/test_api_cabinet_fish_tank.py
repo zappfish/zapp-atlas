@@ -99,6 +99,40 @@ def test_duplicate_member_is_conflict(client: TestClient) -> None:
     assert res.status_code == 409
 
 
+def test_a_member_can_be_added_with_a_title(client: TestClient) -> None:
+    group_id = make_group(client)
+    signin(client, ADMIN)
+    url = f"/api/research-groups/{group_id}/members"
+    res = client.post(url, json={"member": MEMBER, "role": "member", "title": "  Lab manager  "})
+    assert res.status_code == 201, res.text
+    assert res.json()["title"] == "Lab manager"
+
+    members = {m["member"]: m for m in client.get(url).json()}
+    assert members[f"ORCID:{MEMBER}"]["title"] == "Lab manager"
+    assert members[f"ORCID:{ADMIN}"]["title"] is None
+
+    long = {"member": OUTSIDER, "role": "member", "title": "x" * 201}
+    assert client.post(url, json=long).status_code == 422
+
+
+def test_a_title_is_patched_apart_from_the_role(client: TestClient) -> None:
+    group_id = make_group(client)
+    add_member(client, group_id, MEMBER, "member")
+    member_id = _member_id(client, group_id, MEMBER)
+    signin(client, ADMIN)
+    url = f"/api/research-groups/{group_id}/members/{member_id}"
+
+    titled = client.patch(url, json={"title": "Postdoc"})
+    assert titled.status_code == 200, titled.text
+    assert (titled.json()["role"], titled.json()["title"]) == ("member", "Postdoc")
+
+    promoted = client.patch(url, json={"role": "admin"})
+    assert (promoted.json()["role"], promoted.json()["title"]) == ("admin", "Postdoc")
+
+    assert client.patch(url, json={"title": " "}).json()["title"] is None
+    assert client.patch(url, json={"role": None}).status_code == 422
+
+
 def _member_id(client: TestClient, group_id: int, orcid: str) -> int:
     signin(client, ADMIN)
     members = client.get(f"/api/research-groups/{group_id}/members").json()

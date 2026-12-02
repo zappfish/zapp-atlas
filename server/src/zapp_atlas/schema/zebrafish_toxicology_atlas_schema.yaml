@@ -377,6 +377,7 @@ classes:
       - research_group
       - member
       - role
+      - title
     unique_keys:
       membership_grain:
         unique_key_slots:
@@ -903,6 +904,15 @@ slots:
     description: A member's permission level within a research group.
     range: ResearchGroupRoleEnum
     required: true
+  title:
+    description: >-
+      What a member does in the group, as free text, e.g. "PI" or "Lab
+      manager". It grants nothing (role is what carries permissions) and is
+      not unique within the group: two members can both be "Postdoc". At most
+      200 characters.
+    range: string
+    # LinkML has no length limit of its own; the pattern is how one is said.
+    pattern: "^.{0,200}$"
 
 enums:
 

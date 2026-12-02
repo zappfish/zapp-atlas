@@ -26,7 +26,7 @@ from zapp_atlas.api.services.research_groups import (
     list_groups_for,
     list_members,
     remove_member,
-    update_member_role,
+    update_member,
 )
 from zapp_atlas.auth.models import OrcidIdentity
 from zapp_atlas.auth.services import prefetch_orcid_identity
@@ -97,7 +97,9 @@ def add_member_endpoint(
     settings: SettingsDep,
     _: GroupAdmin,
 ) -> MemberOut:
-    membership = add_member(session, group_id, payload.member, payload.role.value)
+    membership = add_member(
+        session, group_id, payload.member, payload.role.value, title=payload.title
+    )
     # The person may never have signed in; give them an identity row now so
     # there is a display name to show before their first login (#142).
     identity = prefetch_orcid_identity(session, payload.member.removeprefix("ORCID:"), settings)
@@ -112,7 +114,8 @@ def update_member_endpoint(
     session: SessionDep,
     _: GroupAdmin,
 ) -> MemberOut:
-    membership = update_member_role(session, group_id, member_id, payload.role.value)
+    changes = payload.model_dump(mode="json", exclude_unset=True)
+    membership = update_member(session, group_id, member_id, changes)
     if membership is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Membership not found")
     return MemberOut.model_validate(membership)

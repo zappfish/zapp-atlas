@@ -529,12 +529,13 @@ class ResearchGroupMember(ZappEntity):
 
     member: Mapped[str] = mapped_column(Text())
     role: Mapped[str] = mapped_column(Enum('admin', 'member', name='ResearchGroupRoleEnum'))
+    title: Mapped[str | None] = mapped_column(Text())
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
     research_group_id: Mapped[int] = mapped_column(Integer(), ForeignKey("ResearchGroup.id"))
     research_group: Mapped[ResearchGroup | None] = relationship(foreign_keys=[research_group_id])
 
     def __repr__(self):
-        return f"ResearchGroupMember(member={self.member},role={self.role},id={self.id},research_group_id={self.research_group_id},)"
+        return f"ResearchGroupMember(member={self.member},role={self.role},title={self.title},id={self.id},research_group_id={self.research_group_id},)"
 
     __mapper_args__ = {"concrete": True}
 

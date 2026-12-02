@@ -1593,6 +1593,8 @@ export interface components {
             /** Member */
             member: string;
             role: components["schemas"]["ResearchGroupRoleEnum"];
+            /** Title */
+            title?: string | null;
         };
         /** MemberOut */
         MemberOut: {
@@ -1605,15 +1607,22 @@ export interface components {
             /** Name */
             name?: string | null;
             role: components["schemas"]["ResearchGroupRoleEnum"];
+            /** Title */
+            title: string | null;
             /** Updated At */
             updated_at: string | null;
         };
         /**
          * MemberPatch
-         * @description Change a member's role. ``member`` is identity, so it isn't patchable.
+         * @description Change a member's role, title, or both. A field left out stays as it is,
+         *     and a blank or null title removes it. ``member`` is identity, so it isn't
+         *     patchable.
          */
         MemberPatch: {
-            role: components["schemas"]["ResearchGroupRoleEnum"];
+            /** Role */
+            role?: components["schemas"]["ResearchGroupRoleEnum"];
+            /** Title */
+            title?: string | null;
         };
         /** NormResult */
         NormResult: {
