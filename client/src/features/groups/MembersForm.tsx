@@ -62,10 +62,7 @@ const initials = (member: Member) =>
 
 /**
  * A group's members, and for an admin the controls to change them.
- *
- * The response carries each membership's ORCID but not the person's name, so
- * rows fall back to the identifier. `name` is read as optional, and names
- * appear on their own once the field is served.
+ * A row shows the member's name where one is known, and their ORCID otherwise.
  */
 const MembersForm = ({
   groupId,
@@ -182,7 +179,7 @@ const MembersForm = ({
                 <MembersSubhead>Add member</MembersSubhead>
                 <ModalText>
                   Enter an ORCID and choose a role, and optionally what they do
-                  in the lab. Their name appears once they have signed in.
+                  in the lab.
                 </ModalText>
                 <MembersAdd onSubmit={submit}>
                   <ModalInput
