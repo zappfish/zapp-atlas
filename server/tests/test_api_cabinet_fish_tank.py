@@ -6,8 +6,7 @@ owns, and the hand-written boundary shape (path-derived research_group; audit ti
 responses).
 """
 
-from __future__ import annotations
-
+import pytest
 from fastapi.testclient import TestClient
 
 ADMIN = "0000-0002-1825-0097"
@@ -46,7 +45,7 @@ def add_member(client: TestClient, group_id: int, orcid: str, role: str) -> None
     signin(client, ADMIN)
     res = client.post(
         f"/api/research-groups/{group_id}/members",
-        json={"member": orcid, "role": role},
+        json={"member": f"ORCID:{orcid}", "role": role},
     )
     assert res.status_code == 201, res.text
 
@@ -83,7 +82,7 @@ def test_only_admin_can_add_members(client: TestClient) -> None:
     signin(client, MEMBER)
     res = client.post(
         f"/api/research-groups/{group_id}/members",
-        json={"member": OUTSIDER, "role": "member"},
+        json={"member": f"ORCID:{OUTSIDER}", "role": "member"},
     )
     assert res.status_code == 403
 
@@ -94,16 +93,28 @@ def test_duplicate_member_is_conflict(client: TestClient) -> None:
     signin(client, ADMIN)
     res = client.post(
         f"/api/research-groups/{group_id}/members",
-        json={"member": MEMBER, "role": "admin"},
+        json={"member": f"ORCID:{MEMBER}", "role": "admin"},
     )
     assert res.status_code == 409
+
+
+@pytest.mark.parametrize("member", [MEMBER, f"https://orcid.org/{MEMBER}", "ORCID:0000-0001"])
+def test_a_member_is_named_by_orcid_curie(client: TestClient, member: str) -> None:
+    group_id = make_group(client)
+    res = client.post(
+        f"/api/research-groups/{group_id}/members", json={"member": member, "role": "member"}
+    )
+    assert res.status_code == 422
+    assert [problem["loc"] for problem in res.json()["detail"]] == [["body", "member"]]
 
 
 def test_a_member_can_be_added_with_a_title(client: TestClient) -> None:
     group_id = make_group(client)
     signin(client, ADMIN)
     url = f"/api/research-groups/{group_id}/members"
-    res = client.post(url, json={"member": MEMBER, "role": "member", "title": "  Lab manager  "})
+    res = client.post(
+        url, json={"member": f"ORCID:{MEMBER}", "role": "member", "title": "  Lab manager  "}
+    )
     assert res.status_code == 201, res.text
     assert res.json()["title"] == "Lab manager"
 
@@ -111,7 +122,7 @@ def test_a_member_can_be_added_with_a_title(client: TestClient) -> None:
     assert members[f"ORCID:{MEMBER}"]["title"] == "Lab manager"
     assert members[f"ORCID:{ADMIN}"]["title"] is None
 
-    long = {"member": OUTSIDER, "role": "member", "title": "x" * 201}
+    long = {"member": f"ORCID:{OUTSIDER}", "role": "member", "title": "x" * 201}
     assert client.post(url, json=long).status_code == 422
 
 
@@ -192,7 +203,7 @@ def test_promoted_member_can_then_manage_membership(client: TestClient) -> None:
     assert (
         client.post(
             f"/api/research-groups/{group_id}/members",
-            json={"member": OUTSIDER, "role": "member"},
+            json={"member": f"ORCID:{OUTSIDER}", "role": "member"},
         ).status_code
         == 403
     )
@@ -202,7 +213,7 @@ def test_promoted_member_can_then_manage_membership(client: TestClient) -> None:
     assert (
         client.post(
             f"/api/research-groups/{group_id}/members",
-            json={"member": OUTSIDER, "role": "member"},
+            json={"member": f"ORCID:{OUTSIDER}", "role": "member"},
         ).status_code
         == 201
     )

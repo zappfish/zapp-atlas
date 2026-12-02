@@ -2360,6 +2360,7 @@
         "description": "Add a member to a group. ``research_group`` comes from the path.",
         "properties": {
           "member": {
+            "pattern": "^ORCID:[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$",
             "title": "Member",
             "type": "string"
           },
