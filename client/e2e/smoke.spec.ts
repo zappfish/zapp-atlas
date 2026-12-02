@@ -70,6 +70,43 @@ test("a group's page lists its fish tank, chemical cabinet and studies", async (
   await expect(page.getByText("PMID:22194820")).toBeVisible();
 });
 
+test("a member is added by their ORCID as pasted, and one that cannot be read is not sent", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.getByRole("link", { name: GROUP }).click();
+  await page.getByRole("button", { name: /^Members/ }).click();
+
+  const dialog = page.getByRole("dialog");
+  const orcid = dialog.getByRole("textbox", { name: "ORCID" });
+  const add = dialog.getByRole("button", { name: "Add member", exact: true });
+  let sent = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/members")) sent += 1;
+  });
+
+  await orcid.fill("https://orcid.org/0000-0001-5109");
+  await add.click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Enter an ORCID, e.g. 0000-0002-1825-0097.",
+  );
+  await expect(orcid).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toBe(0);
+
+  await orcid.fill("https://orcid.org/0000-0001-5109-3700");
+  await add.click();
+  await expect(dialog.getByText("0000-0001-5109-3700")).toBeVisible();
+  await expect(orcid).toHaveValue("");
+
+  // The server's refusal is shown too.
+  await orcid.fill("0000-0001-5109-3700");
+  await add.click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "That ORCID is already a member of this group",
+  );
+  expect(sent).toBe(2);
+});
+
 test("a study added on the group page is saved as a draft, and listed", async ({
   page,
   playwright,

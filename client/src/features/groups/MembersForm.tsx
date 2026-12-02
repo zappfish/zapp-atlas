@@ -1,7 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { ApiError } from "@/api/client";
 import { useAddMember, useMembers, useRemoveMember } from "@/api/hooks";
 import type { Member, ResearchGroupRole } from "@/api/types";
-import { asCurie, bareOrcid, signedInUser } from "@/identity";
+import { asCurie, bareOrcid, signedInUser, typedOrcid } from "@/identity";
+import { showProblems } from "@/problems";
+import { schemaDocument } from "@/schema/document";
+import { compile } from "@/schema/validation";
 import Modal from "@/components/Modal";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import RowMenu, { RowMenuItem } from "@/components/RowMenu";
@@ -34,6 +39,15 @@ const ROLES: ResearchGroupRole[] = ["member", "admin"];
 const roleLabel = (role: ResearchGroupRole) =>
   role === "admin" ? "Admin" : "Member";
 
+/** The schema's `member` slot. */
+const isOrcid = compile<string>(schemaDocument, "ResearchGroupMember/properties/member");
+
+interface NewMember {
+  member: string;
+  role: ResearchGroupRole;
+  title: string;
+}
+
 /**
  * Initials from a name. Every ORCID opens with the same digits, so without a
  * name the avatar says nothing and is left blank.
@@ -62,14 +76,21 @@ const MembersForm = ({
   open: boolean;
   onClose: () => void;
 }) => {
-  const [orcid, setOrcid] = useState("");
-  const [role, setRole] = useState<ResearchGroupRole>("member");
-  const [title, setTitle] = useState("");
   const [removing, setRemoving] = useState<Member | null>(null);
 
   const { data: members = [] } = useMembers(groupId);
   const addMember = useAddMember(groupId);
   const removeMember = useRemoveMember(groupId);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    resetField,
+    setError,
+    formState: { errors },
+  } = useForm<NewMember>({
+    defaultValues: { member: "", role: "member", title: "" },
+  });
 
   const me = signedInUser();
   const myCurie = me ? asCurie(me.orcid_id) : null;
@@ -80,24 +101,30 @@ const MembersForm = ({
 
   const close = () => {
     addMember.reset();
-    setOrcid("");
-    setRole("member");
-    setTitle("");
+    reset();
     onClose();
   };
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    addMember.mutate(
-      { member: asCurie(bareOrcid(orcid.trim())), role, title },
-      {
-        onSuccess: () => {
-          setOrcid("");
-          setTitle("");
-        },
+  const submit = handleSubmit((values) =>
+    addMember.mutate(values, {
+      onSuccess: () => {
+        resetField("member");
+        resetField("title");
       },
-    );
-  };
+      onError: (error) => {
+        if (error instanceof ApiError) showProblems(setError, error.problems);
+      },
+    }),
+  );
+
+  // A refusal that names its fields is shown by them.
+  const isPlaced =
+    addMember.error instanceof ApiError && addMember.error.problems.length > 0;
+  const problem =
+    errors.member?.message ??
+    errors.title?.message ??
+    errors.root?.message ??
+    (isPlaced ? undefined : addMember.error?.message);
 
   const confirmRemove = () => {
     if (!removing) return;
@@ -159,24 +186,26 @@ const MembersForm = ({
                 </ModalText>
                 <MembersAdd onSubmit={submit}>
                   <ModalInput
-                    value={orcid}
-                    onChange={(e) => setOrcid(e.target.value)}
                     required
                     placeholder="e.g. 0000-0002-1825-0097"
                     aria-label="ORCID"
+                    aria-invalid={errors.member ? true : undefined}
+                    aria-describedby={errors.member ? "member-problem" : undefined}
+                    {...register("member", {
+                      setValueAs: typedOrcid,
+                      validate: (value) =>
+                        isOrcid(value) || "Enter an ORCID, e.g. 0000-0002-1825-0097.",
+                    })}
                   />
                   <ModalInput
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
                     maxLength={200}
                     placeholder="Title, e.g. PI"
                     aria-label="Title"
+                    aria-invalid={errors.title ? true : undefined}
+                    aria-describedby={errors.title ? "member-problem" : undefined}
+                    {...register("title")}
                   />
-                  <ModalSelect
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as ResearchGroupRole)}
-                    aria-label="Role"
-                  >
+                  <ModalSelect aria-label="Role" {...register("role")}>
                     {ROLES.map((each) => (
                       <option key={each} value={each}>
                         {roleLabel(each)}
@@ -191,8 +220,10 @@ const MembersForm = ({
                     {addMember.isPending ? "Adding…" : "Add member"}
                   </button>
                 </MembersAdd>
-                {addMember.error && (
-                  <ModalText role="alert">{addMember.error.message}</ModalText>
+                {problem && (
+                  <ModalText id="member-problem" role="alert">
+                    {problem}
+                  </ModalText>
                 )}
               </>
             )}
