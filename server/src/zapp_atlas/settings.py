@@ -1,4 +1,3 @@
-from __future__ import annotations
 
 from pathlib import Path
 
@@ -57,6 +56,11 @@ class AppSettings(BaseSettings):
     # identity without contacting ORCID. MUST stay false in any deployment —
     # it is an unauthenticated way to obtain a session cookie.
     dev_auth: bool = False
+
+    # Set by fly-deploy.yml from the GitHub release being deployed.
+    release_tag: str | None = None
+    release_discussion_url: str | None = None
+    release_is_prerelease: bool = False
 
 
 def load_settings(**overrides) -> AppSettings:
