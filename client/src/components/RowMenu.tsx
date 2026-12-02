@@ -6,7 +6,7 @@ import {
   RowMenuToggle,
 } from "@/styles/elements";
 
-/** Built on <details>, so it opens itself; the effect only closes on outside click. */
+/** Built on <details>, so it opens itself. It closes on an outside click or once an item is chosen. */
 const RowMenu = ({ label, children }: { label: string; children: ReactNode }) => {
   const ref = useRef<HTMLDetailsElement>(null);
 
@@ -24,7 +24,17 @@ const RowMenu = ({ label, children }: { label: string; children: ReactNode }) =>
       <RowMenuToggle aria-label={label}>
         <DotsIcon />
       </RowMenuToggle>
-      <RowMenuList role="menu">{children}</RowMenuList>
+      {/* Choosing an item closes the menu, which would otherwise stay open
+          over whatever the item started. */}
+      <RowMenuList
+        role="menu"
+        onClick={(event) => {
+          const item = (event.target as Element).closest('[role="menuitem"]');
+          if (item && ref.current) ref.current.open = false;
+        }}
+      >
+        {children}
+      </RowMenuList>
     </details>
   );
 };

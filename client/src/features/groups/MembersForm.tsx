@@ -1,11 +1,16 @@
-import { useState, type FormEvent } from "react";
-import { useAddMember, useMembers, useRemoveMember } from "@/api/hooks";
+import { useRef, useState, type FormEvent } from "react";
+import {
+  useAddMember,
+  useMembers,
+  useRemoveMember,
+  useUpdateMember,
+} from "@/api/hooks";
 import type { Member, ResearchGroupRole } from "@/api/types";
 import { asCurie, bareOrcid, signedInUser } from "@/identity";
 import Modal from "@/components/Modal";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import RowMenu, { RowMenuItem } from "@/components/RowMenu";
-import { TrashIcon, UserIcon } from "@/components/icons";
+import { PencilIcon, TrashIcon, UserIcon } from "@/components/icons";
 import {
   MemberAvatar,
   MemberName,
@@ -52,6 +57,10 @@ const initials = (member: Member) =>
  * The response carries each membership's ORCID but not the person's name, so
  * rows fall back to the identifier. `name` is read as optional, and names
  * appear on their own once the field is served.
+ *
+ * One form adds a member and edits one: choosing Edit on a row fills it with
+ * that member's role and title, and locks the ORCID, which a membership
+ * cannot change.
  */
 const MembersForm = ({
   groupId,
@@ -66,10 +75,14 @@ const MembersForm = ({
   const [role, setRole] = useState<ResearchGroupRole>("member");
   const [title, setTitle] = useState("");
   const [removing, setRemoving] = useState<Member | null>(null);
+  const [editing, setEditing] = useState<Member | null>(null);
+  const titleInput = useRef<HTMLInputElement>(null);
 
   const { data: members = [] } = useMembers(groupId);
   const addMember = useAddMember(groupId);
+  const updateMember = useUpdateMember(groupId);
   const removeMember = useRemoveMember(groupId);
+  const saving = editing ? updateMember : addMember;
 
   const me = signedInUser();
   const myCurie = me ? asCurie(me.orcid_id) : null;
@@ -78,16 +91,40 @@ const MembersForm = ({
     (each) => each.member === myCurie && each.role === "admin",
   );
 
-  const close = () => {
+  /** Back to an empty form for adding. */
+  const clearForm = () => {
     addMember.reset();
+    updateMember.reset();
+    setEditing(null);
     setOrcid("");
     setRole("member");
     setTitle("");
+  };
+
+  const close = () => {
+    clearForm();
     onClose();
+  };
+
+  const startEditing = (member: Member) => {
+    addMember.reset();
+    updateMember.reset();
+    setEditing(member);
+    setOrcid(bareOrcid(member.member));
+    setRole(member.role);
+    setTitle(member.title ?? "");
+    titleInput.current?.focus();
   };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (editing) {
+      updateMember.mutate(
+        { memberId: editing.id, role, title },
+        { onSuccess: clearForm },
+      );
+      return;
+    }
     addMember.mutate(
       { member: asCurie(bareOrcid(orcid.trim())), role, title },
       {
@@ -101,7 +138,12 @@ const MembersForm = ({
 
   const confirmRemove = () => {
     if (!removing) return;
-    removeMember.mutate(removing.id, { onSuccess: () => setRemoving(null) });
+    removeMember.mutate(removing.id, {
+      onSuccess: () => {
+        if (editing?.id === removing.id) clearForm();
+        setRemoving(null);
+      },
+    });
   };
 
   return (
@@ -133,16 +175,23 @@ const MembersForm = ({
                   <MemberRole isAdmin={member.role === "admin"}>
                     {roleLabel(member.role)}
                   </MemberRole>
-                  {/* No self-removal: an admin can drop others, not their own
-                      seat, which would leave the group without one. */}
-                  {isAdmin && member.member !== myCurie && (
+                  {isAdmin && (
                     <RowMenu label={`Actions for ${bareOrcid(member.member)}`}>
                       <RowMenuItem
-                        icon={<TrashIcon />}
-                        label="Remove"
-                        danger
-                        onClick={() => setRemoving(member)}
+                        icon={<PencilIcon />}
+                        label="Edit"
+                        onClick={() => startEditing(member)}
                       />
+                      {/* No self-removal: an admin can drop others, not their
+                          own seat, which would leave the group without one. */}
+                      {member.member !== myCurie && (
+                        <RowMenuItem
+                          icon={<TrashIcon />}
+                          label="Remove"
+                          danger
+                          onClick={() => setRemoving(member)}
+                        />
+                      )}
                     </RowMenu>
                   )}
                 </MemberRow>
@@ -152,20 +201,23 @@ const MembersForm = ({
             {isAdmin && (
               <>
                 <MembersDivider />
-                <MembersSubhead>Add member</MembersSubhead>
+                <MembersSubhead>{editing ? "Edit member" : "Add member"}</MembersSubhead>
                 <ModalText>
-                  Enter an ORCID and choose a role, and optionally what they do
-                  in the lab. Their name appears once they have signed in.
+                  {editing
+                    ? "Change their role or what they do in the lab. A blank title removes it."
+                    : "Enter an ORCID and choose a role, and optionally what they do in the lab. Their name appears once they have signed in."}
                 </ModalText>
                 <MembersAdd onSubmit={submit}>
                   <ModalInput
                     value={orcid}
                     onChange={(e) => setOrcid(e.target.value)}
+                    readOnly={editing !== null}
                     required
                     placeholder="e.g. 0000-0002-1825-0097"
                     aria-label="ORCID"
                   />
                   <ModalInput
+                    ref={titleInput}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     maxLength={200}
@@ -183,16 +235,31 @@ const MembersForm = ({
                       </option>
                     ))}
                   </ModalSelect>
+                  {editing && (
+                    <button
+                      className="btn btn--secondary"
+                      type="button"
+                      onClick={clearForm}
+                    >
+                      Cancel
+                    </button>
+                  )}
                   <button
                     className="btn btn--primary"
                     type="submit"
-                    disabled={addMember.isPending}
+                    disabled={saving.isPending}
                   >
-                    {addMember.isPending ? "Adding…" : "Add member"}
+                    {editing
+                      ? updateMember.isPending
+                        ? "Updating…"
+                        : "Update member"
+                      : addMember.isPending
+                        ? "Adding…"
+                        : "Add member"}
                   </button>
                 </MembersAdd>
-                {addMember.error && (
-                  <ModalText role="alert">{addMember.error.message}</ModalText>
+                {saving.error && (
+                  <ModalText role="alert">{saving.error.message}</ModalText>
                 )}
               </>
             )}
