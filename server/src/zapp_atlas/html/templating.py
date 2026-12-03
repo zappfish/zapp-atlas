@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
-from zapp_atlas.api.deps import open_session
+from zapp_atlas.api.deps import get_app_settings, open_session
 from zapp_atlas.auth.services import ORCID_AUTH_COOKIE, get_orcid_identity
 from zapp_atlas.html import nav
 
@@ -36,7 +36,21 @@ def _nav_items(request: Request) -> dict[str, object]:
     return {"nav_items": nav.ITEMS}
 
 
+def _release(request: Request) -> dict[str, object]:
+    """Expose the deployed release as `release`, or None if there is none."""
+    settings = get_app_settings(request)
+    if not settings.release_tag:
+        return {"release": None}
+    return {
+        "release": {
+            "tag": settings.release_tag,
+            "discussion_url": settings.release_discussion_url,
+            "is_prerelease": settings.release_is_prerelease,
+        }
+    }
+
+
 templates = Jinja2Templates(
     directory=TEMPLATES_DIR,
-    context_processors=[_current_identity, _nav_items],
+    context_processors=[_current_identity, _nav_items, _release],
 )

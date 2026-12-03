@@ -517,6 +517,10 @@ beta starts empty with each release. Pull requests labelled `preview` get
 their own apps (`fly.preview.toml`, `.github/workflows/preview.yml`), with
 development sign-in and seed data that resets whenever the machine stops.
 
+The deploy workflow passes the release's tag, discussion URL and prerelease
+flag to the app (the `release_*` settings). On a prerelease, every page shows
+a banner that links to the discussion.
+
 The image includes the ontology bundle from `extdata/dist`, so a local image
 build needs `just extdata` first. The deploy workflows put it there
 themselves: they download the GitHub release `extdata-<hash>` for the
