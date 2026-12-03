@@ -28,3 +28,6 @@ server/src/zapp_atlas/db/data
 extdata/*
 !extdata/dist
 !extdata/dist/*.db
+
+# Archived and not part of the build
+legacy
