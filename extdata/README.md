@@ -93,16 +93,25 @@ To update a source, change its pin and rebuild. The hash changes with it.
 
 ## Deployment
 
-The bundle is copied into the app's Docker image from `extdata/dist`, so the
-deploy workflows put it there before `flyctl deploy` (`ci.sh fetch`):
-
-- If a GitHub release `extdata-<hash>` exists, it is downloaded.
-- Otherwise the bundle is built in the job. Previews cache it by hash, so
-  later pushes to the same PR don't rebuild it.
-
-Only production deploys publish (`ci.sh publish`): when an app release
-deploys with a bundle no release holds yet, it is published as
-`extdata-<hash>`. A PR that doesn't touch the files above finds its hash
-already published and downloads it; one that does builds its own and
-publishes nothing. These releases are never marked "Latest", and the deploy
+The bundle is published as a GitHub release, `extdata-<hash>`, holding a
+tarball of `dist/` and its `manifest.json`. The extdata workflow
+(`.github/workflows/extdata.yml`) is the only thing that publishes one
+(`ci.sh publish`). It runs when anything under `extdata/` changes on main,
+and can be started by hand. When the release for the current hash already
+exists it stops there, so the upstream sources are downloaded once for each
+set of pins. These releases are never marked "Latest", and the deploy
 workflow ignores them.
+
+The app's Docker image copies the bundle from `extdata/dist`, and the
+workflows put it there before `flyctl deploy`:
+
+- **Deploys** download the release for their hash (`ci.sh fetch`), and fail
+  if there is none. Right after a change here is merged, the extdata
+  workflow may still be running; rerun the deploy once it is done.
+- **Previews** download it too, or build it when the PR changes the files
+  above and no release holds its hash (`ci.sh build`). They cache what they
+  build by hash, so later pushes to the same PR don't rebuild it, and they
+  never publish.
+
+`ci.sh fetch` works locally as well, with `gh` signed in, and saves building
+a bundle that is already published.

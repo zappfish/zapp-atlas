@@ -58,7 +58,7 @@ jobs:
           path: extdata/dist
           key: extdata-dist-${{ steps.extdata.outputs.hash }}
       - name: Fetch or build the extdata bundle
-        run: extdata/ci.sh fetch
+        run: extdata/ci.sh build
         env:
           GH_TOKEN: ${{ github.token }}
 

@@ -7,8 +7,8 @@ on:
 jobs:
   deploy:
     name: Deploy app
-    # extdata-* releases hold the ontology bundle (published by this job, see
-    # extdata/README.md). They are not app releases and must not deploy.
+    # extdata-* releases hold the ontology bundle (published by extdata.yml,
+    # see extdata/README.md). They are not app releases and must not deploy.
     #
     # GitHub sends `published` for prereleases too. Only a full release goes
     # to production.
@@ -17,27 +17,29 @@ jobs:
       && !github.event.release.prerelease
     runs-on: ubuntu-latest
     permissions:
-      # To publish the extdata bundle as a release.
-      contents: write
+      # To download the extdata bundle.
+      contents: read
     concurrency: deploy-group
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
 
-      # Into extdata/dist, where the Dockerfile copies it from: the published
-      # bundle for these inputs if there is one, otherwise a fresh build.
-      - name: Fetch or build the extdata bundle
+      # Into extdata/dist, where the Dockerfile copies it from. Fails when the
+      # bundle for these inputs isn't published yet: extdata.yml may still be
+      # running for a recent change under extdata/.
+      - name: Fetch the extdata bundle
         run: extdata/ci.sh fetch
         env:
           GH_TOKEN: ${{ github.token }}
 
-      # Blank when the release has no discussion.
+      # Blank when the release has no discussion. Also blank when the lookup
+      # fails, as it does for a release deleted before this runs: gh prints
+      # the error response on stdout.
       - name: Look up the release's discussion
         id: release
-        run: >-
-          echo "discussion_url=$(gh api
-          "repos/$GITHUB_REPOSITORY/releases/tags/$TAG"
-          --jq '.discussion_url // empty')" >> "$GITHUB_OUTPUT"
+        run: |
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            --jq '.discussion_url // empty') || url=
+          echo "discussion_url=$url" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
@@ -55,13 +57,6 @@ jobs:
           DISCUSSION_URL: ${{ steps.release.outputs.discussion_url }}
           PRERELEASE: ${{ github.event.release.prerelease }}
 
-      # After the deploy, so only a bundle that actually shipped is published.
-      # A no-op when this bundle's release already exists.
-      - name: Publish the extdata bundle
-        run: extdata/ci.sh publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-
   beta:
     name: Deploy beta
     # Every app release, prereleases included, so beta is never behind
@@ -69,17 +64,14 @@ jobs:
     if: ${{ !startsWith(github.event.release.tag_name, 'extdata-') }}
     runs-on: ubuntu-latest
     permissions:
-      # To download a published extdata bundle.
+      # To download the extdata bundle.
       contents: read
     concurrency: deploy-beta
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
 
-      # As for production. Beta never publishes the bundle: production does
-      # that for full releases, and two jobs publishing the same release
-      # would race.
-      - name: Fetch or build the extdata bundle
+      # As for production.
+      - name: Fetch the extdata bundle
         run: extdata/ci.sh fetch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,10 +79,10 @@ jobs:
       # As for production.
       - name: Look up the release's discussion
         id: release
-        run: >-
-          echo "discussion_url=$(gh api
-          "repos/$GITHUB_REPOSITORY/releases/tags/$TAG"
-          --jq '.discussion_url // empty')" >> "$GITHUB_OUTPUT"
+        run: |
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            --jq '.discussion_url // empty') || url=
+          echo "discussion_url=$url" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}

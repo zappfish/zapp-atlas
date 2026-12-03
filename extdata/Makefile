@@ -15,6 +15,10 @@ ROBOT = docker run --rm -u $(shell id -u):$(shell id -g) -v $(CURDIR):/work -w /
 	$(ROBOT_IMAGE) robot
 PY = uv run --quiet --script
 
+# Upstream servers sometimes refuse a connection or answer 5xx. curl backs
+# off 1, 2 and 4 seconds between tries.
+CURL = curl -fsSL --retry 3 --retry-all-errors
+
 # The bundle's name: a hash of this directory's inputs (see hash.sh).
 EXTDATA_HASH ?= $(shell ./hash.sh)
 
@@ -50,27 +54,26 @@ $(DIST) $(TMP) $(TMP)/plugins $(TMP)/zfin:
 # --- Downloads ---------------------------------------------------------------
 
 $(TMP)/zapp.owl: sources.mk | $(TMP)
-	curl -fsSL -o $@ $(ZAPP_URL)
+	$(CURL) -o $@ $(ZAPP_URL)
 
 $(TMP)/fish_to_phenotype.tsv: sources.mk | $(TMP)
-	curl -fsSL -o $@ $(FISH_TO_PHENOTYPE_URL)
+	$(CURL) -o $@ $(FISH_TO_PHENOTYPE_URL)
 
 $(TMP)/zfa.owl: sources.mk | $(TMP)
-	curl -fsSL -o $@ $(ZFA_URL)
+	$(CURL) -o $@ $(ZFA_URL)
 
 $(TMP)/chebi_lite.owl.gz: sources.mk | $(TMP)
-	curl -fsSL -o $@ $(CHEBI_URL)
+	$(CURL) -o $@ $(CHEBI_URL)
 
 $(TMP)/ecto-base.owl: sources.mk | $(TMP)
-	curl -fsSL -o $@ $(ECTO_URL)
+	$(CURL) -o $@ $(ECTO_URL)
 
 # ROBOT finds plugins by file name: this one is invoked as `robot upheno:...`.
 $(TMP)/plugins/upheno.jar: sources.mk | $(TMP)/plugins
-	curl -fsSL -o $@ $(UPHENO_PLUGIN_URL)
+	$(CURL) -o $@ $(UPHENO_PLUGIN_URL)
 
-# ZFIN's server is slow and sometimes answers 5xx; retry those too.
 $(TMP)/zfin/%: sources.mk | $(TMP)/zfin
-	curl -fsSL --retry 5 --retry-all-errors -o $@ $(ZFIN_BASE)/$*
+	$(CURL) -o $@ $(ZFIN_BASE)/$*
 
 # --- Filtering ---------------------------------------------------------------
 #

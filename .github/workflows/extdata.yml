@@ -1,0 +1,29 @@
+name: Publish extdata
+
+# Builds the ontology bundle and publishes it as release extdata-<hash>, the
+# one place it is published. The deploys download it from there. When the
+# release for the current inputs exists, which is the case for most changes
+# under extdata/, the run stops before any download. See extdata/README.md.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - extdata/**
+  workflow_dispatch:
+
+jobs:
+  publish:
+    name: Publish the extdata bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # One at a time, so two runs for the same inputs can't both create the
+    # release.
+    concurrency: extdata
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+      - run: extdata/ci.sh publish
+        env:
+          GH_TOKEN: ${{ github.token }}
