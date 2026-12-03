@@ -522,9 +522,9 @@ flag to the app (the `release_*` settings). On a prerelease, every page shows
 a banner that links to the discussion.
 
 The image includes the ontology bundle from `extdata/dist`, so a local image
-build needs `just extdata` first. The deploy workflows put it there
-themselves: they download the GitHub release `extdata-<hash>` for the
-current inputs, or build it, and production deploys publish what they built.
+build needs `just extdata` first. The deploy workflows download it from the
+GitHub release `extdata-<hash>` for the current inputs, which
+`.github/workflows/extdata.yml` publishes when `extdata/` changes on main.
 See [extdata/README.md](extdata/README.md#deployment).
 
 ## Conventions and current state
