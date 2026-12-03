@@ -12,6 +12,7 @@ import {
   fetchGroups,
   fetchMembers,
   removeMember,
+  updateMember,
 } from "./groups";
 import type {
   FishDescription,
@@ -284,6 +285,23 @@ export const useAddMember = (groupId: number) => {
       role: ResearchGroupRole;
       title: string;
     }) => addMember(groupId, member, role, title),
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: keys.members(groupId) }),
+  });
+};
+
+export const useUpdateMember = (groupId: number) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      memberId,
+      role,
+      title,
+    }: {
+      memberId: number;
+      role: ResearchGroupRole;
+      title: string;
+    }) => updateMember(groupId, memberId, role, title),
     onSuccess: () =>
       client.invalidateQueries({ queryKey: keys.members(groupId) }),
   });

@@ -16,6 +16,21 @@
     {% block head %}{% endblock %}
   </head>
   <body>
+    {% if release and release.is_prerelease %}
+      <div class="release-banner" role="status">
+        <p>
+          This is a preview ({{ release.tag }}), and any data you submit may be
+          erased without warning.
+        </p>
+        {% if release.discussion_url %}
+          <p>
+            If you have comments or feedback, add to
+            <a href="{{ release.discussion_url }}">this discussion thread</a>.
+          </p>
+        {% endif %}
+      </div>
+    {% endif %}
+
     {# ---- Header: site-wide navigation lives here ---- #}
     <header class="site-header">
       <a class="site-brand" href="/">

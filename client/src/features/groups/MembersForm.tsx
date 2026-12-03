@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { ApiError } from "@/api/client";
-import { useAddMember, useMembers, useRemoveMember } from "@/api/hooks";
+import {
+  useAddMember,
+  useMembers,
+  useRemoveMember,
+  useUpdateMember,
+} from "@/api/hooks";
 import type { Member, ResearchGroupRole } from "@/api/types";
 import { asCurie, bareOrcid, signedInUser, typedOrcid } from "@/identity";
 import { showProblems } from "@/problems";
@@ -10,7 +15,7 @@ import { compile } from "@/schema/validation";
 import Modal from "@/components/Modal";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import RowMenu, { RowMenuItem } from "@/components/RowMenu";
-import { TrashIcon, UserIcon } from "@/components/icons";
+import { PencilIcon, TrashIcon, UserIcon } from "@/components/icons";
 import {
   MemberAvatar,
   MemberName,
@@ -42,11 +47,13 @@ const roleLabel = (role: ResearchGroupRole) =>
 /** The schema's `member` slot. */
 const isOrcid = compile<string>(schemaDocument, "ResearchGroupMember/properties/member");
 
-interface NewMember {
+interface MemberValues {
   member: string;
   role: ResearchGroupRole;
   title: string;
 }
+
+const EMPTY: MemberValues = { member: "", role: "member", title: "" };
 
 /**
  * Initials from a name. Every ORCID opens with the same digits, so without a
@@ -63,6 +70,10 @@ const initials = (member: Member) =>
 /**
  * A group's members, and for an admin the controls to change them.
  * A row shows the member's name where one is known, and their ORCID otherwise.
+ *
+ * One form adds a member and edits one: choosing Edit on a row fills it with
+ * that member's role and title, and locks the ORCID, which a membership
+ * cannot change.
  */
 const MembersForm = ({
   groupId,
@@ -74,20 +85,22 @@ const MembersForm = ({
   onClose: () => void;
 }) => {
   const [removing, setRemoving] = useState<Member | null>(null);
+  const [editing, setEditing] = useState<Member | null>(null);
 
   const { data: members = [] } = useMembers(groupId);
   const addMember = useAddMember(groupId);
+  const updateMember = useUpdateMember(groupId);
   const removeMember = useRemoveMember(groupId);
+  const saving = editing ? updateMember : addMember;
   const {
     register,
     handleSubmit,
     reset,
     resetField,
     setError,
+    setFocus,
     formState: { errors },
-  } = useForm<NewMember>({
-    defaultValues: { member: "", role: "member", title: "" },
-  });
+  } = useForm<MemberValues>({ defaultValues: EMPTY });
 
   const me = signedInUser();
   const myCurie = me ? asCurie(me.orcid_id) : null;
@@ -96,36 +109,72 @@ const MembersForm = ({
     (each) => each.member === myCurie && each.role === "admin",
   );
 
-  const close = () => {
+  /** Back to an empty form for adding. */
+  const clearForm = () => {
     addMember.reset();
-    reset();
+    updateMember.reset();
+    setEditing(null);
+    reset(EMPTY);
+  };
+
+  const close = () => {
+    clearForm();
     onClose();
   };
 
-  const submit = handleSubmit((values) =>
-    addMember.mutate(values, {
-      onSuccess: () => {
-        resetField("member");
-        resetField("title");
+  const startEditing = (member: Member) => {
+    addMember.reset();
+    updateMember.reset();
+    setEditing(member);
+    reset({
+      member: bareOrcid(member.member),
+      role: member.role,
+      title: member.title ?? "",
+    });
+    setFocus("title");
+  };
+
+  const refused = (error: Error) => {
+    if (error instanceof ApiError) showProblems(setError, error.problems);
+  };
+
+  const submit = handleSubmit((values) => {
+    if (editing) {
+      updateMember.mutate(
+        { memberId: editing.id, role: values.role, title: values.title },
+        { onSuccess: clearForm, onError: refused },
+      );
+      return;
+    }
+    addMember.mutate(
+      values,
+      {
+        onSuccess: () => {
+          resetField("member");
+          resetField("title");
+        },
+        onError: refused,
       },
-      onError: (error) => {
-        if (error instanceof ApiError) showProblems(setError, error.problems);
-      },
-    }),
-  );
+    );
+  });
 
   // A refusal that names its fields is shown by them.
   const isPlaced =
-    addMember.error instanceof ApiError && addMember.error.problems.length > 0;
+    saving.error instanceof ApiError && saving.error.problems.length > 0;
   const problem =
     errors.member?.message ??
     errors.title?.message ??
     errors.root?.message ??
-    (isPlaced ? undefined : addMember.error?.message);
+    (isPlaced ? undefined : saving.error?.message);
 
   const confirmRemove = () => {
     if (!removing) return;
-    removeMember.mutate(removing.id, { onSuccess: () => setRemoving(null) });
+    removeMember.mutate(removing.id, {
+      onSuccess: () => {
+        if (editing?.id === removing.id) clearForm();
+        setRemoving(null);
+      },
+    });
   };
 
   return (
@@ -157,16 +206,23 @@ const MembersForm = ({
                   <MemberRole isAdmin={member.role === "admin"}>
                     {roleLabel(member.role)}
                   </MemberRole>
-                  {/* No self-removal: an admin can drop others, not their own
-                      seat, which would leave the group without one. */}
-                  {isAdmin && member.member !== myCurie && (
+                  {isAdmin && (
                     <RowMenu label={`Actions for ${bareOrcid(member.member)}`}>
                       <RowMenuItem
-                        icon={<TrashIcon />}
-                        label="Remove"
-                        danger
-                        onClick={() => setRemoving(member)}
+                        icon={<PencilIcon />}
+                        label="Edit"
+                        onClick={() => startEditing(member)}
                       />
+                      {/* No self-removal: an admin can drop others, not their
+                          own seat, which would leave the group without one. */}
+                      {member.member !== myCurie && (
+                        <RowMenuItem
+                          icon={<TrashIcon />}
+                          label="Remove"
+                          danger
+                          onClick={() => setRemoving(member)}
+                        />
+                      )}
                     </RowMenu>
                   )}
                 </MemberRow>
@@ -176,13 +232,15 @@ const MembersForm = ({
             {isAdmin && (
               <>
                 <MembersDivider />
-                <MembersSubhead>Add member</MembersSubhead>
+                <MembersSubhead>{editing ? "Edit member" : "Add member"}</MembersSubhead>
                 <ModalText>
-                  Enter an ORCID and choose a role, and optionally what they do
-                  in the lab.
+                  {editing
+                    ? "Change their role or what they do in the lab. A blank title removes it."
+                    : "Enter an ORCID and choose a role, and optionally what they do in the lab."}
                 </ModalText>
                 <MembersAdd onSubmit={submit}>
                   <ModalInput
+                    readOnly={editing !== null}
                     required
                     placeholder="e.g. 0000-0002-1825-0097"
                     aria-label="ORCID"
@@ -190,8 +248,10 @@ const MembersForm = ({
                     aria-describedby={errors.member ? "member-problem" : undefined}
                     {...register("member", {
                       setValueAs: typedOrcid,
+                      // A value set by `reset` has not been through `setValueAs`.
                       validate: (value) =>
-                        isOrcid(value) || "Enter an ORCID, e.g. 0000-0002-1825-0097.",
+                        isOrcid(typedOrcid(value)) ||
+                        "Enter an ORCID, e.g. 0000-0002-1825-0097.",
                     })}
                   />
                   <ModalInput
@@ -209,12 +269,27 @@ const MembersForm = ({
                       </option>
                     ))}
                   </ModalSelect>
+                  {editing && (
+                    <button
+                      className="btn btn--secondary"
+                      type="button"
+                      onClick={clearForm}
+                    >
+                      Cancel
+                    </button>
+                  )}
                   <button
                     className="btn btn--primary"
                     type="submit"
-                    disabled={addMember.isPending}
+                    disabled={saving.isPending}
                   >
-                    {addMember.isPending ? "Adding…" : "Add member"}
+                    {editing
+                      ? updateMember.isPending
+                        ? "Updating…"
+                        : "Update member"
+                      : addMember.isPending
+                        ? "Adding…"
+                        : "Add member"}
                   </button>
                 </MembersAdd>
                 {problem && (

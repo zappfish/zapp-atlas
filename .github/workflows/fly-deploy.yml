@@ -31,10 +31,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+      # Blank when the release has no discussion.
+      - name: Look up the release's discussion
+        id: release
+        run: >-
+          echo "discussion_url=$(gh api
+          "repos/$GITHUB_REPOSITORY/releases/tags/$TAG"
+          --jq '.discussion_url // empty')" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
-      - run: flyctl deploy --remote-only
+      # The release_* settings in settings.py.
+      - run: >-
+          flyctl deploy --remote-only
+          --env "ZAPP_RELEASE_TAG=$TAG"
+          --env "ZAPP_RELEASE_DISCUSSION_URL=$DISCUSSION_URL"
+          --env "ZAPP_RELEASE_IS_PRERELEASE=$PRERELEASE"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+          DISCUSSION_URL: ${{ steps.release.outputs.discussion_url }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
 
       # After the deploy, so only a bundle that actually shipped is published.
       # A no-op when this bundle's release already exists.
@@ -65,8 +84,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+      # As for production.
+      - name: Look up the release's discussion
+        id: release
+        run: >-
+          echo "discussion_url=$(gh api
+          "repos/$GITHUB_REPOSITORY/releases/tags/$TAG"
+          --jq '.discussion_url // empty')" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
       # --ha=false: one machine, since the database is on its root filesystem.
-      - run: flyctl deploy --config fly.beta.toml --remote-only --ha=false
+      - run: >-
+          flyctl deploy --config fly.beta.toml --remote-only --ha=false
+          --env "ZAPP_RELEASE_TAG=$TAG"
+          --env "ZAPP_RELEASE_DISCUSSION_URL=$DISCUSSION_URL"
+          --env "ZAPP_RELEASE_IS_PRERELEASE=$PRERELEASE"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_BETA_API_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+          DISCUSSION_URL: ${{ steps.release.outputs.discussion_url }}
+          PRERELEASE: ${{ github.event.release.prerelease }}

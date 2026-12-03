@@ -1,5 +1,19 @@
 /* ZAPP Atlas — layout styles. Part of the split from base.css. */
 
+/* ---- Release banner ----------------------------------------------------- */
+
+.release-banner {
+  padding: 0.5rem 2rem;
+  background: var(--warn-tint);
+  border-bottom: 1px solid var(--warn-line);
+  color: var(--warn);
+  text-align: center;
+}
+
+.release-banner a {
+  color: inherit;
+}
+
 /* ---- Header ------------------------------------------------------------- */
 
 .site-header {

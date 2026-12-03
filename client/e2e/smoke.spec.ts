@@ -85,7 +85,7 @@ test("a member is added by their ORCID as pasted, and one that cannot be read is
     if (request.method() === "POST" && request.url().endsWith("/members")) sent += 1;
   });
 
-  await orcid.fill("https://orcid.org/0000-0001-5109");
+  await orcid.fill("https://orcid.org/0000-0002-9079");
   await add.click();
   await expect(dialog.getByRole("alert")).toHaveText(
     "Enter an ORCID, e.g. 0000-0002-1825-0097.",
@@ -93,18 +93,47 @@ test("a member is added by their ORCID as pasted, and one that cannot be read is
   await expect(orcid).toHaveAttribute("aria-invalid", "true");
   expect(sent).toBe(0);
 
-  await orcid.fill("https://orcid.org/0000-0001-5109-3700");
+  await orcid.fill("https://orcid.org/0000-0002-9079-593x");
   await add.click();
-  await expect(dialog.getByText("0000-0001-5109-3700")).toBeVisible();
+  await expect(dialog.getByText("0000-0002-9079-593X")).toBeVisible();
   await expect(orcid).toHaveValue("");
 
   // The server's refusal is shown too.
-  await orcid.fill("0000-0001-5109-3700");
+  await orcid.fill("0000-0002-9079-593X");
   await add.click();
   await expect(dialog.getByRole("alert")).toHaveText(
     "That ORCID is already a member of this group",
   );
   expect(sent).toBe(2);
+});
+
+test("a member's role and title are changed in the form that adds them", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.getByRole("link", { name: GROUP }).click();
+  await page.getByRole("button", { name: /^Members/ }).click();
+  const dialog = page.getByRole("dialog");
+
+  await dialog.getByRole("textbox", { name: "ORCID" }).fill("0000-0001-5109-3700");
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Postdoc");
+  await dialog.getByRole("button", { name: "Add member" }).click();
+  const row = dialog.getByRole("listitem").filter({ hasText: "0000-0001-5109-3700" });
+  await expect(row.getByText("Postdoc")).toBeVisible();
+
+  await row.getByLabel("Actions for 0000-0001-5109-3700").click();
+  await row.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(dialog.getByRole("textbox", { name: "ORCID" })).toHaveValue(
+    "0000-0001-5109-3700",
+  );
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Lab manager");
+  await dialog.getByRole("combobox", { name: "Role" }).selectOption("admin");
+  await dialog.getByRole("button", { name: "Update member" }).click();
+
+  await expect(row.getByText("Lab manager")).toBeVisible();
+  await expect(row.getByText("Admin")).toBeVisible();
+  // Saved, the form is back to adding.
+  await expect(dialog.getByRole("button", { name: "Add member" })).toBeVisible();
 });
 
 test("a study added on the group page is saved as a draft, and listed", async ({

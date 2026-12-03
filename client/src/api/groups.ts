@@ -27,5 +27,17 @@ export const addMember = (
     title,
   });
 
+/** Changes a member's role and title. A blank title removes it. */
+export const updateMember = (
+  groupId: number,
+  memberId: number,
+  role: ResearchGroupRole,
+  title: string,
+) =>
+  send<Member>("PATCH", `/research-groups/${groupId}/members/${memberId}`, {
+    role,
+    title,
+  });
+
 export const removeMember = (groupId: number, memberId: number) =>
   send<null>("DELETE", `/research-groups/${groupId}/members/${memberId}`);
