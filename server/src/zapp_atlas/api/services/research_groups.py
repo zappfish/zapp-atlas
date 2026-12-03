@@ -1,7 +1,5 @@
 """Research group + membership persistence."""
 
-from __future__ import annotations
-
 from fastapi import HTTPException, status
 from sqlalchemy import literal
 from sqlalchemy.orm import Session
@@ -97,7 +95,7 @@ def add_member(
     session: Session, group_id: int, member: str, role: str, title: str | None = None
 ) -> ResearchGroupMember:
     membership = ResearchGroupMember(
-        research_group_id=group_id, member=orcid_curie(member), role=role, title=title
+        research_group_id=group_id, member=member, role=role, title=title
     )
     session.add(membership)
     commit_or_conflict(session, "That ORCID is already a member of this group")

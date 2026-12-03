@@ -2,11 +2,10 @@
 
 The generated ``pydantic_crud`` classes match the *data model*, not this API
 boundary: they carry ``research_group`` (which these nested routes take from
-the path), their Read side can't see the ``created_at``/``updated_at`` columns
-that ``schema.constraints`` injects after generation, and their ``member``
-field is CURIE-only. These models are shaped for the endpoints instead —
-path-derived ``research_group`` is never accepted in a body, and responses
-expose the audit timestamps. ``ResearchGroup`` itself reuses the generated
+the path), and their Read side can't see the ``created_at``/``updated_at``
+columns that ``schema.constraints`` injects after generation. These models are
+shaped for the endpoints instead — path-derived ``research_group`` is never
+accepted in a body, and responses expose the audit timestamps. ``ResearchGroup`` itself reuses the generated
 ``ResearchGroupInput``/``ResearchGroupRead`` (they fit as-is).
 
 A cabinet entry may carry a ``nickname`` (#113): what the group calls the
@@ -41,10 +40,8 @@ from zapp_atlas.schema.pydantic_crud import (
     SequenceAlterationTypeEnum,
     VehicleEnum,
 )
-from zapp_atlas.schema.view import value_for_meaning
+from zapp_atlas.schema.view import schema_view, value_for_meaning
 
-# Accepts a bare ORCID or an ``ORCID:`` CURIE; the service normalizes to CURIE.
-_ORCID_RE = re.compile(r"^(ORCID:)?[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$")
 # Any ZFIN record id as a CURIE; the schema's per-kind slots are narrower.
 _ZFIN_RE = re.compile(r"^ZFIN:ZDB-[A-Z]+-\d{6}-\d+$")
 
@@ -85,16 +82,9 @@ FreeText = Annotated[str | None, BeforeValidator(blank_to_none)]
 class MemberIn(BaseModel):
     """Add a member to a group. ``research_group`` comes from the path."""
 
-    member: str
+    member: Annotated[str, StringConstraints(pattern=schema_view().get_slot("member").pattern)]
     role: ResearchGroupRoleEnum
     title: Title = None
-
-    @field_validator("member")
-    @classmethod
-    def _valid_orcid(cls, value: str) -> str:
-        if not _ORCID_RE.match(value):
-            raise ValueError(f"Invalid ORCID: {value}")
-        return value
 
 
 class MemberPatch(BaseModel):

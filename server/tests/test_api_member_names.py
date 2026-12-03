@@ -6,8 +6,6 @@ CURIE until that person's first login. Now the add prefetches an
 responses carry a ``name`` field joined from it.
 """
 
-from __future__ import annotations
-
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from test_api_cabinet_fish_tank import ADMIN, MEMBER, make_group, signin
@@ -26,7 +24,7 @@ def _add_member(client: TestClient, group_id: int, orcid: str) -> dict:
     signin(client, ADMIN)
     res = client.post(
         f"/api/research-groups/{group_id}/members",
-        json={"member": orcid, "role": "member"},
+        json={"member": f"ORCID:{orcid}", "role": "member"},
     )
     assert res.status_code == 201, res.text
     return res.json()

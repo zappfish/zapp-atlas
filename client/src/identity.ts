@@ -24,3 +24,14 @@ const ORCID_PREFIX = "ORCID:";
 export const asCurie = (orcidId: string) => `${ORCID_PREFIX}${orcidId}`;
 
 export const bareOrcid = (curie: string) => curie.replace(ORCID_PREFIX, "");
+
+const ORCID_URL = /^(?:https?:\/\/)?(?:www\.)?orcid\.org\//i;
+
+/**
+ * An ORCID as typed or pasted (bare, a CURIE, or its orcid.org URL), as the
+ * CURIE a membership stores. The id itself is not checked.
+ */
+export const typedOrcid = (text: string) => {
+  const id = text.trim().replace(ORCID_URL, "").replace(/^ORCID:/i, "");
+  return id && asCurie(id.toUpperCase());
+};
