@@ -31,13 +31,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      # Blank when the release has no discussion.
+      # Blank when the release has no discussion. Also blank when the lookup
+      # fails, as it does for a release deleted before this runs: gh prints
+      # the error response on stdout.
       - name: Look up the release's discussion
         id: release
-        run: >-
-          echo "discussion_url=$(gh api
-          "repos/$GITHUB_REPOSITORY/releases/tags/$TAG"
-          --jq '.discussion_url // empty')" >> "$GITHUB_OUTPUT"
+        run: |
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            --jq '.discussion_url // empty') || url=
+          echo "discussion_url=$url" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
@@ -77,10 +79,10 @@ jobs:
       # As for production.
       - name: Look up the release's discussion
         id: release
-        run: >-
-          echo "discussion_url=$(gh api
-          "repos/$GITHUB_REPOSITORY/releases/tags/$TAG"
-          --jq '.discussion_url // empty')" >> "$GITHUB_OUTPUT"
+        run: |
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            --jq '.discussion_url // empty') || url=
+          echo "discussion_url=$url" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
