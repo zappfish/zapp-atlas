@@ -35,7 +35,8 @@ download() {
 case "${1:-}" in
 fetch)
 	if ! download; then
-		echo "extdata $hash: no release $tag" >&2
+		echo "extdata $hash: no release $tag. The extdata workflow publishes it" >&2
+		echo "when extdata/ changes on main, and may still be running." >&2
 		exit 1
 	fi
 	;;
