@@ -630,6 +630,11 @@
 .member-add input.modal__input { flex: 1; }
 .member-add select.modal__input { flex: 0 0 8rem; }
 .member-add .btn { flex-shrink: 0; }
+/* Editing a member: their ORCID is shown but cannot change. */
+.member-add input.modal__input[readonly] {
+  background: var(--surface-sunken);
+  color: var(--muted);
+}
 .member-add__role {
   flex: 0 0 auto;
 }

@@ -70,6 +70,35 @@ test("a group's page lists its fish tank, chemical cabinet and studies", async (
   await expect(page.getByText("PMID:22194820")).toBeVisible();
 });
 
+test("a member's role and title are changed in the form that adds them", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.getByRole("link", { name: GROUP }).click();
+  await page.getByRole("button", { name: /^Members/ }).click();
+  const dialog = page.getByRole("dialog");
+
+  await dialog.getByRole("textbox", { name: "ORCID" }).fill("0000-0001-5109-3700");
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Postdoc");
+  await dialog.getByRole("button", { name: "Add member" }).click();
+  const row = dialog.getByRole("listitem").filter({ hasText: "0000-0001-5109-3700" });
+  await expect(row.getByText("Postdoc")).toBeVisible();
+
+  await row.getByLabel("Actions for 0000-0001-5109-3700").click();
+  await row.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(dialog.getByRole("textbox", { name: "ORCID" })).toHaveValue(
+    "0000-0001-5109-3700",
+  );
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Lab manager");
+  await dialog.getByRole("combobox", { name: "Role" }).selectOption("admin");
+  await dialog.getByRole("button", { name: "Update member" }).click();
+
+  await expect(row.getByText("Lab manager")).toBeVisible();
+  await expect(row.getByText("Admin")).toBeVisible();
+  // Saved, the form is back to adding.
+  await expect(dialog.getByRole("button", { name: "Add member" })).toBeVisible();
+});
+
 test("a study added on the group page is saved as a draft, and listed", async ({
   page,
   playwright,
