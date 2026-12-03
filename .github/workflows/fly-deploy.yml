@@ -27,7 +27,7 @@ jobs:
       # Into extdata/dist, where the Dockerfile copies it from: the published
       # bundle for these inputs if there is one, otherwise a fresh build.
       - name: Fetch or build the extdata bundle
-        run: extdata/ci.sh fetch
+        run: extdata/ci.sh build
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -80,7 +80,7 @@ jobs:
       # that for full releases, and two jobs publishing the same release
       # would race.
       - name: Fetch or build the extdata bundle
-        run: extdata/ci.sh fetch
+        run: extdata/ci.sh build
         env:
           GH_TOKEN: ${{ github.token }}
 

@@ -94,7 +94,7 @@ To update a source, change its pin and rebuild. The hash changes with it.
 ## Deployment
 
 The bundle is copied into the app's Docker image from `extdata/dist`, so the
-deploy workflows put it there before `flyctl deploy` (`ci.sh fetch`):
+deploy workflows put it there before `flyctl deploy` (`ci.sh build`):
 
 - If a GitHub release `extdata-<hash>` exists, it is downloaded.
 - Otherwise the bundle is built in the job. Previews cache it by hash, so
