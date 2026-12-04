@@ -35,7 +35,7 @@ build-client:
 
 # Run Python tests
 test:
-    cd server && uv run pytest
+    cd server && uv run pytest -n auto
 
 # Run the client's unit tests
 test-client:
