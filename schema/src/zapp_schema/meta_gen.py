@@ -112,13 +112,15 @@ def condition(class_name: str, expression: AnonymousClassExpression) -> Conditio
 
 
 def slot_condition(class_name: str, slot: SlotDefinition) -> Condition:
-    if slot.value_presence is not None:
-        return Presence(slot.name, present=slot.value_presence == PresenceEnum("PRESENT"))
-    if slot.equals_string is not None:
-        return Equals(slot.name, slot.equals_string)
-    if slot.required:
-        return Presence(slot.name, present=True)
-    raise UnsupportedRule(f"{class_name}: unsupported condition on {slot.name}")
+    match slot:
+        case SlotDefinition(value_presence=PresenceEnum() as presence):
+            return Presence(slot.name, present=presence == PresenceEnum("PRESENT"))
+        case SlotDefinition(equals_string=str() as value):
+            return Equals(slot.name, value)
+        case SlotDefinition(required=True):
+            return Presence(slot.name, present=True)
+        case _:
+            raise UnsupportedRule(f"{class_name}: unsupported condition on {slot.name}")
 
 
 def schema_enum(view: SchemaView, name: str) -> SchemaEnum:
