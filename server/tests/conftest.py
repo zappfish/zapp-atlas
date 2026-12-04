@@ -1,3 +1,4 @@
+import os
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack
 from pathlib import Path
@@ -21,6 +22,15 @@ def memory_engine() -> Engine:
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+
+
+@pytest.fixture(autouse=True)
+def _no_zapp_environment(monkeypatch) -> None:
+    """Keep the developer's ZAPP_ environment variables out of the tests'
+    settings, as `_env_file=None` keeps out their server/.env."""
+    for name in list(os.environ):
+        if name.startswith("ZAPP_"):
+            monkeypatch.delenv(name)
 
 
 @pytest.fixture(autouse=True)
