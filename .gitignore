@@ -12,7 +12,10 @@ server/data/
 *.db
 
 # Local planning / scratch notes
-docs/
+/docs/
 
 # macOS
 .DS_Store
+
+# Schema docs, built by `just schema-docs`
+schema/build/

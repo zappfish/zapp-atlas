@@ -72,6 +72,10 @@ api-types:
 schema:
     make -C schema
 
+# Build the schema docs site into schema/build/site
+schema-docs:
+    make -C schema docs
+
 # Seed the dev database
 seed:
     cd server && uv run python -m zapp_atlas.seed

@@ -15,6 +15,12 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.9",
 ]
+# The schema docs site (`make docs`).
+docs = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.7.6",
+    "mkdocs-mermaid2-plugin>=1.2.3",
+]
 
 [tool.uv.sources]
 zapp-atlas = { path = "../server", editable = true }

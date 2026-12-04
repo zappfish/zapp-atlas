@@ -229,6 +229,12 @@ and regenerate, never edit the outputs.
 just schema                   # regenerate these after editing the YAML
 ```
 
+The schema's docs site, published by zappfish.github.io at
+zappfish.org/ZAPPSchema, is built here too (`just schema-docs`): `gen-doc`'s
+pages plus a diagram page, drawn as `schema/docs/diagram-layout.yaml` lays it
+out. Every concrete class has to be drawn or excluded there, so a new class
+fails `schema/tests/test_diagram_gen.py` until it is placed.
+
 The custom generator emits three variants of each class. `Input` is what the
 API accepts: no `id`, and for a level, no slot for the level below. `Read` is
 what it returns, with everything below it. `Summary` is a `Read` without the

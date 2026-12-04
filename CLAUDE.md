@@ -23,6 +23,7 @@ just lint          # ruff check + ruff format --check (no changes written)
 just fix           # ruff check --fix + ruff format (applies changes)
 just build-client  # emit client/dist
 just schema        # regenerate code from the LinkML schema
+just schema-docs   # build the schema docs site (zappfish.org/ZAPPSchema)
 just seed          # reseed the dev database
 just extdata       # build the ontology bundle (docker; see extdata/README.md)
 ```

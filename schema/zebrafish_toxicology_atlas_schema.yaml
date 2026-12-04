@@ -179,7 +179,7 @@ classes:
         # WORKAROUND: an empty preconditions block keeps `gen-doc` from
         # crashing on this unconditional rule (its class template iterates
         # rule.preconditions, which is None when the key is left out). This
-        # breaks the zappfish.github.io schema docs build. Remove once the
+        # breaks the schema docs build (`just schema-docs`). Remove once the
         # LinkML docgen template handles rules with no preconditions.
         preconditions: {}
         postconditions:

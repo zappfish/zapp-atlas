@@ -52,3 +52,16 @@ $(TS_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS)
 $(JSON_SCHEMA_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS)
 	mkdir -p $(@D)
 	uv run gen-json-schema $< | uv run python -m zapp_schema.json_schema_post $< > $@
+
+# The schema docs served at zappfish.org/ZAPPSchema: gen-doc's pages and the
+# diagram page, built by mkdocs into $(SITE_DIR). zappfish.github.io runs this.
+DOCS_MD := build/docs
+SITE_DIR ?= build/site
+
+.PHONY: docs
+docs:
+	rm -rf $(DOCS_MD)
+	mkdir -p $(DOCS_MD)
+	uv run gen-doc $(LINKML_SCHEMA) -d $(DOCS_MD)
+	uv run python -m zapp_schema.diagram_gen $(LINKML_SCHEMA) docs/diagram-layout.yaml > $(DOCS_MD)/schema_diagram.md
+	uv run --group docs mkdocs build -f docs/mkdocs.yml -d $(abspath $(SITE_DIR))
