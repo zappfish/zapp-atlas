@@ -33,7 +33,8 @@ than being a separate website that happens to share a domain.
 
 ```
 zapp-atlas/
-├── server/            FastAPI backend + LinkML schema (source of truth)
+├── schema/            LinkML schema (source of truth), its generators and docs site
+├── server/            FastAPI backend
 ├── client/            React + Vite + TypeScript editing SPA
 ├── extdata/           Offline build of the read-only reference bundle: ontologies
 │                      (served at /extdata) and ZFIN's registry of fish lines
