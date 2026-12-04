@@ -2,27 +2,11 @@
 
 from itertools import pairwise
 
-import pytest
-from fastapi.testclient import TestClient
-
-from zapp_atlas.main import create_app
-from zapp_atlas.settings import AppSettings
-
 FH111 = "ZFIN:ZDB-ALT-160602-14"
 
 
-def make_client(extdata_dir) -> TestClient:
-    settings = AppSettings(skip_seed=True, extdata_dir=extdata_dir, _env_file=None)
-    return TestClient(create_app(settings))
-
-
-@pytest.fixture(scope="module")
-def client(zfin_db) -> TestClient:
-    return make_client(zfin_db.parent)
-
-
-def test_without_a_bundle_lookups_answer_503(tmp_path):
-    res = make_client(tmp_path).get("/api/zfin/wildtypes")
+def test_without_a_bundle_lookups_answer_503(make_client, tmp_path):
+    res = make_client(extdata_dir=tmp_path).get("/api/zfin/wildtypes")
     assert res.status_code == 503
     assert "just extdata" in res.json()["detail"]
 

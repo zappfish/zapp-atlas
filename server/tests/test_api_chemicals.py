@@ -54,15 +54,13 @@ def chem_cache(tmp_path):
 
 
 @pytest.fixture
-def chem_client(client, chem_cache):
-    client.app.state.settings.chem_cache_path = chem_cache
-    return client
+def chem_client(make_client, chem_cache):
+    return make_client(chem_cache_path=chem_cache)
 
 
 @pytest.fixture
-def no_cache(client, tmp_path):
-    client.app.state.settings.chem_cache_path = tmp_path / "missing.db"
-    return client
+def no_cache(make_client, tmp_path):
+    return make_client(chem_cache_path=tmp_path / "missing.db")
 
 
 @pytest.fixture

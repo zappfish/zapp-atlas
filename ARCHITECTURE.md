@@ -195,9 +195,11 @@ schema.
 
 ### Persistence
 
-SQLite via SQLAlchemy 2.0. The engine and session factory are created in the
-FastAPI lifespan and stored on `app.state`; request handlers get a session via
-the `get_session` dependency. Images are stored either on the local filesystem
+SQLite via SQLAlchemy 2.0. `create_app` is given its settings and engine, and
+its lifespan sets up the database and yields the settings, the session factory
+and the reference data as lifespan state (`AppState` in `api/deps.py`), which
+each request receives as `request.state`. Nothing is stored on the app itself.
+Request handlers get a session via the `get_session` dependency. Images are stored either on the local filesystem
 or in an S3-compatible bucket, selected by settings. All configuration is
 environment-driven (`ZAPP_`-prefixed, see `settings.py` / `server/.env.default`).
 

@@ -107,16 +107,19 @@ def test_upload_is_typed_by_its_bytes_not_its_header(
     assert fetch.headers["content-type"] == served_as
 
 
-def test_upload_rejects_oversized(client: TestClient, group: int) -> None:
-    client.app.state.settings.max_upload_bytes = 64
+class TestWithASmallUploadLimit:
+    @pytest.fixture
+    def settings(self, settings):
+        return settings.model_copy(update={"max_upload_bytes": 64})
 
-    obs_id = _create_observation(client, group)
-    big = b"\x89PNG\r\n\x1a\n" + (b"\x00" * 1024)
-    res = client.post(
-        f"/api/observations/{obs_id}/images",
-        files={"file": ("big.png", big, "image/png")},
-    )
-    assert res.status_code == 413
+    def test_upload_rejects_oversized(self, client: TestClient, group: int) -> None:
+        obs_id = _create_observation(client, group)
+        big = b"\x89PNG\r\n\x1a\n" + (b"\x00" * 1024)
+        res = client.post(
+            f"/api/observations/{obs_id}/images",
+            files={"file": ("big.png", big, "image/png")},
+        )
+        assert res.status_code == 413
 
 
 def test_upload_missing_observation_404(client: TestClient, group: int) -> None:

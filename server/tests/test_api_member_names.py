@@ -70,7 +70,7 @@ def test_login_updates_prefetched_identity_without_duplicating(client, monkeypat
     members = _members_by_orcid(client, group_id)
     assert members[f"ORCID:{MEMBER}"]["name"] == "Authoritative Name"
 
-    with client.app.state.session_factory() as session:
+    with client.app_state["session_factory"]() as session:
         count = session.scalar(
             select(func.count()).select_from(OrcidIdentity).where(OrcidIdentity.orcid_id == MEMBER)
         )

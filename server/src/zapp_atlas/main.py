@@ -7,13 +7,16 @@ Notes
 """
 
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import Engine
 
+from zapp_atlas.api.deps import AppState
 from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.api.routers.cabinet import router as cabinet_router
 from zapp_atlas.api.routers.chemicals import router as chemicals_router
@@ -28,7 +31,7 @@ from zapp_atlas.api.routers.zfin import router as zfin_router
 from zapp_atlas.api.routers.zfin import zfin_unavailable_handler
 from zapp_atlas.api.terms import ReferenceDataMissing
 from zapp_atlas.auth.router import router as auth_router
-from zapp_atlas.db import get_engine, get_session_factory, init_db
+from zapp_atlas.db import get_session_factory, init_db
 from zapp_atlas.extdata import make_extdata_router
 from zapp_atlas.html.client_router import make_client_router
 from zapp_atlas.html.router import router as html_router
@@ -47,29 +50,28 @@ STATIC_DIR = PACKAGE_DIR / "html" / "static"
 CLIENT_DIST_DIR = PACKAGE_DIR.parents[2] / "client" / "dist"
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    settings = app.state.settings
-    engine = get_engine(settings.db_path)
-    app.state.engine = engine
-    app.state.session_factory = get_session_factory(engine)
-    init_db(engine)
-    if not settings.skip_seed:
-        Session = app.state.session_factory
-        with Session() as session:
-            seed(session)
-    yield
+def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
+        init_db(engine)
+        session_factory = get_session_factory(engine)
+        if not settings.skip_seed:
+            with session_factory() as session:
+                seed(session)
+        # Each request is given a copy of this as `request.state`; nothing is
+        # kept on the app itself.
+        yield {
+            "settings": settings,
+            "session_factory": session_factory,
+            "labels": Labels(settings.extdata_dir / "labels.db"),
+            "zfin": Zfin(settings.extdata_dir / "zfin.db"),
+        }
 
-
-def create_app(settings: AppSettings) -> FastAPI:
     app = FastAPI(
         title="ZAPP Atlas API",
         version="0.1.0",
         lifespan=lifespan,
     )
-    app.state.settings = settings
-    app.state.labels = Labels(app.state.settings.extdata_dir / "labels.db")
-    app.state.zfin = Zfin(app.state.settings.extdata_dir / "zfin.db")
 
     @app.exception_handler(SchemaRuleViolation)
     def _schema_rule_violation(request: Request, exc: SchemaRuleViolation) -> JSONResponse:
@@ -115,7 +117,7 @@ def create_app(settings: AppSettings) -> FastAPI:
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
     # Ontology files for the client's pickers, from the extdata bundle.
-    app.include_router(make_extdata_router(app.state.settings.extdata_dir))
+    app.include_router(make_extdata_router(settings.extdata_dir))
 
     # The React client's compiled JS/CSS, at the URL vite.config.ts `base`
     # generates. The HTML document that loads them is rendered by the client

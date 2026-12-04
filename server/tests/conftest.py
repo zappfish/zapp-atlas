@@ -1,16 +1,26 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from zapp_atlas.labels import Labels
 from zapp_atlas.main import create_app
 from zapp_atlas.settings import AppSettings
 from zapp_atlas.zfin import Zfin
+
+
+def memory_engine() -> Engine:
+    """An empty database of a test's own, shared by every thread that uses it."""
+    return create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -38,14 +48,13 @@ def labels_db(tmp_path_factory) -> Path:
     )
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def extdata_dir(tmp_path_factory, labels_db, zfin_db) -> Path:
     """Where the app looks for its reference bundle: a directory holding the
     tests' own term labels and ZFIN records and nothing else, whatever the
     developer has built. A module overrides this to have no bundle."""
     import shutil
 
-    # Apart from the test's own directory, which is where uploads are kept.
     bundle = tmp_path_factory.mktemp("extdata")
     shutil.copy(labels_db, bundle / "labels.db")
     shutil.copy(zfin_db, bundle / "zfin.db")
@@ -53,29 +62,47 @@ def extdata_dir(tmp_path_factory, labels_db, zfin_db) -> Path:
 
 
 @pytest.fixture
-def client(tmp_path, extdata_dir) -> TestClient:
-    from zapp_atlas.db import init_db
+def settings(tmp_path, extdata_dir) -> AppSettings:
+    """The settings a test's app is built with. A module may override this.
 
-    engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    init_db(engine)
-    SessionLocal = sessionmaker(bind=engine)
+    Dev sign-in is on, so a test can sign in as anyone; a test of the
+    production default turns it off.
 
-    # Build settings hermetically: `_env_file=None` stops pydantic-settings from
-    # reading the developer's server/.env, so tests don't depend on local config.
-    # In particular ZAPP_DEV_AUTH (which CLAUDE.md tells you to enable for UI work)
-    # must not leak in, or test_dev_login_is_absent_by_default fails on your machine
-    # while passing on CI.
-    settings = AppSettings(
-        skip_seed=True, upload_dir=tmp_path, extdata_dir=extdata_dir, _env_file=None
+    `_env_file=None` stops pydantic-settings from reading the developer's
+    server/.env, so tests don't depend on local config. In particular
+    ZAPP_DEV_AUTH (which CLAUDE.md tells you to enable for UI work) must not
+    leak in, or test_dev_login_is_absent_by_default fails on your machine while
+    passing on CI.
+    """
+    return AppSettings(
+        skip_seed=True,
+        dev_auth=True,
+        upload_dir=tmp_path,
+        extdata_dir=extdata_dir,
+        _env_file=None,
     )
-    app = create_app(settings)
-    # Every session the app opens, in a route or outside one, comes from here.
-    app.state.session_factory = SessionLocal
-    return TestClient(app)
+
+
+@pytest.fixture
+def make_client(settings: AppSettings) -> Iterator[Callable[..., TestClient]]:
+    """Make a client of an app of its own, started, on an empty database.
+
+    The app is built with `settings`, changed by whatever settings are named.
+    """
+    with ExitStack() as stack:
+
+        def make(**changes: object) -> TestClient:
+            unknown = changes.keys() - AppSettings.model_fields.keys()
+            assert not unknown, f"not settings: {sorted(unknown)}"
+            app = create_app(settings.model_copy(update=changes), memory_engine())
+            return stack.enter_context(TestClient(app))
+
+        yield make
+
+
+@pytest.fixture
+def client(make_client: Callable[..., TestClient]) -> TestClient:
+    return make_client()
 
 
 @pytest.fixture(scope="session")
@@ -97,8 +124,7 @@ def session(labels_db, zfin_db) -> Iterator[Session]:
     """A session on an empty in-memory database, for tests below the HTTP layer."""
     from zapp_atlas.db import init_db
 
-    engine = create_engine("sqlite:///:memory:", poolclass=StaticPool)
-    init_db(engine)
+    engine = init_db(memory_engine())
     with Session(engine) as session:
         # As the app's sessions carry them.
         session.info["zfin"] = Zfin(zfin_db)

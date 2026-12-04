@@ -167,7 +167,7 @@ def test_delete_exposure_takes_synonym_rows_with_it(client: TestClient, group: i
 
     assert client.delete(f"/api/exposures/{exposure_id}").status_code == 204
 
-    session = client.app.state.session_factory()
+    session = client.app_state["session_factory"]()
     assert session.query(StressorChemicalSynonym).count() == 0
     assert session.query(VehicleOfTransmissionSynonym).count() == 0
 
@@ -183,6 +183,6 @@ def test_delete_study_takes_nested_synonym_rows_with_it(client: TestClient, grou
 
     assert client.delete(f"/api/studies/{study_id}").status_code == 204
 
-    session = client.app.state.session_factory()
+    session = client.app_state["session_factory"]()
     assert session.query(StressorChemicalSynonym).count() == 0
     assert session.query(VehicleOfTransmissionSynonym).count() == 0
