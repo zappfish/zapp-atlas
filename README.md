@@ -4,9 +4,6 @@ API for the [ZAPP zebrafish toxicology atlas](https://zappfish.org/).
 
 FastAPI server backed by the LinkML-generated
 [zebrafish-toxicology-atlas-schema](https://github.com/zappfish/zebrafish-toxicology-atlas-schema).
-The previous Flask upload endpoint and the first-pass React/Vite UI are
-archived under [`legacy/`](legacy/README.md); neither is wired into the
-current build.
 
 ## Dev quickstart
 
