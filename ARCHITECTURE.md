@@ -33,12 +33,11 @@ than being a separate website that happens to share a domain.
 
 ```
 zapp-atlas/
-├── server/            FastAPI backend + LinkML schema (source of truth)
+├── schema/            LinkML schema (source of truth), its generators and docs site
+├── server/            FastAPI backend
 ├── client/            React + Vite + TypeScript editing SPA
 ├── extdata/           Offline build of the read-only reference bundle: ontologies
 │                      (served at /extdata) and ZFIN's registry of fish lines
-├── legacy/            Archived Flask server + first-pass React demo (NOT wired in)
-├── scripts/           One-off / operational scripts
 ├── Justfile           Task runner (dev, test, seed, docker, GCP deploy)
 ├── Dockerfile         Container build (Fly.io / Cloud Run)
 ├── fly.toml           Fly.io config
@@ -295,8 +294,7 @@ This surface needs no build step.
 
 ### Authoring surface (React) — `client/`
 
-A from-scratch React 19 + Vite + TypeScript app (modeled on, but not copied
-from, the archived `legacy/client`).
+A from-scratch React 19 + Vite + TypeScript app.
 
 ```
 client/
@@ -562,7 +560,6 @@ See [extdata/README.md](extdata/README.md#deployment).
   and `features/submissions/form/form.css`, by the experiment form. Both build
   on the tokens in `base.css`; the form adds its own spacing scale and field
   colours.
-- **`legacy/` is archived** and not part of the build.
 - Every `/api` write requires a signed-in caller, and writes to the study tree
   require membership of the study's research group. A test fails if a write
   route is added without that.

@@ -132,8 +132,6 @@ Consequences worth remembering:
 **`html/` renders documents, `api/` is read-write JSON.** Keep mutations behind
 `/api`.
 
-**`legacy/` is archived** and not part of the build. Don't take patterns from it.
-
 **Lint and format before committing.** Run `just fix` (or at least `just lint`)
 before every commit and **read the ruff output** — don't wave it through. Ruff
 uses its full default ruleset (see `server/pyproject.toml` `[tool.ruff]`), so a
