@@ -16,7 +16,9 @@ DEFAULT_ORCID_REDIRECT_URI = "http://127.0.0.1:8000/registered"
 
 
 class AppSettings(BaseSettings):
+    # Frozen: settings are fixed when the app is built.
     model_config = SettingsConfigDict(
+        frozen=True,
         env_file=".env",
         env_prefix="ZAPP_",
         env_ignore_empty=True,

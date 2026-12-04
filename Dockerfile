@@ -58,4 +58,4 @@ ENV PYTHONPATH=/app/server/src
 
 EXPOSE 8080
 
-CMD ["uvicorn", "zapp_atlas.main:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["uvicorn", "zapp_atlas.asgi:app", "--host", "0.0.0.0", "--port", "8080"]

@@ -61,7 +61,7 @@ class Labels:
 
 
 def get_labels(request: Request) -> Labels:
-    return request.app.state.labels
+    return request.state.labels
 
 
 TermLabels = Annotated[Labels, Depends(get_labels)]

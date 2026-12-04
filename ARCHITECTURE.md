@@ -55,8 +55,9 @@ build backend is Hatchling (`pyproject.toml`). The package is `zapp_atlas`
 
 ```
 server/src/zapp_atlas/
-├── main.py            create_app(): wires routers, mounts /static and /assets,
-│                      lifespan inits DB engine/session + seeds
+├── main.py            create_app(settings): wires routers, mounts /static and
+│                      /assets, lifespan inits DB engine/session + seeds
+├── asgi.py            the app uvicorn serves, configured from the environment
 ├── settings.py        AppSettings (pydantic-settings, ZAPP_ env prefix, .env)
 ├── html/              Server-rendered HTML: every document the app returns
 │   ├── router.py      GET / , /login , /partials/hello (Jinja2)
@@ -194,9 +195,11 @@ schema.
 
 ### Persistence
 
-SQLite via SQLAlchemy 2.0. The engine and session factory are created in the
-FastAPI lifespan and stored on `app.state`; request handlers get a session via
-the `get_session` dependency. Images are stored either on the local filesystem
+SQLite via SQLAlchemy 2.0. `create_app` is given its settings and engine, and
+its lifespan sets up the database and yields the settings, the session factory
+and the reference data as lifespan state (`AppState` in `api/deps.py`), which
+each request receives as `request.state`. Nothing is stored on the app itself.
+Request handlers get a session via the `get_session` dependency. Images are stored either on the local filesystem
 or in an S3-compatible bucket, selected by settings. All configuration is
 environment-driven (`ZAPP_`-prefixed, see `settings.py` / `server/.env.default`).
 

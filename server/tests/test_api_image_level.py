@@ -26,7 +26,7 @@ def image(client: TestClient, tree: dict) -> dict:
 
 
 def _stored_files(client: TestClient) -> list[Path]:
-    return [p for p in Path(client.app.state.settings.upload_dir).rglob("*") if p.is_file()]
+    return [p for p in Path(client.app_state["settings"].upload_dir).rglob("*") if p.is_file()]
 
 
 def test_an_upload_stores_the_file_and_every_field_describing_it(
@@ -87,10 +87,14 @@ def test_only_images_are_accepted(client: TestClient, tree: dict) -> None:
     assert res.status_code == 415
 
 
-def test_an_oversized_file_is_refused(client: TestClient, tree: dict) -> None:
-    client.app.state.settings.max_upload_bytes = 4
-    assert _upload(client, tree["PhenotypeObservationSet"]["id"]).status_code == 413
-    assert not _stored_files(client)
+class TestWithASmallUploadLimit:
+    @pytest.fixture
+    def settings(self, settings):
+        return settings.model_copy(update={"max_upload_bytes": 4})
+
+    def test_an_oversized_file_is_refused(self, client: TestClient, tree: dict) -> None:
+        assert _upload(client, tree["PhenotypeObservationSet"]["id"]).status_code == 413
+        assert not _stored_files(client)
 
 
 def test_an_unknown_field_is_refused(client: TestClient, tree: dict) -> None:

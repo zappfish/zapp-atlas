@@ -41,7 +41,6 @@ SEGMENTS = {
 
 
 def signin(client: TestClient, orcid_id: str) -> None:
-    client.app.state.settings.dev_auth = True
     res = client.post(
         "/auth/dev/login", data={"orcid_id": orcid_id, "name": "Test User"}, follow_redirects=False
     )

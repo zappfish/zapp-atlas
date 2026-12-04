@@ -2,25 +2,24 @@
 
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
-from typing import Annotated
+from typing import Annotated, TypedDict
 
 from fastapi import Depends, Request
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from zapp_atlas.db import get_engine, get_session_factory
 from zapp_atlas.db.image_storage import Storage, get_storage
-from zapp_atlas.settings import AppSettings, load_settings
+from zapp_atlas.labels import Labels
+from zapp_atlas.settings import AppSettings
+from zapp_atlas.zfin import Zfin
 
 
-def _get_session_factory(request: Request):
-    session_factory = getattr(request.app.state, "session_factory", None)
-    if session_factory is None:
-        settings = get_app_settings(request)
-        engine = get_engine(settings=settings)
-        session_factory = get_session_factory(engine)
-        request.app.state.engine = engine
-        request.app.state.session_factory = session_factory
-    return session_factory
+class AppState(TypedDict):
+    """What the app's lifespan gives every request, as `request.state`."""
+
+    settings: AppSettings
+    session_factory: sessionmaker
+    labels: Labels
+    zfin: Zfin
 
 
 @contextmanager
@@ -32,9 +31,9 @@ def open_session(request: Request) -> Iterator[Session]:
     term does (``api.terms``).
     """
 
-    session: Session = _get_session_factory(request)()
-    session.info["zfin"] = request.app.state.zfin
-    session.info["labels"] = request.app.state.labels
+    session: Session = request.state.session_factory()
+    session.info["zfin"] = request.state.zfin
+    session.info["labels"] = request.state.labels
     try:
         yield session
     finally:
@@ -49,11 +48,7 @@ def get_session(request: Request) -> Generator[Session, None, None]:
 
 
 def get_app_settings(request: Request) -> AppSettings:
-    settings = getattr(request.app.state, "settings", None)
-    if settings is None:
-        settings = load_settings()
-        request.app.state.settings = settings
-    return settings
+    return request.state.settings
 
 
 def get_image_storage(settings: Annotated[AppSettings, Depends(get_app_settings)]) -> Storage:

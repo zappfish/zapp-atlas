@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 
 
 def _sign_in(client: TestClient) -> None:
-    client.app.state.settings.dev_auth = True
     client.post(
         "/auth/dev/login",
         data={"name": "Ada Lovelace", "orcid_id": "0000-0001-1111-2222"},

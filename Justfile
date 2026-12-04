@@ -16,14 +16,14 @@ install:
 
 # Run the FastAPI backend (serves the HTML pages, the API, and the React client)
 dev-api:
-    cd server && uv run uvicorn zapp_atlas.main:app --reload --port {{api_port}}
+    cd server && uv run uvicorn zapp_atlas.asgi:app --reload --port {{api_port}}
 
 # Run the backend against the Vite dev server, so the React client hot-reloads
 dev-api-hmr:
     # Run `just dev-client` alongside this, then open /my-submissions on the API port —
     # not the Vite port. FastAPI serves the page; Vite only serves its modules.
     cd server && ZAPP_VITE_DEV_SERVER=http://localhost:{{vite_port}} \
-        uv run uvicorn zapp_atlas.main:app --reload --port {{api_port}}
+        uv run uvicorn zapp_atlas.asgi:app --reload --port {{api_port}}
 
 # Run the Vite dev server for the React editing client
 dev-client:
@@ -35,7 +35,7 @@ build-client:
 
 # Run Python tests
 test:
-    cd server && uv run pytest
+    cd server && uv run pytest -n auto
 
 # Run the client's unit tests
 test-client:

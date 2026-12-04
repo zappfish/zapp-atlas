@@ -35,7 +35,6 @@ def test_login_page_offers_sign_in_when_signed_out(client: TestClient) -> None:
 
 
 def test_login_page_shows_the_signed_in_user(client: TestClient) -> None:
-    client.app.state.settings.dev_auth = True
     client.post(
         "/auth/dev/login",
         data={"name": "Ada Lovelace", "orcid_id": "0000-0001-1111-2222"},
@@ -54,10 +53,12 @@ def test_login_page_shows_the_signed_in_user(client: TestClient) -> None:
     assert 'hx-get="/auth/orcid/status"' not in res.text
 
 
-def test_orcid_login_redirects_to_authorize(client: TestClient) -> None:
-    client.app.state.settings.orcid_client_id = "APP-123"
-    client.app.state.settings.orcid_client_secret = "secret"
-    client.app.state.settings.orcid_redirect_uri = DEFAULT_ORCID_REDIRECT_URI
+def test_orcid_login_redirects_to_authorize(make_client) -> None:
+    client = make_client(
+        orcid_client_id="APP-123",
+        orcid_client_secret="secret",
+        orcid_redirect_uri=DEFAULT_ORCID_REDIRECT_URI,
+    )
 
     res = client.get("/auth/orcid/login", follow_redirects=False)
 
@@ -76,9 +77,8 @@ def test_orcid_login_redirects_to_authorize(client: TestClient) -> None:
     assert query["state"]
 
 
-def test_registered_callback_stores_token_and_redirects(client: TestClient) -> None:
-    client.app.state.settings.orcid_client_id = "APP-123"
-    client.app.state.settings.orcid_client_secret = "secret"
+def test_registered_callback_stores_token_and_redirects(make_client) -> None:
+    client = make_client(orcid_client_id="APP-123", orcid_client_secret="secret")
 
     def fake_exchange(config, code):
         assert code == "oauth-code"
@@ -112,11 +112,8 @@ def test_registered_callback_stores_token_and_redirects(client: TestClient) -> N
     assert "stored-refresh-token" not in status_res.text
 
 
-def test_registered_callback_rejects_state_mismatch(
-    client: TestClient,
-) -> None:
-    client.app.state.settings.orcid_client_id = "APP-123"
-    client.app.state.settings.orcid_client_secret = "secret"
+def test_registered_callback_rejects_state_mismatch(make_client) -> None:
+    client = make_client(orcid_client_id="APP-123", orcid_client_secret="secret")
     client.cookies.set(ORCID_STATE_COOKIE, "expected")
 
     res = client.get("/registered?code=oauth-code&state=actual")
@@ -125,8 +122,9 @@ def test_registered_callback_rejects_state_mismatch(
     assert "state did not match" in res.text
 
 
-def test_dev_login_is_absent_by_default(client: TestClient) -> None:
-    assert client.app.state.settings.dev_auth is False
+def test_dev_login_is_absent_by_default(make_client) -> None:
+    assert AppSettings(_env_file=None).dev_auth is False
+    client = make_client(dev_auth=False)
 
     assert "/auth/dev/login" not in client.get("/login").text
 
@@ -136,7 +134,6 @@ def test_dev_login_is_absent_by_default(client: TestClient) -> None:
 
 
 def test_dev_login_signs_in_when_enabled(client: TestClient) -> None:
-    client.app.state.settings.dev_auth = True
 
     assert "/auth/dev/login" in client.get("/login").text
 
@@ -224,9 +221,10 @@ def test_prefetched_name_survives_logins(monkeypatch) -> None:
         lambda *args, **kwargs: "Public Name",
     )
     Session = _memory_sessionmaker()
+    settings = AppSettings(_env_file=None)
 
     with Session() as session:
-        prefetched = prefetch_orcid_identity(session, "0000-0001-2345-6789")
+        prefetched = prefetch_orcid_identity(session, "0000-0001-2345-6789", settings)
         assert prefetched.name == "Public Name"
 
         # A login whose token payload lacks a name must not clobber the
@@ -242,7 +240,8 @@ def test_prefetched_name_survives_logins(monkeypatch) -> None:
         assert renamed.name == "Real Name"
 
         # ... and a later prefetch (say, added to a second group) keeps it.
-        assert prefetch_orcid_identity(session, "0000-0001-2345-6789").name == "Real Name"
+        again = prefetch_orcid_identity(session, "0000-0001-2345-6789", settings)
+        assert again.name == "Real Name"
 
         count = session.scalar(select(func.count()).select_from(OrcidIdentity))
     assert count == 1

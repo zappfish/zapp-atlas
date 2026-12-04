@@ -553,7 +553,7 @@ def _candidate(row: sqlite3.Row) -> _Candidate:
 
 
 def get_zfin(request: Request) -> Zfin:
-    return request.app.state.zfin
+    return request.state.zfin
 
 
 ZfinData = Annotated[Zfin, Depends(get_zfin)]

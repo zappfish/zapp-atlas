@@ -8,7 +8,7 @@ Two backends:
   R2, MinIO, Backblaze B2, ...). Activated when ``ZAPP_AWS_ENDPOINT_URL_S3``
   and ``ZAPP_BUCKET_NAME`` are both set.
 
-Callers get a ``Storage`` instance from ``get_storage()``; backends are
+Callers get a ``Storage`` instance from ``get_storage(settings)``; backends are
 swapped without the caller noticing.
 """
 
@@ -18,7 +18,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
 
-from zapp_atlas.settings import AppSettings, load_settings
+from zapp_atlas.settings import AppSettings
 
 
 @dataclass
@@ -123,12 +123,7 @@ class BucketStorage(Storage):
         )
 
 
-def _default_local_dir(settings: AppSettings | None = None) -> Path:
-    return (settings or load_settings()).upload_dir
-
-
-def get_storage(settings: AppSettings | None = None) -> Storage:
-    settings = settings or load_settings()
+def get_storage(settings: AppSettings) -> Storage:
     endpoint = settings.aws_endpoint_url_s3
     bucket = settings.bucket_name
     if endpoint and bucket:
@@ -137,8 +132,4 @@ def get_storage(settings: AppSettings | None = None) -> Storage:
             bucket=bucket,
             public_url_prefix=settings.bucket_public_url_prefix,
         )
-    return LocalFilesystemStorage(root=_default_local_dir(settings))
-
-
-def max_upload_bytes(settings: AppSettings | None = None) -> int:
-    return (settings or load_settings()).max_upload_bytes
+    return LocalFilesystemStorage(root=settings.upload_dir)

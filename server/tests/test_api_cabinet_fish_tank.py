@@ -20,7 +20,6 @@ TU_LINE = "ZFIN:ZDB-GENO-990623-3"
 
 
 def signin(client: TestClient, orcid_id: str, name: str = "Test User") -> None:
-    client.app.state.settings.dev_auth = True
     res = client.post(
         "/auth/dev/login",
         data={"orcid_id": orcid_id, "name": name},

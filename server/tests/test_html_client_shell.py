@@ -15,7 +15,6 @@ GUARDED = ["/my-submissions", "/research-groups/1"]
 
 
 def _sign_in(client: TestClient) -> None:
-    client.app.state.settings.dev_auth = True
     client.post("/auth/dev/login", data={"name": "Ada Lovelace"})
 
 
@@ -71,9 +70,9 @@ def test_group_route_serves_the_same_shell(client: TestClient) -> None:
     assert '<div id="root"></div>' in res.text
 
 
-def test_client_route_uses_dev_server_when_configured(client: TestClient) -> None:
+def test_client_route_uses_dev_server_when_configured(make_client) -> None:
+    client = make_client(vite_dev_server="http://localhost:5173")
     _sign_in(client)
-    client.app.state.settings.vite_dev_server = "http://localhost:5173"
 
     res = client.get("/my-submissions")
 
@@ -111,22 +110,26 @@ def test_vite_assets_raise_when_client_is_not_built(tmp_path) -> None:
         get_vite_assets(tmp_path)
 
 
-def test_client_route_explains_how_to_build_when_unavailable(tmp_path) -> None:
+def test_client_route_explains_how_to_build_when_unavailable(tmp_path, settings) -> None:
+    from contextlib import asynccontextmanager
+
     from fastapi import FastAPI
 
-    from zapp_atlas.api.deps import get_app_settings
     from zapp_atlas.auth.deps import get_current_identity
     from zapp_atlas.html.client_router import make_client_router
-    from zapp_atlas.settings import AppSettings
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        yield {"settings": settings.model_copy(update={"vite_dev_server": ""})}
 
     # An app whose client has never been built and has no dev server.
-    app = FastAPI()
+    app = FastAPI(lifespan=lifespan)
     app.include_router(make_client_router(tmp_path))
-    app.dependency_overrides[get_app_settings] = lambda: AppSettings(vite_dev_server="")
     # The route redirects a signed-out caller, which would hide the 503.
     app.dependency_overrides[get_current_identity] = lambda: object()
 
-    res = TestClient(app).get("/my-submissions")
+    with TestClient(app) as client:
+        res = client.get("/my-submissions")
 
     # A missing build is a setup problem, not a 404 — say so.
     assert res.status_code == 503

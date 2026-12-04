@@ -2,18 +2,9 @@ import gzip
 import json
 
 import pytest
-from fastapi.testclient import TestClient
-
-from zapp_atlas.main import create_app
-from zapp_atlas.settings import AppSettings
 
 HASH = "0123456789abcdef"
 ZP_JSON = b'{"graphs": []}'
-
-
-def make_client(extdata_dir) -> TestClient:
-    settings = AppSettings(skip_seed=True, extdata_dir=extdata_dir, _env_file=None)
-    return TestClient(create_app(settings))
 
 
 @pytest.fixture
@@ -28,15 +19,17 @@ def bundle(tmp_path):
     return tmp_path
 
 
-def test_manifest_is_served_uncached(bundle):
-    res = make_client(bundle).get("/extdata/manifest.json")
+def test_manifest_is_served_uncached(make_client, bundle):
+    res = make_client(extdata_dir=bundle).get("/extdata/manifest.json")
     assert res.status_code == 200
     assert res.json()["hash"] == HASH
     assert res.headers["cache-control"] == "no-cache"
 
 
-def test_file_is_sent_gzipped_when_accepted(bundle):
-    res = make_client(bundle).get(f"/extdata/{HASH}/zp.json", headers={"Accept-Encoding": "gzip"})
+def test_file_is_sent_gzipped_when_accepted(make_client, bundle):
+    res = make_client(extdata_dir=bundle).get(
+        f"/extdata/{HASH}/zp.json", headers={"Accept-Encoding": "gzip"}
+    )
     assert res.status_code == 200
     assert res.headers["content-encoding"] == "gzip"
     assert res.headers["content-type"] == "application/json"
@@ -44,8 +37,8 @@ def test_file_is_sent_gzipped_when_accepted(bundle):
     assert res.content == ZP_JSON  # httpx decodes it
 
 
-def test_file_is_sent_plain_when_gzip_not_accepted(bundle):
-    res = make_client(bundle).get(
+def test_file_is_sent_plain_when_gzip_not_accepted(make_client, bundle):
+    res = make_client(extdata_dir=bundle).get(
         f"/extdata/{HASH}/zp.json", headers={"Accept-Encoding": "identity"}
     )
     assert res.status_code == 200
@@ -53,8 +46,10 @@ def test_file_is_sent_plain_when_gzip_not_accepted(bundle):
     assert res.content == ZP_JSON
 
 
-def test_file_without_gzipped_copy_is_sent_plain(bundle):
-    res = make_client(bundle).get(f"/extdata/{HASH}/zfa.json", headers={"Accept-Encoding": "gzip"})
+def test_file_without_gzipped_copy_is_sent_plain(make_client, bundle):
+    res = make_client(extdata_dir=bundle).get(
+        f"/extdata/{HASH}/zfa.json", headers={"Accept-Encoding": "gzip"}
+    )
     assert res.status_code == 200
     assert "content-encoding" not in res.headers
 
@@ -69,11 +64,11 @@ def test_file_without_gzipped_copy_is_sent_plain(bundle):
         f"/extdata/{HASH}/..%2Fmanifest.json",
     ],
 )
-def test_other_paths_are_not_found(bundle, path):
-    assert make_client(bundle).get(path).status_code == 404
+def test_other_paths_are_not_found(make_client, bundle, path):
+    assert make_client(extdata_dir=bundle).get(path).status_code == 404
 
 
-def test_everything_is_not_found_without_a_bundle(tmp_path):
-    client = make_client(tmp_path)
+def test_everything_is_not_found_without_a_bundle(make_client, tmp_path):
+    client = make_client(extdata_dir=tmp_path)
     assert client.get("/extdata/manifest.json").status_code == 404
     assert client.get(f"/extdata/{HASH}/zp.json").status_code == 404

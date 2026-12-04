@@ -47,4 +47,4 @@ jobs:
         run: npm run e2e
       - name: Run tests
         working-directory: server
-        run: uv run --no-sync pytest
+        run: uv run --no-sync pytest -n auto
