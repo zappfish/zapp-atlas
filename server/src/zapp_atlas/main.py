@@ -49,6 +49,23 @@ STATIC_DIR = PACKAGE_DIR / "html" / "static"
 # (`npm run build`).
 CLIENT_DIST_DIR = PACKAGE_DIR.parents[2] / "client" / "dist"
 
+# Assembled once, not in create_app: including a router rebuilds every route
+# in it, and that is most of the cost of building an app.
+api = APIRouter(prefix="/api")
+for router in (
+    studies_router,
+    experiments_router,
+    exposures_router,
+    observations_router,
+    images_router,
+    research_groups_router,
+    cabinet_router,
+    fish_tank_router,
+    chemicals_router,
+    zfin_router,
+):
+    api.include_router(router)
+
 
 def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
     @asynccontextmanager
@@ -100,17 +117,6 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
     app.include_router(html_router)
     app.include_router(auth_router)
 
-    api = APIRouter(prefix="/api")
-    api.include_router(studies_router)
-    api.include_router(experiments_router)
-    api.include_router(exposures_router)
-    api.include_router(observations_router)
-    api.include_router(images_router)
-    api.include_router(research_groups_router)
-    api.include_router(cabinet_router)
-    api.include_router(fish_tank_router)
-    api.include_router(chemicals_router)
-    api.include_router(zfin_router)
     app.include_router(api)
 
     # Static assets for the server-rendered (HTMX) viewing app.
