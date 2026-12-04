@@ -1,7 +1,8 @@
 """Post-process ``gen-json-schema`` output for the client.
 
 Reads the generator's JSON Schema on stdin and writes the client's copy on
-stdout, given the schema it was generated from. These things happen here that the generator does not do itself.
+stdout, given the schema it was generated from. These things happen here that
+the generator does not do itself.
 
 **Unconditional class rules are made effective.** A LinkML rule with
 ``postconditions`` and no ``preconditions`` is emitted as a bare ``then`` with
@@ -28,8 +29,6 @@ the same declaration, and the term itself, in ``api.terms``.
 **The do-not-edit notice is injected.** JSON has no comments, so it rides in
 the standard ``$comment`` keyword as the first key.
 """
-
-from __future__ import annotations
 
 import json
 import sys

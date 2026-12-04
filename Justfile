@@ -8,9 +8,10 @@ vite_port := env("DEV_PORT", "5173")
 default:
     @just --list
 
-# Install server and client dependencies; creates server/.env if absent
+# Install server, schema and client dependencies; creates server/.env if absent
 install:
     cd server && uv sync
+    cd schema && uv sync
     cd client && npm install
     @test -f server/.env || cp server/.env.default server/.env
 
@@ -36,6 +37,7 @@ build-client:
 # Run Python tests
 test:
     cd server && uv run pytest -n auto
+    cd schema && uv run pytest
 
 # Run the client's unit tests
 test-client:
@@ -45,11 +47,15 @@ test-client:
 lint:
     cd server && uv run ruff check
     cd server && uv run ruff format --check
+    cd schema && uv run ruff check
+    cd schema && uv run ruff format --check
 
 # Auto-fix lint violations and reformat
 fix:
     cd server && uv run ruff check --fix
     cd server && uv run ruff format
+    cd schema && uv run ruff check --fix
+    cd schema && uv run ruff format
 
 # Run the browser tests against a real server on a throwaway database
 # (first time: `cd client && npx playwright install --only-shell chromium`)
@@ -61,6 +67,10 @@ api-types:
     cd server && uv run python -m zapp_atlas.api.openapi ../client/src/api/openapi.json
     cd server && uv run python tests/request_examples.py ../client/tests/fixtures/request-examples.json
     cd client && npm run api-types
+
+# Regenerate the server's and the client's code from the LinkML schema
+schema:
+    make -C schema
 
 # Seed the dev database
 seed:

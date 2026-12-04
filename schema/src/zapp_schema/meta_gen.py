@@ -3,7 +3,7 @@
 A rule is translated only as far as ``schema.metamodel`` can say it; any other
 construct stops the generator, since the server could not check it.
 
-    python -m zapp_atlas.schema.meta_gen SCHEMA.yaml
+    python -m zapp_schema.meta_gen SCHEMA.yaml
 """
 
 import sys
@@ -15,7 +15,6 @@ from linkml_runtime.linkml_model.meta import (
     PresenceEnum,
     SlotDefinition,
 )
-
 from zapp_atlas.schema.metamodel import (
     AllOf,
     AnyOf,

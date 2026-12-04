@@ -29,7 +29,6 @@ from linkml.generators.pydanticgen.template import (
     PydanticModule,
 )
 from linkml_runtime.utils.schemaview import SchemaView
-
 from zapp_atlas.api.layout import SlotKind, layout
 
 READBASEMODEL_SRC = """class ReadBaseModel(BaseModel):

@@ -12,8 +12,6 @@ then fail validation with "must be integer". The aliases of classes whose
 identifier is a number are rewritten to ``number``; the rest are left alone.
 """
 
-from __future__ import annotations
-
 import re
 import sys
 from pathlib import Path

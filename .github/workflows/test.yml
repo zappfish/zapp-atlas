@@ -48,3 +48,10 @@ jobs:
       - name: Run tests
         working-directory: server
         run: uv run --no-sync pytest -n auto
+      # The schema's generators, and whether what they generated is current.
+      - name: Install schema dependencies
+        working-directory: schema
+        run: uv sync --frozen
+      - name: Run schema tests
+        working-directory: schema
+        run: uv run --no-sync pytest

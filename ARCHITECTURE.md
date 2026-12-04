@@ -208,10 +208,13 @@ environment-driven (`ZAPP_`-prefixed, see `settings.py` / `server/.env.default`)
 The data model is defined once, in LinkML:
 
 ```
-server/src/zapp_atlas/schema/zebrafish_toxicology_atlas_schema.yaml
+schema/zebrafish_toxicology_atlas_schema.yaml
 ```
 
-Everything else is **generated** from it (`server/Makefile`, target `schema`).
+Everything else is **generated** from it (`schema/Makefile`, run by `just
+schema`). `schema/` is a uv project of its own: LinkML and the generators
+(`zapp_schema`) live there, and the server depends on neither. The server's
+outputs below are under `server/src/zapp_atlas/`.
 Generated files carry a `GENERATED FILE. DO NOT EDIT.` header — edit the YAML
 and regenerate, never edit the outputs.
 
@@ -223,7 +226,7 @@ and regenerate, never edit the outputs.
 | `client/src/schema/index.ts` | `gen-typescript` + `typescript_post` | React app's types |
 
 ```sh
-cd server && make schema      # regenerate these after editing the YAML
+just schema                   # regenerate these after editing the YAML
 ```
 
 The custom generator emits three variants of each class. `Input` is what the
@@ -491,7 +494,7 @@ Responses use ZFIN's own vocabulary (SO ids, its zygosity words) rather than
 the schema's enums, so the lookup surface does not move when the data model
 does; `resolve` takes and returns the `Fish` slot names.
 
-Schema regeneration after editing the LinkML YAML: `cd server && make schema`.
+Schema regeneration after editing the LinkML YAML: `just schema`.
 
 ### Signing in locally
 
@@ -534,7 +537,7 @@ See [extdata/README.md](extdata/README.md#deployment).
 ## Conventions and current state
 
 - **Generated code is never hand-edited.** Edit the LinkML YAML, run
-  `make schema`. Generated files are marked with a `DO NOT EDIT` header.
+  `just schema`. Generated files are marked with a `DO NOT EDIT` header.
 - **`html` = HTML documents, `api` = read-write JSON.** Keep the boundary clean:
   page rendering in `html/`, mutations behind `/api`.
 - **All HTML renders through Jinja.** Every user-visible document and fragment —

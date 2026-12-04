@@ -1,22 +1,13 @@
 """``_gen/meta.py`` says what the schema says, and only what the server can check."""
 
-from pathlib import Path
-
 import pytest
 from linkml_runtime import SchemaView
 from linkml_runtime.linkml_model.meta import AnonymousClassExpression, ClassRule, SlotDefinition
-
 from zapp_atlas.schema.meta import CLASSES, ENUMS
-from zapp_atlas.schema.meta_gen import UnsupportedRule, classes, enums, rule
 from zapp_atlas.schema.metamodel import Presence, Rule
 
-SCHEMA_PATH = (
-    Path(__file__).resolve().parents[1]
-    / "src"
-    / "zapp_atlas"
-    / "schema"
-    / "zebrafish_toxicology_atlas_schema.yaml"
-)
+from zapp_schema import SCHEMA_PATH
+from zapp_schema.meta_gen import UnsupportedRule, classes, enums, rule
 
 
 def _slots(**conditions: SlotDefinition) -> AnonymousClassExpression:

@@ -38,7 +38,7 @@ do-not-edit notice. See [Regenerating](#regenerating).
 
 ## Mental model
 
-The LinkML schema (`server/src/zapp_atlas/schema/…schema.yaml`) is the single source of
+The LinkML schema (`schema/…schema.yaml`) is the single source of
 truth. Two client files are generated from it:
 
 - `index.ts`, the TypeScript types: shapes, enums, and each slot's description.
@@ -258,7 +258,7 @@ goes, so a name is not saved beside a listed supplier.
 After the LinkML schema changes:
 
 ```sh
-cd server && make schema
+just schema
 ```
 
 This regenerates the server's Pydantic and SQLAlchemy code and the client's `index.ts`

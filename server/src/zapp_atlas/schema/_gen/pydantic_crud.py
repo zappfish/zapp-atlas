@@ -123,7 +123,7 @@ linkml_meta = LinkMLMeta({'default_prefix': 'zebrafish_toxicology_atlas_schema',
                   'zebrafish_toxicology_atlas_schema': {'prefix_prefix': 'zebrafish_toxicology_atlas_schema',
                                                         'prefix_reference': 'https://w3id.org/sierra-moxon/zebrafish-toxicology-atlas-schema/'}},
      'see_also': ['https://sierra-moxon.github.io/zebrafish-toxicology-atlas-schema'],
-     'source_file': 'src/zapp_atlas/schema/zebrafish_toxicology_atlas_schema.yaml',
+     'source_file': 'zebrafish_toxicology_atlas_schema.yaml',
      'title': 'zebrafish-toxicology-atlas-schema'} )
 
 class VehicleEnum(str, Enum):
