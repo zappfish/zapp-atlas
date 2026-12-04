@@ -7,7 +7,8 @@ beneath it, and stops at the next level down, which is a resource of its own.
 
 This module declares structure only: which classes are levels, and which stand
 alone with routes of their own. Everything else -- what a level owns, what it
-merely refers to, where it stops -- is read from the LinkML schema.
+merely refers to, where it stops -- is read from the LinkML schema, as
+``schema.meta`` states it.
 ``tests/test_api_layout.py`` fails when the two disagree, so a class added to
 the schema has to be placed here before the suite passes again.
 """
@@ -16,9 +17,8 @@ from dataclasses import dataclass
 from enum import Enum
 from functools import cache, cached_property
 
-from linkml_runtime import SchemaView
-
-from zapp_atlas.schema.view import column_name, is_reference, schema_view
+from zapp_atlas.schema.meta import CLASSES
+from zapp_atlas.schema.view import column_name, is_reference
 
 # Outermost first. Each is nested in the one before through a single slot.
 LEVELS = (
@@ -80,37 +80,24 @@ class Level:
     slot_in_parent: str | None
 
 
-@dataclass(frozen=True)
 class Layout:
-    view: SchemaView
-
     def slots(self, class_name: str) -> tuple[Slot, ...]:
         """Every slot of a class except its generated ``id``."""
         return tuple(
-            self._slot(class_name, slot_name)
-            for slot_name in self.view.class_slots(class_name)
-            if slot_name != "id"
+            Slot(
+                name=slot.name,
+                kind=SlotKind.DERIVED if slot.readonly else self._kind(slot.range, slot.inlined),
+                range=slot.range,
+                multivalued=slot.multivalued,
+                prefixes=slot.id_prefixes,
+                attribute=slot.name if slot.inlined else column_name(class_name, slot.name),
+            )
+            for slot in CLASSES[class_name].slots
+            if slot.name != "id"
         )
 
-    def _slot(self, class_name: str, slot_name: str) -> Slot:
-        slot = self.view.induced_slot(slot_name, class_name)
-        return Slot(
-            name=slot_name,
-            kind=(
-                SlotKind.DERIVED
-                if slot.readonly
-                else self._kind(slot.range, inlined=bool(slot.inlined))
-            ),
-            range=slot.range,
-            multivalued=bool(slot.multivalued),
-            prefixes=tuple(slot.id_prefixes),
-            attribute=(
-                slot_name if slot.inlined else column_name(self.view, class_name, slot_name)
-            ),
-        )
-
-    def _kind(self, range_name: str, *, inlined: bool) -> SlotKind:
-        if not inlined or range_name not in self.view.all_classes():
+    def _kind(self, range_name: str, inlined: bool) -> SlotKind:
+        if not inlined or range_name not in CLASSES:
             return SlotKind.VALUE
         if range_name in LEVELS:
             return SlotKind.LEVEL
@@ -120,7 +107,7 @@ class Layout:
 
     def is_shared(self, class_name: str) -> bool:
         """Is this a class of shared reference rows, found by a natural identifier?"""
-        return is_reference(self.view, class_name)
+        return is_reference(class_name)
 
     @cached_property
     def levels(self) -> dict[str, Level]:
@@ -159,4 +146,4 @@ class Layout:
 
 @cache
 def layout() -> Layout:
-    return Layout(schema_view())
+    return Layout()

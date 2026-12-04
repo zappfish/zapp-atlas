@@ -10,7 +10,6 @@ class's entry in ``_DERIVE``.
 from collections.abc import Callable, Iterator
 from functools import partial
 
-from linkml_runtime.linkml_model.meta import AnonymousClassExpression, PresenceEnum, SlotDefinition
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,6 +20,8 @@ from zapp_atlas.api.layout import Slot, SlotKind, layout
 from zapp_atlas.api.stages import check_stage_order
 from zapp_atlas.api.terms import checked, term_values
 from zapp_atlas.schema import sqla
+from zapp_atlas.schema.meta import CLASSES
+from zapp_atlas.schema.metamodel import AllOf, AnyOf, Condition, Equals, Presence
 from zapp_atlas.schema.sqla import Base
 
 # What is done to a class's row once the body has been stored on it: its
@@ -79,7 +80,7 @@ def _value(session: Session, slot: Slot, value: object) -> object:
 def _shared(session: Session, class_name: str, body: BaseModel) -> Base:
     """The shared row ``body`` identifies, created from it if this is the first use."""
     model = getattr(sqla, class_name)
-    identifier = layout().view.get_identifier_slot(class_name).name
+    identifier = CLASSES[class_name].identifier
     values = term_values(session, class_name, body)
     existing = session.scalars(
         select(model).where(getattr(model, identifier) == values[identifier])
@@ -118,31 +119,22 @@ def images_within(class_name: str, row: Base) -> Iterator[Base]:
 
 # Class-level rules. LinkML's pydanticgen does not turn a schema ``rule`` into a
 # validator, so they are evaluated here, against the row as it is about to be
-# stored. Only the constructs the schema uses are understood; a new one raises
-# rather than passing silently.
+# stored.
 
 
 def _check_rules(class_name: str, row: Base) -> None:
-    for rule in layout().view.get_class(class_name).rules:
-        if _holds(rule.preconditions, row) and not _holds(rule.postconditions, row):
-            raise SchemaRuleViolation(f"{class_name}: {' '.join(rule.description.split())}")
+    for rule in CLASSES[class_name].rules:
+        if (rule.when is None or _holds(rule.when, row)) and not _holds(rule.then, row):
+            raise SchemaRuleViolation(f"{class_name}: {rule.description}")
 
 
-def _holds(expression: AnonymousClassExpression | None, row: Base) -> bool:
-    if expression is None:
-        return True
-    return all(
-        _slot_holds(condition, getattr(row, name))
-        for name, condition in expression.slot_conditions.items()
-    ) and (not expression.any_of or any(_holds(option, row) for option in expression.any_of))
-
-
-def _slot_holds(condition: SlotDefinition, value: object) -> bool:
-    present = value is not None
-    if condition.value_presence is not None:
-        return present == (condition.value_presence == PresenceEnum("PRESENT"))
-    if condition.equals_string is not None:
-        return value == condition.equals_string
-    if condition.required:
-        return present
-    raise NotImplementedError(f"Rule condition on {condition.name} is not understood")
+def _holds(condition: Condition, row: Base) -> bool:
+    match condition:
+        case Presence(slot, present):
+            return (getattr(row, slot) is not None) == present
+        case Equals(slot, value):
+            return getattr(row, slot) == value
+        case AllOf(conditions):
+            return all(_holds(c, row) for c in conditions)
+        case AnyOf(conditions):
+            return any(_holds(c, row) for c in conditions)

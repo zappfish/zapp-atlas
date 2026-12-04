@@ -30,7 +30,7 @@ from linkml.generators.pydanticgen.template import (
 )
 from linkml_runtime.utils.schemaview import SchemaView
 
-from zapp_atlas.api.layout import Layout, SlotKind
+from zapp_atlas.api.layout import SlotKind, layout
 
 READBASEMODEL_SRC = """class ReadBaseModel(BaseModel):
     model_config = ConfigDict(
@@ -108,18 +108,16 @@ class CrudPydanticGenerator(PydanticGenerator):
     """PydanticGenerator subclass that adds the Input, Read and Summary variants."""
 
     def before_render_template(self, template: PydanticModule, sv: SchemaView) -> PydanticModule:
-        layout = Layout(sv)
+        lay = layout()
         entities = _descendants(template, sv, {"ZappEntity"})
         readable = _descendants(template, sv, {"ZappEntity", "OntologyEntity"}) | {"QuantityValue"}
 
         classes: dict[str, PydanticClass] = {}
         for name, cls in template.classes.items():
             classes[name] = cls
-            next_level = {s.name for s in layout.slots(name) if s.kind is SlotKind.LEVEL}
-            derived = {s.name for s in layout.slots(name) if s.kind is SlotKind.DERIVED}
-            kept_elsewhere = {
-                s.name: s.attribute for s in layout.slots(name) if s.attribute != s.name
-            }
+            next_level = {s.name for s in lay.slots(name) if s.kind is SlotKind.LEVEL}
+            derived = {s.name for s in lay.slots(name) if s.kind is SlotKind.DERIVED}
+            kept_elsewhere = {s.name: s.attribute for s in lay.slots(name) if s.attribute != s.name}
 
             if name in entities:
                 classes[f"{name}Input"] = _variant(

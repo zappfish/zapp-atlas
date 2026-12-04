@@ -1,12 +1,13 @@
 """The API layout and the LinkML schema must describe the same model."""
 
 from zapp_atlas.api.layout import LEVELS, STANDALONE, SlotKind, layout
+from zapp_atlas.schema.meta import CLASSES
 
 
 def test_every_concrete_class_is_placed() -> None:
     """A class added to the schema fails here until the layout says where it goes."""
     lay = layout()
-    concrete = {name for name, cls in lay.view.all_classes().items() if not cls.abstract}
+    concrete = {name for name, cls in CLASSES.items() if not cls.abstract}
     reached = set().union(*(lay.within(level) for level in LEVELS))
 
     assert set(LEVELS) <= concrete

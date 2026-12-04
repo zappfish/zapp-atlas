@@ -217,6 +217,7 @@ and regenerate, never edit the outputs.
 
 | Output | Generator | Used by |
 |--------|-----------|---------|
+| `schema/_gen/meta.py` | `meta_gen.py` (custom) | what the server reads of the schema: each class's slots, identifier, unique keys and rules, and each enum's values |
 | `schema/_gen/pydantic_crud.py` | `crud_pydanticgen.py` (custom) | request/response validation: the Pydantic models, plus the API's `Input` / `Read` / `Summary` variants |
 | `schema/_gen/sqla.py` | `gen-sqla` | ORM tables |
 | `client/src/schema/index.ts` | `gen-typescript` + `typescript_post` | React app's types |
@@ -239,7 +240,7 @@ client's API types (`client/src/api/types.ts`) are aliases of these.
 just api-types                # regenerate both after changing a route or model
 ```
 
-The thin wrappers `schema/{pydantic_crud,sqla}.py` re-export the `_gen/`
+The thin wrappers `schema/{meta,pydantic_crud,sqla}.py` re-export the `_gen/`
 modules so application code imports a stable path.
 
 ### Types across the boundary

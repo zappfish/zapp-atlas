@@ -12,9 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from zapp_atlas.schema.constraints import SCHEMA_PATH
 from zapp_atlas.schema.typescript_post import numeric_identifier_aliases, type_identifier_aliases
 
+SCHEMA_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "src"
+    / "zapp_atlas"
+    / "schema"
+    / "zebrafish_toxicology_atlas_schema.yaml"
+)
 CLIENT_TYPES = Path(__file__).resolve().parents[2] / "client" / "src" / "schema" / "index.ts"
 
 GENERATED = """\

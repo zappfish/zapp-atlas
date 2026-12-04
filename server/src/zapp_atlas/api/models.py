@@ -32,6 +32,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
+from zapp_atlas.schema.meta import CLASSES
 from zapp_atlas.schema.pydantic_crud import (
     FishInput,
     FishRead,
@@ -40,7 +41,7 @@ from zapp_atlas.schema.pydantic_crud import (
     SequenceAlterationTypeEnum,
     VehicleEnum,
 )
-from zapp_atlas.schema.view import schema_view, value_for_meaning
+from zapp_atlas.schema.view import value_for_meaning
 
 # Any ZFIN record id as a CURIE; the schema's per-kind slots are narrower.
 _ZFIN_RE = re.compile(r"^ZFIN:ZDB-[A-Z]+-\d{6}-\d+$")
@@ -82,7 +83,9 @@ FreeText = Annotated[str | None, BeforeValidator(blank_to_none)]
 class MemberIn(BaseModel):
     """Add a member to a group. ``research_group`` comes from the path."""
 
-    member: Annotated[str, StringConstraints(pattern=schema_view().get_slot("member").pattern)]
+    member: Annotated[
+        str, StringConstraints(pattern=CLASSES["ResearchGroupMember"].slot("member").pattern)
+    ]
     role: ResearchGroupRoleEnum
     title: Title = None
 

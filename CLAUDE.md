@@ -43,8 +43,13 @@ Two things about that codegen are easy to get wrong:
   client's JSON Schema to zero bytes, and every later run reported "Nothing to be
   done". `.DELETE_ON_ERROR` now removes a half-written target so the next run
   rebuilds it, but the better protection is not reaching for outside tools.
+- **The server does not read the YAML.** What it needs of the schema (each
+  class's slots, identifier, unique keys and rules, and each enum's values) is
+  written to `schema/_gen/meta.py` in the types of `schema/metamodel.py`, and
+  read through `schema.meta`. A rule the server could not evaluate stops
+  `make schema`.
 - **`unique_keys` and timestamps are applied after generation.** `gen-sqla`
-  renders neither, so `schema/constraints.py` reads them back out of the YAML at
+  renders neither, so `schema/constraints.py` reads them from `schema.meta` at
   import and attaches them to the generated tables. Declare them in the schema as
   usual; nothing needs restating in Python. Note that a slot does not always
   become a column of the same name — a slot whose range is a class with an

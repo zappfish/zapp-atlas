@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sampling import sample
 
 from zapp_atlas.api.layout import LEVELS, SlotKind, layout
+from zapp_atlas.schema.meta import CLASSES
 
 # The few terms the tests name, as ROBOT exports an ontology's labels, and
 # ZFIN's stages, as the bundle's Makefile takes them from its stage file.
@@ -97,7 +98,7 @@ def study_fields(group: int) -> dict[str, object]:
 # server works out itself.
 NOT_SENT = {"id"} | {
     slot.name
-    for class_name in layout().view.all_classes()
+    for class_name in CLASSES
     for slot in layout().slots(class_name)
     if slot.kind is SlotKind.DERIVED
 }

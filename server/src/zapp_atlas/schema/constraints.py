@@ -8,14 +8,13 @@ the same reason. Delete this module once the generator supports them.
 """
 
 from datetime import UTC, datetime
-from pathlib import Path
 
-from linkml_runtime import SchemaView
-from linkml_runtime.linkml_model.meta import ClassDefinition
 from sqlalchemy import Column, DateTime, Index, Table, inspect
 
 from zapp_atlas.schema._gen.sqla import Base
-from zapp_atlas.schema.view import SCHEMA_PATH, column_name, owned_slots
+from zapp_atlas.schema.meta import CLASSES
+from zapp_atlas.schema.metamodel import SchemaClass
+from zapp_atlas.schema.view import column_name, owned_slots
 
 TIMESTAMPED = "timestamped"
 
@@ -24,14 +23,14 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-def _apply_unique_keys(view: SchemaView, model: type, definition: ClassDefinition) -> None:
+def _apply_unique_keys(model: type, definition: SchemaClass) -> None:
     table = model.__table__
     existing = {index.name for index in table.indexes}
-    for key_name, key in definition.unique_keys.items():
-        name = f"uq_{definition.name}_{key_name}"
+    for key in definition.unique_keys:
+        name = f"uq_{definition.name}_{key.name}"
         if name in existing:
             continue
-        columns = [table.c[column_name(view, definition.name, s)] for s in key.unique_key_slots]
+        columns = [table.c[column_name(definition.name, s)] for s in key.slots]
         Index(name, *columns, unique=True)
 
 
@@ -67,7 +66,7 @@ def _apply_child_cascades(model: type) -> None:
         relationship.cascade = "all, delete-orphan"
 
 
-def _apply_owned_cascades(view: SchemaView, model: type, definition: ClassDefinition) -> None:
+def _apply_owned_cascades(model: type, definition: SchemaClass) -> None:
     """Make an object's inlined parts live and die with it.
 
     The schema says which objects are part of another by inlining them, but
@@ -81,7 +80,7 @@ def _apply_owned_cascades(view: SchemaView, model: type, definition: ClassDefini
     that configuration, which ``inspect(model).relationships`` would.
     """
     mapper = inspect(model)
-    for slot_name in owned_slots(view, definition.name):
+    for slot_name in owned_slots(definition.name):
         relationship = mapper.get_property(slot_name)
         # The foreign key sits on this side for a single-valued slot, so
         # SQLAlchemy needs telling that no other row shares the target.
@@ -98,23 +97,22 @@ def _apply_timestamps(model: type) -> None:
     model.updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 
 
-def apply_schema_constraints(schema_path: Path = SCHEMA_PATH) -> None:
+def apply_schema_constraints() -> None:
     """Attach schema-declared unique keys, timestamps, and cascades.
 
     Idempotent.
     """
-    view = SchemaView(str(schema_path))
     models = {mapper.class_.__name__: mapper.class_ for mapper in Base.registry.mappers}
     mapped = [
         (models[class_name], definition)
-        for class_name, definition in view.all_classes().items()
+        for class_name, definition in CLASSES.items()
         if class_name in models
     ]
     # First, and for every model, because the steps after it configure the mappers.
     for model, definition in mapped:
-        _apply_owned_cascades(view, model, definition)
+        _apply_owned_cascades(model, definition)
     for model, definition in mapped:
-        _apply_unique_keys(view, model, definition)
+        _apply_unique_keys(model, definition)
         _apply_child_cascades(model)
         if TIMESTAMPED in definition.annotations:
             _apply_timestamps(model)
