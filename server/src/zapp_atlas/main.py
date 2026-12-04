@@ -34,7 +34,7 @@ from zapp_atlas.html.client_router import make_client_router
 from zapp_atlas.html.router import router as html_router
 from zapp_atlas.labels import Labels
 from zapp_atlas.seed import seed
-from zapp_atlas.settings import AppSettings, load_settings
+from zapp_atlas.settings import AppSettings
 from zapp_atlas.zfin import Zfin, ZfinUnavailable
 
 logger = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ CLIENT_DIST_DIR = PACKAGE_DIR.parents[2] / "client" / "dist"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = app.state.settings
-    engine = get_engine(settings=settings)
+    engine = get_engine(settings.db_path)
     app.state.engine = engine
     app.state.session_factory = get_session_factory(engine)
     init_db(engine)
@@ -61,13 +61,13 @@ async def lifespan(app: FastAPI):
     yield
 
 
-def create_app(settings: AppSettings | None = None) -> FastAPI:
+def create_app(settings: AppSettings) -> FastAPI:
     app = FastAPI(
         title="ZAPP Atlas API",
         version="0.1.0",
         lifespan=lifespan,
     )
-    app.state.settings = settings or load_settings()
+    app.state.settings = settings
     app.state.labels = Labels(app.state.settings.extdata_dir / "labels.db")
     app.state.zfin = Zfin(app.state.settings.extdata_dir / "zfin.db")
 
@@ -142,7 +142,3 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     app.include_router(make_client_router(CLIENT_DIST_DIR))
 
     return app
-
-
-# Uvicorn entrypoint: `uvicorn server.api.main:app --reload`
-app = create_app()

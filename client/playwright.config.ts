@@ -72,7 +72,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `uv run uvicorn zapp_atlas.main:app --port ${PORT}`,
+    command: `uv run uvicorn zapp_atlas.asgi:app --port ${PORT}`,
     cwd: path.resolve(import.meta.dirname, '../server'),
     url: `http://localhost:${PORT}/health`,
     reuseExistingServer: false,

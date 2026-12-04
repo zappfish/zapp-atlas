@@ -114,7 +114,6 @@ def test_vite_assets_raise_when_client_is_not_built(tmp_path) -> None:
 def test_client_route_explains_how_to_build_when_unavailable(tmp_path) -> None:
     from fastapi import FastAPI
 
-    from zapp_atlas.api.deps import get_app_settings
     from zapp_atlas.auth.deps import get_current_identity
     from zapp_atlas.html.client_router import make_client_router
     from zapp_atlas.settings import AppSettings
@@ -122,7 +121,7 @@ def test_client_route_explains_how_to_build_when_unavailable(tmp_path) -> None:
     # An app whose client has never been built and has no dev server.
     app = FastAPI()
     app.include_router(make_client_router(tmp_path))
-    app.dependency_overrides[get_app_settings] = lambda: AppSettings(vite_dev_server="")
+    app.state.settings = AppSettings(vite_dev_server="", _env_file=None)
     # The route redirects a signed-out caller, which would hide the 503.
     app.dependency_overrides[get_current_identity] = lambda: object()
 

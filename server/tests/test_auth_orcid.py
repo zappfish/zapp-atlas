@@ -224,9 +224,10 @@ def test_prefetched_name_survives_logins(monkeypatch) -> None:
         lambda *args, **kwargs: "Public Name",
     )
     Session = _memory_sessionmaker()
+    settings = AppSettings(_env_file=None)
 
     with Session() as session:
-        prefetched = prefetch_orcid_identity(session, "0000-0001-2345-6789")
+        prefetched = prefetch_orcid_identity(session, "0000-0001-2345-6789", settings)
         assert prefetched.name == "Public Name"
 
         # A login whose token payload lacks a name must not clobber the
@@ -242,7 +243,8 @@ def test_prefetched_name_survives_logins(monkeypatch) -> None:
         assert renamed.name == "Real Name"
 
         # ... and a later prefetch (say, added to a second group) keeps it.
-        assert prefetch_orcid_identity(session, "0000-0001-2345-6789").name == "Real Name"
+        again = prefetch_orcid_identity(session, "0000-0001-2345-6789", settings)
+        assert again.name == "Real Name"
 
         count = session.scalar(select(func.count()).select_from(OrcidIdentity))
     assert count == 1

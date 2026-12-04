@@ -55,8 +55,9 @@ build backend is Hatchling (`pyproject.toml`). The package is `zapp_atlas`
 
 ```
 server/src/zapp_atlas/
-├── main.py            create_app(): wires routers, mounts /static and /assets,
-│                      lifespan inits DB engine/session + seeds
+├── main.py            create_app(settings): wires routers, mounts /static and
+│                      /assets, lifespan inits DB engine/session + seeds
+├── asgi.py            the app uvicorn serves, configured from the environment
 ├── settings.py        AppSettings (pydantic-settings, ZAPP_ env prefix, .env)
 ├── html/              Server-rendered HTML: every document the app returns
 │   ├── router.py      GET / , /login , /partials/hello (Jinja2)

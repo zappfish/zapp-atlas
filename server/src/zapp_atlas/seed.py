@@ -34,6 +34,7 @@ from zapp_atlas.schema.sqla import (  # type: ignore
     StressorChemical,
     Study,
 )
+from zapp_atlas.settings import load_settings
 
 SEEDED_PUBLICATIONS = {
     "PMID:22194820",
@@ -390,7 +391,7 @@ def seed(session: Session) -> None:
 
 
 def main() -> None:
-    engine = get_engine()
+    engine = get_engine(load_settings().db_path)
     init_db(engine)
     Session = get_session_factory(engine)
     with Session() as session:

@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from zapp_atlas.auth.models import OrcidIdentity
-from zapp_atlas.settings import AppSettings, load_settings
+from zapp_atlas.settings import AppSettings
 
 ORCID_STATE_COOKIE = "zapp_orcid_state"
 ORCID_AUTH_COOKIE = "zapp_orcid_auth"
@@ -42,8 +42,7 @@ class OrcidConfig:
         return f"{self.base_url.rstrip('/')}/oauth/token"
 
 
-def get_orcid_config(settings: AppSettings | None = None) -> OrcidConfig:
-    settings = settings or load_settings()
+def get_orcid_config(settings: AppSettings) -> OrcidConfig:
     client_id = settings.orcid_client_id
     client_secret = settings.orcid_client_secret
     if not client_id or not client_secret:
@@ -119,13 +118,12 @@ def _public_name_field(name: dict[str, Any], key: str) -> str | None:
     return field.get("value") if isinstance(field, dict) else None
 
 
-def fetch_orcid_public_name(orcid_id: str, settings: AppSettings | None = None) -> str | None:
+def fetch_orcid_public_name(orcid_id: str, settings: AppSettings) -> str | None:
     """Best-effort display-name lookup from ORCID's public API (no credentials).
 
     Returns None when the record is private, missing, or unreachable; callers
     fall back to showing the bare ORCID.
     """
-    settings = settings or load_settings()
     url = f"{_public_api_base(settings.orcid_base_url)}/v3.0/{orcid_id}/personal-details"
     request = Request(url, headers={"Accept": "application/json"})
     try:
@@ -153,7 +151,7 @@ def _find_identity(session: Session, orcid_id: str) -> OrcidIdentity | None:
 
 
 def prefetch_orcid_identity(
-    session: Session, orcid_id: str, settings: AppSettings | None = None
+    session: Session, orcid_id: str, settings: AppSettings
 ) -> OrcidIdentity:
     """Ensure an identity row exists for an ORCID ahead of that person's login.
 
