@@ -1,0 +1,25 @@
+---
+site_name: "Zebrafish Toxicology Atlas Schema Documentation"
+# Written by `make docs`: gen-doc's pages and the schema diagram.
+docs_dir: ../build/docs
+theme:
+  name: material
+  palette:
+    scheme: black
+    primary: black
+  features:
+    - content.tabs.link
+plugins:
+  - search
+  - mermaid2:
+      version: 10.6.1
+nav:
+  - Overview: index.md
+  - Schema Diagram: schema_diagram.md
+site_url: https://zappfish.org/ZAPPSchema
+repo_url: https://github.com/zappfish/zapp-atlas/tree/main/schema
+markdown_extensions:
+  - tables        # render the pipe tables gen-doc emits
+  - md_in_html    # the <br/> inside table cells
+  - attr_list
+  - admonition

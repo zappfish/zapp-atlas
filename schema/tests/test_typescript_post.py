@@ -5,15 +5,13 @@ mostly integers, so ``typescript_post`` retypes them; these tests hold that in
 place, and hold the generated file to the schema it came from.
 """
 
-from __future__ import annotations
-
 import re
 from pathlib import Path
 
 import pytest
 
-from zapp_atlas.schema.constraints import SCHEMA_PATH
-from zapp_atlas.schema.typescript_post import numeric_identifier_aliases, type_identifier_aliases
+from zapp_schema import SCHEMA_PATH
+from zapp_schema.typescript_post import numeric_identifier_aliases, type_identifier_aliases
 
 CLIENT_TYPES = Path(__file__).resolve().parents[2] / "client" / "src" / "schema" / "index.ts"
 

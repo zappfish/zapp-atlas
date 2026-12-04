@@ -7,15 +7,13 @@ client's Ajv runs with ``strict: false``, which suppresses even the warning.
 ``json_schema_post`` hoists those, and these tests hold that in place.
 """
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 
 import pytest
 from jsonschema import Draft201909Validator
 
-from zapp_atlas.schema.json_schema_post import blank_counts_as_absent, hoist_unconditional_then
+from zapp_schema.json_schema_post import blank_counts_as_absent, hoist_unconditional_then
 
 CLIENT_SCHEMA = Path(__file__).resolve().parents[2] / "client" / "src" / "schema" / "schema.json"
 

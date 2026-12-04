@@ -22,3 +22,12 @@ jobs:
       - name: Ruff format check
         working-directory: server
         run: uv run --no-sync ruff format --check
+      - name: Install schema dependencies
+        working-directory: schema
+        run: uv sync --frozen
+      - name: Ruff lint (schema)
+        working-directory: schema
+        run: uv run --no-sync ruff check
+      - name: Ruff format check (schema)
+        working-directory: schema
+        run: uv run --no-sync ruff format --check

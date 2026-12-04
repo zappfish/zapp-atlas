@@ -21,14 +21,11 @@ import sqlite3
 import time
 from pathlib import Path
 
-import yaml
-
 from zapp_atlas.chem.cache import SCHEMA
 from zapp_atlas.chem.normalize import normalize_curie
 from zapp_atlas.chem.precompute import DEFAULT_INPUT_DIR
+from zapp_atlas.schema.meta import ENUMS
 from zapp_atlas.settings import DEFAULT_CHEM_CACHE_PATH
-
-CHEMICAL_ENUMS = Path(__file__).resolve().parents[1] / "schema" / "chemical_enums.yaml"
 
 _HTML_TAG = re.compile(r"<[^>]+>")
 _INSERT_CHEMICAL = (
@@ -45,12 +42,10 @@ def _fmt(seconds: float) -> str:
 
 def vehicle_meanings() -> list[str]:
     """The ``VehicleEnum`` meanings the ChEBI data will not cover."""
-    enums = yaml.safe_load(CHEMICAL_ENUMS.read_text())["enums"]
-    values = enums["VehicleEnum"]["permissible_values"].values()
     return [
-        v["meaning"]
-        for v in values
-        if v and v.get("meaning") and not v["meaning"].startswith("CHEBI:")
+        value.meaning
+        for value in ENUMS["VehicleEnum"].values
+        if value.meaning and not value.meaning.startswith("CHEBI:")
     ]
 
 

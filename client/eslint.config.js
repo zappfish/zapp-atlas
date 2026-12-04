@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   // `dist` is build output; `src/schema/index.ts` is generated from the LinkML
-  // schema (`make schema`) and can't be hand-fixed, so don't lint them.
+  // schema (`just schema`) and can't be hand-fixed, so don't lint them.
   { ignores: ['dist', 'test-results', 'src/schema/index.ts'] },
   {
     files: ['**/*.{ts,tsx}'],

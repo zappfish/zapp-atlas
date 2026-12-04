@@ -208,22 +208,32 @@ environment-driven (`ZAPP_`-prefixed, see `settings.py` / `server/.env.default`)
 The data model is defined once, in LinkML:
 
 ```
-server/src/zapp_atlas/schema/zebrafish_toxicology_atlas_schema.yaml
+schema/zebrafish_toxicology_atlas_schema.yaml
 ```
 
-Everything else is **generated** from it (`server/Makefile`, target `schema`).
+Everything else is **generated** from it (`schema/Makefile`, run by `just
+schema`). `schema/` is a uv project of its own: LinkML and the generators
+(`zapp_schema`) live there, and the server depends on neither. The server's
+outputs below are under `server/src/zapp_atlas/`.
 Generated files carry a `GENERATED FILE. DO NOT EDIT.` header — edit the YAML
 and regenerate, never edit the outputs.
 
 | Output | Generator | Used by |
 |--------|-----------|---------|
+| `schema/_gen/meta.py` | `meta_gen.py` (custom) | what the server reads of the schema: each class's slots, identifier, unique keys and rules, and each enum's values |
 | `schema/_gen/pydantic_crud.py` | `crud_pydanticgen.py` (custom) | request/response validation: the Pydantic models, plus the API's `Input` / `Read` / `Summary` variants |
 | `schema/_gen/sqla.py` | `gen-sqla` | ORM tables |
 | `client/src/schema/index.ts` | `gen-typescript` + `typescript_post` | React app's types |
 
 ```sh
-cd server && make schema      # regenerate these after editing the YAML
+just schema                   # regenerate these after editing the YAML
 ```
+
+The schema's docs site, published by zappfish.github.io at
+zappfish.org/ZAPPSchema, is built here too (`just schema-docs`): `gen-doc`'s
+pages plus a diagram page, drawn as `schema/docs/diagram-layout.yaml` lays it
+out. Every concrete class has to be drawn or excluded there, so a new class
+fails `schema/tests/test_diagram_gen.py` until it is placed.
 
 The custom generator emits three variants of each class. `Input` is what the
 API accepts: no `id`, and for a level, no slot for the level below. `Read` is
@@ -239,7 +249,7 @@ client's API types (`client/src/api/types.ts`) are aliases of these.
 just api-types                # regenerate both after changing a route or model
 ```
 
-The thin wrappers `schema/{pydantic_crud,sqla}.py` re-export the `_gen/`
+The thin wrappers `schema/{meta,pydantic_crud,sqla}.py` re-export the `_gen/`
 modules so application code imports a stable path.
 
 ### Types across the boundary
@@ -490,7 +500,7 @@ Responses use ZFIN's own vocabulary (SO ids, its zygosity words) rather than
 the schema's enums, so the lookup surface does not move when the data model
 does; `resolve` takes and returns the `Fish` slot names.
 
-Schema regeneration after editing the LinkML YAML: `cd server && make schema`.
+Schema regeneration after editing the LinkML YAML: `just schema`.
 
 ### Signing in locally
 
@@ -533,7 +543,7 @@ See [extdata/README.md](extdata/README.md#deployment).
 ## Conventions and current state
 
 - **Generated code is never hand-edited.** Edit the LinkML YAML, run
-  `make schema`. Generated files are marked with a `DO NOT EDIT` header.
+  `just schema`. Generated files are marked with a `DO NOT EDIT` header.
 - **`html` = HTML documents, `api` = read-write JSON.** Keep the boundary clean:
   page rendering in `html/`, mutations behind `/api`.
 - **All HTML renders through Jinja.** Every user-visible document and fragment —

@@ -1,0 +1,36 @@
+[project]
+name = "zapp-schema"
+version = "0.1.0"
+description = "The ZAPP atlas's LinkML schema, and the code generated from it"
+requires-python = ">=3.12"
+dependencies = [
+    "linkml>=1.12.1",
+    # Two generators read the server's own code: meta_gen its schema types,
+    # crud_pydanticgen its API layout.
+    "zapp-atlas",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.9",
+]
+# The schema docs site (`make docs`).
+docs = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.7.6",
+    "mkdocs-mermaid2-plugin>=1.2.3",
+]
+
+[tool.uv.sources]
+zapp-atlas = { path = "../server", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/zapp_schema"]
+
+[tool.ruff]
+line-length = 100

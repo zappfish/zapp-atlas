@@ -22,6 +22,8 @@ just api-types     # regenerate the client's API types, and the request examples
 just lint          # ruff check + ruff format --check (no changes written)
 just fix           # ruff check --fix + ruff format (applies changes)
 just build-client  # emit client/dist
+just schema        # regenerate code from the LinkML schema
+just schema-docs   # build the schema docs site (zappfish.org/ZAPPSchema)
 just seed          # reseed the dev database
 just extdata       # build the ontology bundle (docker; see extdata/README.md)
 ```
@@ -31,10 +33,16 @@ Client lint/build: `cd client && npm run lint` / `npm run build`.
 ## Conventions
 
 **Generated code is never hand-edited.** The LinkML schema at
-`server/src/zapp_atlas/schema/zebrafish_toxicology_atlas_schema.yaml` is the
-single source of truth for the Pydantic models, the SQLAlchemy tables, the
-client's TypeScript types, and the client's JSON Schema. Edit the YAML and run
-`cd server && make schema`. Generated files carry a `DO NOT EDIT` header.
+`schema/zebrafish_toxicology_atlas_schema.yaml` is the single source of truth
+for the Pydantic models, the SQLAlchemy tables, the client's TypeScript types,
+and the client's JSON Schema. Edit the YAML and run `just schema`. Generated
+files carry a `DO NOT EDIT` header.
+
+`schema/` is a uv project of its own, holding the YAML and the generators
+(`zapp_schema`). LinkML is its dependency, not the server's: the server reads
+only what is generated. Two generators import the server (`meta_gen` its
+`schema.metamodel` types, `crud_pydanticgen` its API layout), so `schema/`
+installs it as a path dependency.
 
 Two things about that codegen are easy to get wrong:
 
@@ -43,8 +51,13 @@ Two things about that codegen are easy to get wrong:
   client's JSON Schema to zero bytes, and every later run reported "Nothing to be
   done". `.DELETE_ON_ERROR` now removes a half-written target so the next run
   rebuilds it, but the better protection is not reaching for outside tools.
+- **The server does not read the YAML.** What it needs of the schema (each
+  class's slots, identifier, unique keys and rules, and each enum's values) is
+  written to `schema/_gen/meta.py` in the types of `schema/metamodel.py`, and
+  read through `schema.meta`. A rule the server could not evaluate stops
+  `just schema`.
 - **`unique_keys` and timestamps are applied after generation.** `gen-sqla`
-  renders neither, so `schema/constraints.py` reads them back out of the YAML at
+  renders neither, so `schema/constraints.py` reads them from `schema.meta` at
   import and attaches them to the generated tables. Declare them in the schema as
   usual; nothing needs restating in Python. Note that a slot does not always
   become a column of the same name — a slot whose range is a class with an
@@ -57,7 +70,7 @@ Two things about that codegen are easy to get wrong:
   declared that way needs a guard in the service too — raise
   `SchemaRuleViolation` and `create_app` answers 422. And a rule with no
   `preconditions` is emitted as a bare `then` with no `if`, which JSON Schema
-  ignores; `schema/json_schema_post.py` hoists those so the client enforces
+  ignores; `zapp_schema/json_schema_post.py` hoists those so the client enforces
   them.
 
 **A schema change is not finished until the deployed database can take it.**

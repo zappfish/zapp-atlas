@@ -1,7 +1,8 @@
 """Post-process ``gen-json-schema`` output for the client.
 
 Reads the generator's JSON Schema on stdin and writes the client's copy on
-stdout. These things happen here that the generator does not do itself.
+stdout, given the schema it was generated from. These things happen here that
+the generator does not do itself.
 
 **Unconditional class rules are made effective.** A LinkML rule with
 ``postconditions`` and no ``preconditions`` is emitted as a bare ``then`` with
@@ -29,15 +30,11 @@ the same declaration, and the term itself, in ``api.terms``.
 the standard ``$comment`` keyword as the first key.
 """
 
-from __future__ import annotations
-
 import json
 import sys
 from typing import Any
 
 from linkml_runtime import SchemaView
-
-from zapp_atlas.schema.view import schema_view
 
 NOTICE = "GENERATED FILE. DO NOT EDIT. Regenerate with `make schema`."
 
@@ -126,7 +123,7 @@ def main() -> None:
     schema = json.load(sys.stdin)
     schema = hoist_unconditional_then(schema)
     schema = blank_counts_as_absent(schema)
-    schema = name_ontologies(schema, schema_view())
+    schema = name_ontologies(schema, SchemaView(sys.argv[1]))
     json.dump({"$comment": NOTICE, **schema}, sys.stdout, indent=2, ensure_ascii=False)
     print()
 

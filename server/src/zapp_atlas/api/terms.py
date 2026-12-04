@@ -15,8 +15,8 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from zapp_atlas.api.errors import SchemaRuleViolation
-from zapp_atlas.api.layout import layout
 from zapp_atlas.labels import Labels
+from zapp_atlas.schema.meta import CLASSES
 
 
 class ReferenceDataMissing(RuntimeError):
@@ -43,6 +43,6 @@ def term_values(session: Session, class_name: str, body: BaseModel) -> dict[str,
     """What a shared term's row is stored with: what the body says, with the
     bundle's label in place of the body's."""
     values = body.model_dump()
-    prefixes = tuple(layout().view.get_class(class_name).id_prefixes)
+    prefixes = CLASSES[class_name].id_prefixes
     label = checked(session.info["labels"], prefixes, values["term_uri"])
     return values | {"term_label": label}
