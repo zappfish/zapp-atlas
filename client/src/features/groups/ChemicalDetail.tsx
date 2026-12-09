@@ -48,6 +48,7 @@ const ChemicalDetail = ({
           data
             ? [
                 { label: "Chemical ID", value: data.chemical_id, mono: true },
+                { label: "Nickname", value: data.nickname ?? "—" },
                 { label: "Added on", value: onDate(data.created_at) },
               ]
             : []
@@ -72,7 +73,13 @@ const ChemicalDetail = ({
       <EditChemicalForm
         groupId={groupId}
         entry={
-          editing && data ? { id: data.id, label: data.chemical_id } : null
+          editing && data
+            ? {
+                id: data.id,
+                label: data.chemical_id,
+                sublabel: data.nickname ?? undefined,
+              }
+            : null
         }
         onClose={() => setEditing(false)}
       />
