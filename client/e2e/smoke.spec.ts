@@ -194,7 +194,7 @@ test("a study's own fields are edited on its page, and checked as the schema say
   const publication = dialog.getByPlaceholder("PMID:41812223 or DOI:10.1000/xyz123");
   await publication.fill("in press");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog.getByText("Enter this in the form PMID:22194820.")).toBeVisible();
+  await expect(dialog.getByText("Use the format PMID:22194820.")).toBeVisible();
 
   await publication.fill("PMID:41812223");
   await dialog.getByPlaceholder("What the study sets out to do").fill("Edited on its page");
