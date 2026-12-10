@@ -12,8 +12,9 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import RecordDetail from "@/components/RecordDetail";
 import RecordSection, { type Row } from "@/components/RecordSection";
 import RowMenu, { RowMenuItem } from "@/components/RowMenu";
-import { EyeIcon, PencilIcon, TrashIcon } from "@/components/icons";
+import { PencilIcon, TrashIcon } from "@/components/icons";
 import { describeFish } from "@/fish";
+import { RowActions } from "@/styles/elements";
 import EditStudyForm from "./EditStudyForm";
 import { ownFields } from "./studyFields";
 
@@ -177,24 +178,28 @@ const StudyDetail = ({
             : []
         }
         actions={
-          <RowMenu label={`Actions for ${name ?? "this study"}`}>
-            <RowMenuItem
-              icon={<PencilIcon />}
-              label="Edit"
-              onClick={() => setEditing(true)}
-            />
-            <RowMenuItem
-              icon={<EyeIcon />}
-              label={visibilityAction}
+          <RowActions>
+            <button
+              className="btn btn--secondary"
+              type="button"
               onClick={() => setChangingVisibility(true)}
-            />
-            <RowMenuItem
-              icon={<TrashIcon />}
-              label="Remove"
-              danger
-              onClick={() => setRemoving(true)}
-            />
-          </RowMenu>
+            >
+              {visibilityAction}
+            </button>
+            <RowMenu label={`Actions for ${name ?? "this study"}`}>
+              <RowMenuItem
+                icon={<PencilIcon />}
+                label="Edit"
+                onClick={() => setEditing(true)}
+              />
+              <RowMenuItem
+                icon={<TrashIcon />}
+                label="Remove"
+                danger
+                onClick={() => setRemoving(true)}
+              />
+            </RowMenu>
+          </RowActions>
         }
       />
 
