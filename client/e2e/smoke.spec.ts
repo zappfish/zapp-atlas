@@ -194,7 +194,7 @@ test("a study's own fields are edited on its page, and checked as the schema say
   const publication = dialog.getByPlaceholder("PMID:41812223 or DOI:10.1000/xyz123");
   await publication.fill("in press");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog.getByText("Enter this in the form PMID:22194820.")).toBeVisible();
+  await expect(dialog.getByText("Use the format PMID:22194820.")).toBeVisible();
 
   await publication.fill("PMID:41812223");
   await dialog.getByPlaceholder("What the study sets out to do").fill("Edited on its page");
@@ -242,8 +242,7 @@ test("a study is made public, and private again, on its page", async ({
   await expect(page.getByText("Private, visible to this group only")).toBeVisible();
   expect(await seenFromOutside()).toBe(404);
 
-  await page.getByLabel("Actions for Share me").click();
-  await page.getByRole("menuitem", { name: "Make public" }).click();
+  await page.getByRole("button", { name: "Make public" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Make public" }).click();
   await expect(page.getByText("Public, visible to everyone")).toBeVisible();
@@ -253,8 +252,7 @@ test("a study is made public, and private again, on its page", async ({
     "Kept through both changes",
   );
 
-  await page.getByLabel("Actions for Share me").click();
-  await page.getByRole("menuitem", { name: "Make private" }).click();
+  await page.getByRole("button", { name: "Make private" }).click();
   await dialog.getByRole("button", { name: "Make private" }).click();
   await expect(page.getByText("Private, visible to this group only")).toBeVisible();
   expect(await seenFromOutside()).toBe(404);

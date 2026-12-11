@@ -14,8 +14,14 @@ export const PUBLICATION_HINTS: Record<
   PublicationType,
   { example: string; message: string }
 > = {
-  PMID: { example: "41812223", message: "Enter a PubMed ID, e.g. 41812223." },
-  DOI: { example: "10.1000/xyz123", message: "Enter a DOI, e.g. 10.1000/xyz123." },
+  PMID: {
+    example: "41812223",
+    message: "A PubMed ID is a number, e.g. 41812223.",
+  },
+  DOI: {
+    example: "10.1000/xyz123",
+    message: "A DOI starts with 10. followed by a slash, e.g. 10.1000/xyz123.",
+  },
 };
 
 /** The stored CURIE, e.g. "PMID:41812223"; null if the text is not one. */

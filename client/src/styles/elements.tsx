@@ -118,6 +118,7 @@ export const SkeletonText = ({ width }: { width: string }) => (
 export const Empty = styled("div", "dash-empty dash-empty--panel");
 export const EmptyTitle = styled("p", "dash-empty__title");
 export const EmptyText = styled("p", "dash-empty__text");
+export const EmptyError = styled("p", "dash-empty__text error-text");
 
 /* ---- submissions ---- */
 
@@ -346,6 +347,7 @@ export const ModalBody = styled("div", "modal__body");
 export const ModalFoot = styled("footer", "modal__foot");
 export const ModalTitle = styled("h2", "modal__title");
 export const ModalText = styled("p", "modal__text");
+export const ModalError = styled("p", "modal__text error-text");
 export const ModalField = styled("label", "modal__field");
 export const ModalLabel = styled("span", "modal__label");
 export const ModalInput = styled("input", "modal__input");

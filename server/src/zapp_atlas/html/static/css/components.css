@@ -101,6 +101,12 @@
   color: var(--muted);
   line-height: 1.45;
 }
+/* An error message in a dialog or a section. Same weight and colour as the
+   form's .field__error. */
+.error-text {
+  font-weight: 600;
+  color: var(--status-retracted);
+}
 .modal__field {
   display: flex;
   flex-direction: column;

@@ -322,8 +322,8 @@
 }
 .sub-menu__item:hover { background: var(--surface-sunken); }
 .sub-menu__item .icon { width: 0.85rem; height: 0.85rem; color: var(--muted); }
-.sub-menu__item--danger { color: #b91c1c; }
-.sub-menu__item--danger .icon { color: #b91c1c; }
+.sub-menu__item--danger { color: var(--status-retracted); }
+.sub-menu__item--danger .icon { color: var(--status-retracted); }
 .sub-menu__item--danger:hover { background: var(--danger-tint); }
 
 @media (max-width: 720px) {

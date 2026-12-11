@@ -89,8 +89,8 @@ describe("toProblems", () => {
     const { errors } = await bodyResolver("Study")(values, undefined, options);
 
     expect(errors).toMatchObject({
-      publication: { message: "Enter this in the form PMID:22194820." },
-      lab: { message: "Enter this in the form ZFIN:ZDB-LAB-970408-1." },
+      publication: { message: "Use the format PMID:22194820." },
+      lab: { message: "Use the format ZFIN:ZDB-LAB-970408-1." },
     });
   });
 });
