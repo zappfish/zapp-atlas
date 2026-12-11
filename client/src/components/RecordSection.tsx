@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   Count,
   Empty,
+  EmptyError,
   EmptyText,
   EmptyTitle,
   MoreButton,
@@ -63,7 +64,7 @@ const EmptyState = ({
 /** In place of the rows, so a failed load is not mistaken for an empty one. */
 const LoadError = ({ title, onRetry }: { title: string; onRetry?: () => void }) => (
   <Empty role="alert">
-    <EmptyText>Couldn&rsquo;t load the {title.toLowerCase()}.</EmptyText>
+    <EmptyError>Couldn&rsquo;t load the {title.toLowerCase()}.</EmptyError>
     {onRetry && (
       <MoreButton type="button" onClick={onRetry}>
         Try again

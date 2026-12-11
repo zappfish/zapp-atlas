@@ -8,7 +8,7 @@ import {
   ModalForm,
   ModalInput,
   ModalLabel,
-  ModalText,
+  ModalError,
   ModalTitle,
 } from "@/styles/elements";
 
@@ -80,7 +80,7 @@ const EditChemicalForm = ({
         </ModalField>
 
         {updateChemical.error && (
-          <ModalText role="alert">{updateChemical.error.message}</ModalText>
+          <ModalError role="alert">{updateChemical.error.message}</ModalError>
         )}
 
         <ModalActions>

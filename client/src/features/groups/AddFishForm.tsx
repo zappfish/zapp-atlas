@@ -11,6 +11,7 @@ import {
   ModalHead,
   ModalInput,
   ModalLabel,
+  ModalError,
   ModalText,
   ModalTitle,
 } from "@/styles/elements";
@@ -82,7 +83,7 @@ const AddFishForm = ({
             />
           </ModalField>
 
-          {addFish.error && <ModalText role="alert">{addFish.error.message}</ModalText>}
+          {addFish.error && <ModalError role="alert">{addFish.error.message}</ModalError>}
         </ModalBody>
 
         <ModalFoot>

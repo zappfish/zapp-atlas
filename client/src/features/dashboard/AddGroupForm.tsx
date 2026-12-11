@@ -8,7 +8,7 @@ import {
   ModalForm,
   ModalInput,
   ModalLabel,
-  ModalText,
+  ModalError,
   ModalTitle,
 } from "@/styles/elements";
 
@@ -58,7 +58,7 @@ const AddGroupForm = ({
         </ModalField>
 
         {createGroup.error && (
-          <ModalText role="alert">{createGroup.error.message}</ModalText>
+          <ModalError role="alert">{createGroup.error.message}</ModalError>
         )}
 
         <ModalActions>

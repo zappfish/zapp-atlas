@@ -2,6 +2,7 @@ import Modal from "./Modal";
 import {
   ModalActions,
   ModalPanel,
+  ModalError,
   ModalText,
   ModalTitle,
 } from "@/styles/elements";
@@ -35,9 +36,7 @@ const ConfirmDialog = ({
       <ModalTitle>{title}</ModalTitle>
       <ModalText>{message}</ModalText>
 
-      {error && (
-<ModalText role="alert">{error}</ModalText>
-      )}
+      {error && <ModalError role="alert">{error}</ModalError>}
 
       <ModalActions>
         <button className="btn btn--neutral" type="button" onClick={onClose}>
