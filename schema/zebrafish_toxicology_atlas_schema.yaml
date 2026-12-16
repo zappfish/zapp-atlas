@@ -119,6 +119,7 @@ classes:
     description: >-
       What was observed in a treatment group at a particular time: phenotypes, images or both. Its timing places it within the group's exposure history without implying a causal relationship.
     slots:
+      - time
       - stage
       - phenotype
       - image
@@ -140,7 +141,9 @@ classes:
       - vehicle
       - route
       - regimen
+      - exposure_start_time
       - exposure_start_stage
+      - exposure_end_time
       - exposure_end_stage
       - comment
       - exposure_type
@@ -476,6 +479,13 @@ classes:
       numeric_value:
         required: true
 
+  DevelopmentalTime:
+    is_a: QuantityValue
+    description: The reported age of the fish since fertilization, expressed in the original unit.
+    slot_usage:
+      unit:
+        range: DevelopmentalTimeUnitEnum
+        required: true
 
 slots:
   # Identifier slots
@@ -691,6 +701,10 @@ slots:
     inlined_as_list: true
     inlined: true
     multivalued: true
+  time:
+    description: The age of the fish when the observation was made.
+    range: DevelopmentalTime
+    inlined: true
   stage:
     description: >-
       The ZFIN developmental stage of the fish when the observation was made.
@@ -759,6 +773,10 @@ slots:
     multivalued: false
     inlined_as_list: true
     inlined: true
+  exposure_start_time:
+    description: The age of the fish when exposure started.
+    range: DevelopmentalTime
+    inlined: true
   exposure_start_stage:
     description: >-
       The developmental stage of fish when exposure started, as one of ZFIN's
@@ -769,6 +787,10 @@ slots:
       - ZFS
     examples:
       - value: ZFS:0000019
+  exposure_end_time:
+    description: The age of the fish when exposure ended.
+    range: DevelopmentalTime
+    inlined: true
   exposure_end_stage:
     description: >-
       The developmental stage of fish when exposure ended, as one of ZFIN's
@@ -884,6 +906,22 @@ slots:
     pattern: "^.{0,200}$"
 
 enums:
+
+  DevelopmentalTimeUnitEnum:
+    description: Units for reporting the age of fish since fertilization.
+    permissible_values:
+      minute:
+        description: Minutes post-fertilization.
+      hour:
+        description: Hours post-fertilization (hpf).
+      day:
+        description: Days post-fertilization (dpf).
+      week:
+        description: Weeks post-fertilization (wpf).
+      month:
+        description: Months post-fertilization.
+      year:
+        description: Years post-fertilization (ypf).
 
   ControlTypeEnum:
     description: The control roles supported for a treatment group.
