@@ -96,18 +96,18 @@ class StressorChemicalSynonym(Base):
         return f"StressorChemical_synonym(StressorChemical_id={self.StressorChemical_id},synonym={self.synonym},)"
 
 
-class VehicleOfTransmissionSynonym(Base):
+class VehicleSynonym(Base):
     """
     None
     """
 
-    __tablename__ = "VehicleOfTransmission_synonym"
+    __tablename__ = "Vehicle_synonym"
 
-    VehicleOfTransmission_id: Mapped[int] = mapped_column(Integer(), ForeignKey("VehicleOfTransmission.id"), primary_key=True)
+    Vehicle_id: Mapped[int] = mapped_column(Integer(), ForeignKey("Vehicle.id"), primary_key=True)
     synonym: Mapped[str] = mapped_column(Text(), primary_key=True)
 
     def __repr__(self):
-        return f"VehicleOfTransmission_synonym(VehicleOfTransmission_id={self.VehicleOfTransmission_id},synonym={self.synonym},)"
+        return f"Vehicle_synonym(Vehicle_id={self.Vehicle_id},synonym={self.synonym},)"
 
 
 class Study(ZappEntity):
@@ -144,102 +144,99 @@ class Study(ZappEntity):
 
 class Experiment(ZappEntity):
     """
-    A group of observations (phenotypic outcomes and their control) that are linked by a common exposure event and subject, and that are part of a study.
+    A researcher-defined collection of treatment groups within a study, including any associated controls.
     """
 
     __tablename__ = "Experiment"
 
-    standard_rearing_condition: Mapped[bool | None] = mapped_column(Boolean())
-    rearing_condition_comment: Mapped[str | None] = mapped_column(Text())
+    name: Mapped[str | None] = mapped_column(Text())
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
     Study_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Study.id"))
-    fish_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Fish.id"))
-    fish: Mapped[Fish | None] = relationship(foreign_keys=[fish_id])
 
-    # One-To-Many: OneToAnyMapping(source_class='Experiment', source_slot='control', mapping_type=None, target_class='Control', target_slot='Experiment_id', join_class=None, uses_join_table=None, multivalued=False)
-    control: Mapped[list[Control]] = relationship(foreign_keys="[Control.Experiment_id]")
-
-    # One-To-Many: OneToAnyMapping(source_class='Experiment', source_slot='exposure_event', mapping_type=None, target_class='ExposureEvent', target_slot='Experiment_id', join_class=None, uses_join_table=None, multivalued=False)
-    exposure_event: Mapped[list[ExposureEvent]] = relationship(foreign_keys="[ExposureEvent.Experiment_id]")
+    # One-To-Many: OneToAnyMapping(source_class='Experiment', source_slot='treatment_group', mapping_type=None, target_class='TreatmentGroup', target_slot='Experiment_id', join_class=None, uses_join_table=None, multivalued=False)
+    treatment_group: Mapped[list[TreatmentGroup]] = relationship(foreign_keys="[TreatmentGroup.Experiment_id]")
 
     def __repr__(self):
-        return f"Experiment(standard_rearing_condition={self.standard_rearing_condition},rearing_condition_comment={self.rearing_condition_comment},id={self.id},Study_id={self.Study_id},fish_id={self.fish_id},)"
+        return f"Experiment(name={self.name},id={self.id},Study_id={self.Study_id},)"
 
     __mapper_args__ = {"concrete": True}
 
 
-class PhenotypeObservationSet(ZappEntity):
+class TreatmentGroup(ZappEntity):
     """
-    An observation set containing control and phenotypic outcome resulting from an exposure event.
+    A group of fish studied together under the same experimental conditions. A treatment group may serve as a control and may receive no exposure.
     """
 
-    __tablename__ = "PhenotypeObservationSet"
+    __tablename__ = "TreatmentGroup"
 
+    standard_rearing_condition: Mapped[bool | None] = mapped_column(Boolean())
+    rearing_condition_comment: Mapped[str | None] = mapped_column(Text())
+    control_type: Mapped[str | None] = mapped_column(Enum('negative_control', 'vehicle_control', name='ControlTypeEnum'))
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    ExposureEvent_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("ExposureEvent.id"))
+    Experiment_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Experiment.id"))
+    fish_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Fish.id"))
+    fish: Mapped[Fish | None] = relationship(foreign_keys=[fish_id])
 
-    # One-To-Many: OneToAnyMapping(source_class='PhenotypeObservationSet', source_slot='image', mapping_type=None, target_class='Image', target_slot='PhenotypeObservationSet_id', join_class=None, uses_join_table=None, multivalued=False)
-    image: Mapped[list[Image]] = relationship(foreign_keys="[Image.PhenotypeObservationSet_id]")
+    # One-To-Many: OneToAnyMapping(source_class='TreatmentGroup', source_slot='exposure_event', mapping_type=None, target_class='ExposureEvent', target_slot='TreatmentGroup_id', join_class=None, uses_join_table=None, multivalued=False)
+    exposure_event: Mapped[list[ExposureEvent]] = relationship(foreign_keys="[ExposureEvent.TreatmentGroup_id]")
 
-    # One-To-Many: OneToAnyMapping(source_class='PhenotypeObservationSet', source_slot='phenotype', mapping_type=None, target_class='Phenotype', target_slot='PhenotypeObservationSet_id', join_class=None, uses_join_table=None, multivalued=False)
-    phenotype: Mapped[list[Phenotype]] = relationship(foreign_keys="[Phenotype.PhenotypeObservationSet_id]")
-
-    # One-To-Many: OneToAnyMapping(source_class='PhenotypeObservationSet', source_slot='control_image', mapping_type=None, target_class='ControlImage', target_slot='PhenotypeObservationSet_id', join_class=None, uses_join_table=None, multivalued=False)
-    control_image: Mapped[list[ControlImage]] = relationship(foreign_keys="[ControlImage.PhenotypeObservationSet_id]")
+    # One-To-Many: OneToAnyMapping(source_class='TreatmentGroup', source_slot='observation', mapping_type=None, target_class='Observation', target_slot='TreatmentGroup_id', join_class=None, uses_join_table=None, multivalued=False)
+    observation: Mapped[list[Observation]] = relationship(foreign_keys="[Observation.TreatmentGroup_id]")
 
     def __repr__(self):
-        return f"PhenotypeObservationSet(id={self.id},ExposureEvent_id={self.ExposureEvent_id},)"
+        return f"TreatmentGroup(standard_rearing_condition={self.standard_rearing_condition},rearing_condition_comment={self.rearing_condition_comment},control_type={self.control_type},id={self.id},Experiment_id={self.Experiment_id},fish_id={self.fish_id},)"
+
+    __mapper_args__ = {"concrete": True}
+
+
+class Observation(ZappEntity):
+    """
+    What was observed in a treatment group at a particular time: phenotypes, images or both. Its timing places it within the group's exposure history without implying a causal relationship.
+    """
+
+    __tablename__ = "Observation"
+
+    stage: Mapped[str | None] = mapped_column(Text())
+    id: Mapped[int] = mapped_column(Integer(), primary_key=True)
+    TreatmentGroup_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("TreatmentGroup.id"))
+    time_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("DevelopmentalTime.id"))
+    time: Mapped[DevelopmentalTime | None] = relationship(foreign_keys=[time_id])
+
+    # One-To-Many: OneToAnyMapping(source_class='Observation', source_slot='phenotype', mapping_type=None, target_class='Phenotype', target_slot='Observation_id', join_class=None, uses_join_table=None, multivalued=False)
+    phenotype: Mapped[list[Phenotype]] = relationship(foreign_keys="[Phenotype.Observation_id]")
+
+    # One-To-Many: OneToAnyMapping(source_class='Observation', source_slot='image', mapping_type=None, target_class='Image', target_slot='Observation_id', join_class=None, uses_join_table=None, multivalued=False)
+    image: Mapped[list[Image]] = relationship(foreign_keys="[Image.Observation_id]")
+
+    def __repr__(self):
+        return f"Observation(stage={self.stage},id={self.id},TreatmentGroup_id={self.TreatmentGroup_id},time_id={self.time_id},)"
 
     __mapper_args__ = {"concrete": True}
 
 
 class Phenotype(ZappEntity):
     """
-    Any measurable or visible trait change in the subject as a result of exposure.
+    A measurable or visible trait observed in the fish.
     """
 
     __tablename__ = "Phenotype"
 
-    stage: Mapped[str | None] = mapped_column(Text())
     prevalence: Mapped[float | None] = mapped_column(Float())
     severity: Mapped[str | None] = mapped_column(Enum('mild', 'moderate', 'severe', name='SeverityEnum'))
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    PhenotypeObservationSet_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("PhenotypeObservationSet.id"))
+    Observation_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Observation.id"))
     phenotype_term_id_term_uri: Mapped[str | None] = mapped_column(Text(), ForeignKey("PhenotypeTerm.term_uri"))
     phenotype_term_id: Mapped[PhenotypeTerm | None] = relationship(foreign_keys=[phenotype_term_id_term_uri])
 
     def __repr__(self):
-        return f"Phenotype(stage={self.stage},prevalence={self.prevalence},severity={self.severity},id={self.id},PhenotypeObservationSet_id={self.PhenotypeObservationSet_id},phenotype_term_id_term_uri={self.phenotype_term_id_term_uri},)"
-
-    __mapper_args__ = {"concrete": True}
-
-
-class Control(ZappEntity):
-    """
-    A subject serves as a reference for assessing phenotypic outcome in the phenotype observation set.
-    """
-
-    __tablename__ = "Control"
-
-    control_type: Mapped[str | None] = mapped_column(Text())
-    comment: Mapped[str | None] = mapped_column(Text())
-    id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    Experiment_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Experiment.id"))
-    vehicle_if_treated_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("VehicleOfTransmission.id"))
-    vehicle_if_treated: Mapped[VehicleOfTransmission | None] = relationship(foreign_keys=[vehicle_if_treated_id])
-
-    # One-To-Many: OneToAnyMapping(source_class='Control', source_slot='control_image', mapping_type=None, target_class='ControlImage', target_slot='Control_id', join_class=None, uses_join_table=None, multivalued=False)
-    control_image: Mapped[list[ControlImage]] = relationship(foreign_keys="[ControlImage.Control_id]")
-
-    def __repr__(self):
-        return f"Control(control_type={self.control_type},comment={self.comment},id={self.id},Experiment_id={self.Experiment_id},vehicle_if_treated_id={self.vehicle_if_treated_id},)"
+        return f"Phenotype(prevalence={self.prevalence},severity={self.severity},id={self.id},Observation_id={self.Observation_id},phenotype_term_id_term_uri={self.phenotype_term_id_term_uri},)"
 
     __mapper_args__ = {"concrete": True}
 
 
 class ExposureEvent(ZappEntity):
     """
-    An occurrence in a study where a subject is exposed to a stressor under defined conditions.
+    An exposure of a treatment group to one or more stressors, a vehicle, or a combination of the two.
     """
 
     __tablename__ = "ExposureEvent"
@@ -250,23 +247,24 @@ class ExposureEvent(ZappEntity):
     comment: Mapped[str | None] = mapped_column(Text())
     additional_exposure_condition: Mapped[str | None] = mapped_column(Text())
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    Experiment_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Experiment.id"))
+    TreatmentGroup_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("TreatmentGroup.id"))
     regimen_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Regimen.id"))
     regimen: Mapped[Regimen | None] = relationship(foreign_keys=[regimen_id])
+    exposure_start_time_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("DevelopmentalTime.id"))
+    exposure_start_time: Mapped[DevelopmentalTime | None] = relationship(foreign_keys=[exposure_start_time_id])
+    exposure_end_time_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("DevelopmentalTime.id"))
+    exposure_end_time: Mapped[DevelopmentalTime | None] = relationship(foreign_keys=[exposure_end_time_id])
     exposure_type_term_uri: Mapped[str | None] = mapped_column(Text(), ForeignKey("ExposureType.term_uri"))
     exposure_type: Mapped[ExposureType | None] = relationship(foreign_keys=[exposure_type_term_uri])
 
     # One-To-Many: OneToAnyMapping(source_class='ExposureEvent', source_slot='stressor', mapping_type=None, target_class='StressorChemical', target_slot='ExposureEvent_id', join_class=None, uses_join_table=None, multivalued=False)
     stressor: Mapped[list[StressorChemical]] = relationship(foreign_keys="[StressorChemical.ExposureEvent_id]")
 
-    # One-To-Many: OneToAnyMapping(source_class='ExposureEvent', source_slot='vehicle', mapping_type=None, target_class='VehicleOfTransmission', target_slot='ExposureEvent_id', join_class=None, uses_join_table=None, multivalued=False)
-    vehicle: Mapped[list[VehicleOfTransmission]] = relationship(foreign_keys="[VehicleOfTransmission.ExposureEvent_id]")
-
-    # One-To-Many: OneToAnyMapping(source_class='ExposureEvent', source_slot='phenotype_observation', mapping_type=None, target_class='PhenotypeObservationSet', target_slot='ExposureEvent_id', join_class=None, uses_join_table=None, multivalued=False)
-    phenotype_observation: Mapped[list[PhenotypeObservationSet]] = relationship(foreign_keys="[PhenotypeObservationSet.ExposureEvent_id]")
+    # One-To-Many: OneToAnyMapping(source_class='ExposureEvent', source_slot='vehicle', mapping_type=None, target_class='Vehicle', target_slot='ExposureEvent_id', join_class=None, uses_join_table=None, multivalued=False)
+    vehicle: Mapped[list[Vehicle]] = relationship(foreign_keys="[Vehicle.ExposureEvent_id]")
 
     def __repr__(self):
-        return f"ExposureEvent(route={self.route},exposure_start_stage={self.exposure_start_stage},exposure_end_stage={self.exposure_end_stage},comment={self.comment},additional_exposure_condition={self.additional_exposure_condition},id={self.id},Experiment_id={self.Experiment_id},regimen_id={self.regimen_id},exposure_type_term_uri={self.exposure_type_term_uri},)"
+        return f"ExposureEvent(route={self.route},exposure_start_stage={self.exposure_start_stage},exposure_end_stage={self.exposure_end_stage},comment={self.comment},additional_exposure_condition={self.additional_exposure_condition},id={self.id},TreatmentGroup_id={self.TreatmentGroup_id},regimen_id={self.regimen_id},exposure_start_time_id={self.exposure_start_time_id},exposure_end_time_id={self.exposure_end_time_id},exposure_type_term_uri={self.exposure_type_term_uri},)"
 
     __mapper_args__ = {"concrete": True}
 
@@ -296,7 +294,7 @@ class Regimen(ZappEntity):
 
 class StressorChemical(ZappEntity):
     """
-    A chemical that elicits a response (a phenotype) in a subject when encountered through exposure.
+    A chemical whose effects on the subject are being investigated.
     """
 
     __tablename__ = "StressorChemical"
@@ -325,12 +323,12 @@ class StressorChemical(ZappEntity):
     __mapper_args__ = {"concrete": True}
 
 
-class VehicleOfTransmission(ZappEntity):
+class Vehicle(ZappEntity):
     """
-    The substance or medium used to deliver a stressor to a subject during an exposure event.
+    A substance or medium used to deliver a stressor or administered on its own.
     """
 
-    __tablename__ = "VehicleOfTransmission"
+    __tablename__ = "Vehicle"
 
     vehicle_type: Mapped[str] = mapped_column(Enum('acetone', 'acetonitrile', 'bsa', 'butanone_mek', 'cyclodextrin_hpbcd', 'dimethyl_formamide', 'dmso', 'embryonic_media', 'ethanol', 'glycerol', 'isopropanol', 'methanol', 'methylcellulose', 'pbs', 'polyethylene_glycol', 'propylene_glycol', 'solketal', 'water', 'other_not_listed', name='VehicleEnum'))
     chemical_id: Mapped[str | None] = mapped_column(Text())
@@ -344,22 +342,22 @@ class VehicleOfTransmission(ZappEntity):
     concentration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
     concentration: Mapped[QuantityValue | None] = relationship(foreign_keys=[concentration_id])
 
-    synonym_rel: Mapped[list[VehicleOfTransmissionSynonym]] = relationship()
+    synonym_rel: Mapped[list[VehicleSynonym]] = relationship()
     synonym: AssociationProxy[list[str]] = association_proxy(
         "synonym_rel",
         "synonym",
-        creator=lambda x_: VehicleOfTransmissionSynonym(synonym=x_),
+        creator=lambda x_: VehicleSynonym(synonym=x_),
     )
 
     def __repr__(self):
-        return f"VehicleOfTransmission(vehicle_type={self.vehicle_type},chemical_id={self.chemical_id},cas_id={self.cas_id},unrecognized_chemical_name={self.unrecognized_chemical_name},manufacturer={self.manufacturer},unrecognized_manufacturer_name={self.unrecognized_manufacturer_name},comment={self.comment},id={self.id},ExposureEvent_id={self.ExposureEvent_id},concentration_id={self.concentration_id},)"
+        return f"Vehicle(vehicle_type={self.vehicle_type},chemical_id={self.chemical_id},cas_id={self.cas_id},unrecognized_chemical_name={self.unrecognized_chemical_name},manufacturer={self.manufacturer},unrecognized_manufacturer_name={self.unrecognized_manufacturer_name},comment={self.comment},id={self.id},ExposureEvent_id={self.ExposureEvent_id},concentration_id={self.concentration_id},)"
 
     __mapper_args__ = {"concrete": True}
 
 
 class Image(ZappEntity):
     """
-    An image associated with a phenotype observation.
+    An image recorded during an observation.
     """
 
     __tablename__ = "Image"
@@ -369,32 +367,10 @@ class Image(ZappEntity):
     scale_bar: Mapped[str | None] = mapped_column(Text())
     image_scope: Mapped[str | None] = mapped_column(Enum('whole_organism', 'partial_organism', name='ImageScopeEnum'))
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    PhenotypeObservationSet_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("PhenotypeObservationSet.id"))
+    Observation_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Observation.id"))
 
     def __repr__(self):
-        return f"Image(magnification={self.magnification},resolution={self.resolution},scale_bar={self.scale_bar},image_scope={self.image_scope},id={self.id},PhenotypeObservationSet_id={self.PhenotypeObservationSet_id},)"
-
-    __mapper_args__ = {"concrete": True}
-
-
-class ControlImage(ZappEntity):
-    """
-    An image associated with a control, taken at the same developmental stage as the corresponding phenotype observation.
-    """
-
-    __tablename__ = "ControlImage"
-
-    phenotype_id: Mapped[str | None] = mapped_column(Text())
-    magnification: Mapped[str | None] = mapped_column(Text())
-    resolution: Mapped[str | None] = mapped_column(Text())
-    scale_bar: Mapped[str | None] = mapped_column(Text())
-    phenotype_comments: Mapped[str | None] = mapped_column(Text())
-    id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    PhenotypeObservationSet_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("PhenotypeObservationSet.id"))
-    Control_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Control.id"))
-
-    def __repr__(self):
-        return f"ControlImage(phenotype_id={self.phenotype_id},magnification={self.magnification},resolution={self.resolution},scale_bar={self.scale_bar},phenotype_comments={self.phenotype_comments},id={self.id},PhenotypeObservationSet_id={self.PhenotypeObservationSet_id},Control_id={self.Control_id},)"
+        return f"Image(magnification={self.magnification},resolution={self.resolution},scale_bar={self.scale_bar},image_scope={self.image_scope},id={self.id},Observation_id={self.Observation_id},)"
 
     __mapper_args__ = {"concrete": True}
 
@@ -578,6 +554,23 @@ class FishTankEntry(ZappEntity):
 
     def __repr__(self):
         return f"FishTankEntry(nickname={self.nickname},id={self.id},research_group_id={self.research_group_id},fish_id={self.fish_id},)"
+
+    __mapper_args__ = {"concrete": True}
+
+
+class DevelopmentalTime(QuantityValue):
+    """
+    The reported age of the fish since fertilization, expressed in the original unit.
+    """
+
+    __tablename__ = "DevelopmentalTime"
+
+    id: Mapped[int] = mapped_column(Integer(), primary_key=True, autoincrement=True)
+    unit: Mapped[str] = mapped_column(Enum('minute', 'hour', 'day', 'week', 'month', 'year', name='DevelopmentalTimeUnitEnum'))
+    numeric_value: Mapped[float] = mapped_column(Float())
+
+    def __repr__(self):
+        return f"DevelopmentalTime(id={self.id},unit={self.unit},numeric_value={self.numeric_value},)"
 
     __mapper_args__ = {"concrete": True}
 

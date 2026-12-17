@@ -5,15 +5,14 @@ GENERATED FILE. DO NOT EDIT.
 export type ZappEntityId = number;
 export type StudyId = number;
 export type ExperimentId = number;
-export type PhenotypeObservationSetId = number;
+export type TreatmentGroupId = number;
+export type ObservationId = number;
 export type PhenotypeId = number;
-export type ControlId = number;
 export type ExposureEventId = number;
 export type RegimenId = number;
 export type StressorChemicalId = number;
-export type VehicleOfTransmissionId = number;
+export type VehicleId = number;
 export type ImageId = number;
-export type ControlImageId = number;
 export type PhenotypeTermTermUri = string;
 export type ExposureTypeTermUri = string;
 export type FishId = number;
@@ -136,6 +135,34 @@ export enum ManufacturerEnum {
     cole_parmer = "cole_parmer",
     /** Other manufacturer not in the controlled list */
     other_not_listed = "other_not_listed",
+};
+/**
+* Units for reporting the age of fish since fertilization.
+*/
+export enum DevelopmentalTimeUnitEnum {
+    
+    /** Minutes post-fertilization. */
+    minute = "minute",
+    /** Hours post-fertilization (hpf). */
+    hour = "hour",
+    /** Days post-fertilization (dpf). */
+    day = "day",
+    /** Weeks post-fertilization (wpf). */
+    week = "week",
+    /** Months post-fertilization. */
+    month = "month",
+    /** Years post-fertilization (ypf). */
+    year = "year",
+};
+/**
+* The control roles supported for a treatment group.
+*/
+export enum ControlTypeEnum {
+    
+    /** A reference group given neither a stressor nor a vehicle. */
+    negative_control = "negative_control",
+    /** A reference group given the vehicle without the stressor. */
+    vehicle_control = "vehicle_control",
 };
 /**
 * An enumeration of how much of the organism an image shows.
@@ -305,41 +332,54 @@ export interface Study extends ZappEntity {
 
 
 /**
- * A group of observations (phenotypic outcomes and their control) that are linked by a common exposure event and subject, and that are part of a study.
+ * A researcher-defined collection of treatment groups within a study, including any associated controls.
  */
 export interface Experiment extends ZappEntity {
+    /** Name or label of an entity. */
+    name?: string,
+    /** A group of fish participating in the experiment. */
+    treatment_group?: TreatmentGroup[],
+}
+
+
+/**
+ * A group of fish studied together under the same experimental conditions. A treatment group may serve as a control and may receive no exposure.
+ */
+export interface TreatmentGroup extends ZappEntity {
+    /** The fish line or genotype. */
+    fish?: Fish,
     /** An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments. */
     standard_rearing_condition?: boolean,
     /** Comments on rearing conditions, for example, about how conditions deviated from standard parameters. */
     rearing_condition_comment?: string,
-    /** The fish subject of the experiment. */
-    fish?: Fish,
-    /** An observation that serves as the reference for assessing phenotypic outcome. */
-    control?: Control[],
-    /** The exposure event in an experiment. */
+    /** The control role of the treatment group, if any. */
+    control_type?: string,
+    /** An exposure event in the history of the treatment group. */
     exposure_event?: ExposureEvent[],
+    /** What was observed in the treatment group at a particular time. */
+    observation?: Observation[],
 }
 
 
 /**
- * An observation set containing control and phenotypic outcome resulting from an exposure event.
+ * What was observed in a treatment group at a particular time: phenotypes, images or both. Its timing places it within the group's exposure history without implying a causal relationship.
  */
-export interface PhenotypeObservationSet extends ZappEntity {
-    /** Images associated with this observation. */
-    image?: Image[],
+export interface Observation extends ZappEntity {
+    /** The age of the fish when the observation was made. */
+    time?: DevelopmentalTime,
+    /** The ZFIN developmental stage of the fish when the observation was made. */
+    stage?: string,
     /** The phenotype observed. */
     phenotype?: Phenotype[],
-    /** Image associated with this control. */
-    control_image?: ControlImage[],
+    /** Images associated with this observation. */
+    image?: Image[],
 }
 
 
 /**
- * Any measurable or visible trait change in the subject as a result of exposure.
+ * A measurable or visible trait observed in the fish.
  */
 export interface Phenotype extends ZappEntity {
-    /** The developmental stage of fish when the phenotype was observed, as one of ZFIN's stages. */
-    stage?: string,
     /** The percentage of subjects exhibiting this phenotype, from 0 to 100. */
     prevalence?: number,
     /** The intensity of the observed phenotype. */
@@ -350,34 +390,23 @@ export interface Phenotype extends ZappEntity {
 
 
 /**
- * A subject serves as a reference for assessing phenotypic outcome in the phenotype observation set.
- */
-export interface Control extends ZappEntity {
-    /** Type of control (e.g., wildtype vs mutant, treated vs untreated). */
-    control_type?: string,
-    /** The vehicle used in a control. */
-    vehicle_if_treated?: VehicleOfTransmission,
-    /** Additional comments. */
-    comment?: string,
-    /** Image associated with this control. */
-    control_image?: ControlImage[],
-}
-
-
-/**
- * An occurrence in a study where a subject is exposed to a stressor under defined conditions.
+ * An exposure of a treatment group to one or more stressors, a vehicle, or a combination of the two.
  */
 export interface ExposureEvent extends ZappEntity {
-    /** Substance, chemical or toxicant that elicits a response (a phenotype) in a subject when encountered through exposure. */
+    /** A chemical administered to investigate its effects on the treatment group. */
     stressor?: StressorChemical[],
-    /** The substance or medium used to deliver a stressor. */
-    vehicle?: VehicleOfTransmission[],
+    /** The vehicle used in this exposure event. */
+    vehicle?: Vehicle[],
     /** The route of exposure. */
     route?: string,
     /** The regimen for the exposure. */
     regimen?: Regimen,
+    /** The age of the fish when exposure started. */
+    exposure_start_time?: DevelopmentalTime,
     /** The developmental stage of fish when exposure started, as one of ZFIN's stages. */
     exposure_start_stage?: string,
+    /** The age of the fish when exposure ended. */
+    exposure_end_time?: DevelopmentalTime,
     /** The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at. */
     exposure_end_stage?: string,
     /** Additional comments. */
@@ -386,8 +415,6 @@ export interface ExposureEvent extends ZappEntity {
     exposure_type?: ExposureType,
     /** Additional information about the conditions under which exposure event occurred. */
     additional_exposure_condition?: string,
-    /** The phenotype observation resulting from an exposure event. */
-    phenotype_observation?: PhenotypeObservationSet[],
 }
 
 
@@ -409,7 +436,7 @@ export interface Regimen extends ZappEntity {
 
 
 /**
- * A chemical that elicits a response (a phenotype) in a subject when encountered through exposure.
+ * A chemical whose effects on the subject are being investigated.
  */
 export interface StressorChemical extends ZappEntity {
     /** The chemical's ChEBI identifier. */
@@ -432,9 +459,9 @@ export interface StressorChemical extends ZappEntity {
 
 
 /**
- * The substance or medium used to deliver a stressor to a subject during an exposure event.
+ * A substance or medium used to deliver a stressor or administered on its own.
  */
-export interface VehicleOfTransmission extends ZappEntity {
+export interface Vehicle extends ZappEntity {
     /** The type of vehicle used to deliver a stressor, drawn from a controlled vocabulary. */
     vehicle_type: string,
     /** The chemical's ChEBI identifier. */
@@ -457,7 +484,7 @@ export interface VehicleOfTransmission extends ZappEntity {
 
 
 /**
- * An image associated with a phenotype observation.
+ * An image recorded during an observation.
  */
 export interface Image extends ZappEntity {
     /** The factor by which a microscope enlarges the apparent size of a subject compared to its actual size. */
@@ -468,23 +495,6 @@ export interface Image extends ZappEntity {
     scale_bar?: string,
     /** Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region. */
     image_scope?: string,
-}
-
-
-/**
- * An image associated with a control, taken at the same developmental stage as the corresponding phenotype observation.
- */
-export interface ControlImage extends ZappEntity {
-    /** Foreign key reference to the PhenotypeObservationSet uuid (for database representation). */
-    phenotype_id?: string,
-    /** The factor by which a microscope enlarges the apparent size of a subject compared to its actual size. */
-    magnification?: string,
-    /** The level of detail in the image. */
-    resolution?: string,
-    /** Scale bar information, including the physical length it represents and the unit of measurement. */
-    scale_bar?: string,
-    /** Comments about the phenotype in the control image. */
-    phenotype_comments?: string,
 }
 
 
@@ -639,6 +649,13 @@ export interface QuantityValue {
     unit?: string,
     /** The numeric value of the quantity value. */
     numeric_value: number,
+}
+
+
+/**
+ * The reported age of the fish since fertilization, expressed in the original unit.
+ */
+export interface DevelopmentalTime extends QuantityValue {
 }
 
 
