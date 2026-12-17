@@ -82,6 +82,20 @@ class StudyAnnotator(Base):
         return f"Study_annotator(Study_id={self.Study_id},annotator={self.annotator},)"
 
 
+class ObservationHasControl(Base):
+    """
+    None
+    """
+
+    __tablename__ = "Observation_has_control"
+
+    Observation_id: Mapped[int] = mapped_column(Integer(), ForeignKey("Observation.id"), primary_key=True)
+    has_control_id: Mapped[int] = mapped_column(Integer(), ForeignKey("TreatmentGroup.id"), primary_key=True)
+
+    def __repr__(self):
+        return f"Observation_has_control(Observation_id={self.Observation_id},has_control_id={self.has_control_id},)"
+
+
 class StressorChemicalSynonym(Base):
     """
     None
@@ -108,6 +122,20 @@ class VehicleSynonym(Base):
 
     def __repr__(self):
         return f"Vehicle_synonym(Vehicle_id={self.Vehicle_id},synonym={self.synonym},)"
+
+
+class ImageHasControlImage(Base):
+    """
+    None
+    """
+
+    __tablename__ = "Image_has_control_image"
+
+    Image_id: Mapped[int] = mapped_column(Integer(), ForeignKey("Image.id"), primary_key=True)
+    has_control_image_id: Mapped[int] = mapped_column(Integer(), ForeignKey("Image.id"), primary_key=True)
+
+    def __repr__(self):
+        return f"Image_has_control_image(Image_id={self.Image_id},has_control_image_id={self.has_control_image_id},)"
 
 
 class Study(ZappEntity):
@@ -207,6 +235,9 @@ class Observation(ZappEntity):
 
     # One-To-Many: OneToAnyMapping(source_class='Observation', source_slot='image', mapping_type=None, target_class='Image', target_slot='Observation_id', join_class=None, uses_join_table=None, multivalued=False)
     image: Mapped[list[Image]] = relationship(foreign_keys="[Image.Observation_id]")
+
+    # ManyToMany
+    has_control: Mapped[list[TreatmentGroup]] = relationship(secondary="Observation_has_control")
 
     def __repr__(self):
         return f"Observation(stage={self.stage},id={self.id},TreatmentGroup_id={self.TreatmentGroup_id},time_id={self.time_id},)"
@@ -368,6 +399,9 @@ class Image(ZappEntity):
     image_scope: Mapped[str | None] = mapped_column(Enum('whole_organism', 'partial_organism', name='ImageScopeEnum'))
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
     Observation_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Observation.id"))
+
+    # ManyToMany
+    has_control_image: Mapped[list[Image]] = relationship(secondary="Image_has_control_image")
 
     def __repr__(self):
         return f"Image(magnification={self.magnification},resolution={self.resolution},scale_bar={self.scale_bar},image_scope={self.image_scope},id={self.id},Observation_id={self.Observation_id},)"

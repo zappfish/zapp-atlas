@@ -373,6 +373,8 @@ export interface Observation extends ZappEntity {
     phenotype?: Phenotype[],
     /** Images associated with this observation. */
     image?: Image[],
+    /** A treatment group used as a control for this observation. */
+    has_control?: TreatmentGroupId[],
 }
 
 
@@ -495,6 +497,8 @@ export interface Image extends ZappEntity {
     scale_bar?: string,
     /** Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region. */
     image_scope?: string,
+    /** An image of a control group selected for visual comparison with this image. */
+    has_control_image?: ImageId[],
 }
 
 

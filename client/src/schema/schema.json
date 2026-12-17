@@ -580,6 +580,16 @@
       "additionalProperties": false,
       "description": "An image recorded during an observation.",
       "properties": {
+        "has_control_image": {
+          "description": "An image of a control group selected for visual comparison with this image.",
+          "items": {
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "id": {
           "description": "Auto-generated integer identifier.",
           "readOnly": true,
@@ -676,6 +686,16 @@
       "additionalProperties": false,
       "description": "What was observed in a treatment group at a particular time: phenotypes, images or both. Its timing places it within the group's exposure history without implying a causal relationship.",
       "properties": {
+        "has_control": {
+          "description": "A treatment group used as a control for this observation.",
+          "items": {
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "id": {
           "description": "Auto-generated integer identifier.",
           "readOnly": true,

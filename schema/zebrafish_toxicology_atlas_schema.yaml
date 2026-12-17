@@ -123,6 +123,7 @@ classes:
       - stage
       - phenotype
       - image
+      - has_control
 
   Phenotype:
     is_a: ZappEntity
@@ -253,6 +254,7 @@ classes:
       - resolution
       - scale_bar
       - image_scope
+      - has_control_image
 
   # Ontology entities (string URI identifiers)
   PhenotypeTerm:
@@ -689,6 +691,16 @@ slots:
   reagent_type:
     description: What kind of reagent it is.
     range: ReagentTypeEnum
+  has_control:
+    description: A treatment group used as a control for this observation.
+    range: TreatmentGroup
+    multivalued: true
+    inlined: false
+  has_control_image:
+    description: An image of a control group selected for visual comparison with this image.
+    range: Image
+    multivalued: true
+    inlined: false
   image:
     description: Images associated with this observation.
     range: Image

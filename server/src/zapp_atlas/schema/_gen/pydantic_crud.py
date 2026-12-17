@@ -979,6 +979,7 @@ class Observation(ZappEntity):
          'id_prefixes': ['ZFS']} })
     phenotype: Optional[list[Phenotype]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
     image: Optional[list[Image]] = Field(default=None, description="""Images associated with this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    has_control: Optional[list[int]] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -992,6 +993,7 @@ class ObservationInput(ConfiguredBaseModel):
          'examples': [{'value': 'ZFS:0000035'}],
          'id_prefixes': ['ZFS']} })
     phenotype: Optional[list[PhenotypeInput]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    has_control: Optional[list[int]] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
 
 
 class ObservationRead(ReadBaseModel):
@@ -1004,6 +1006,7 @@ class ObservationRead(ReadBaseModel):
          'id_prefixes': ['ZFS']} })
     phenotype: Optional[list[PhenotypeRead]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
     image: Optional[list[ImageRead]] = Field(default=None, description="""Images associated with this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    has_control: Annotated[Optional[list[int]], Field(validation_alias="has_control_id")] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -1017,6 +1020,7 @@ class ObservationSummary(ReadBaseModel):
          'examples': [{'value': 'ZFS:0000035'}],
          'id_prefixes': ['ZFS']} })
     phenotype: Optional[list[PhenotypeRead]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    has_control: Annotated[Optional[list[int]], Field(validation_alias="has_control_id")] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -1317,6 +1321,7 @@ class Image(ZappEntity):
     resolution: Optional[str] = Field(default=None, description="""The level of detail in the image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     scale_bar: Optional[str] = Field(default=None, description="""Scale bar information, including the physical length it represents and the unit of measurement.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     image_scope: Optional[ImageScopeEnum] = Field(default=None, description="""Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
+    has_control_image: Optional[list[int]] = Field(default=None, description="""An image of a control group selected for visual comparison with this image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -1329,6 +1334,7 @@ class ImageInput(ConfiguredBaseModel):
     resolution: Optional[str] = Field(default=None, description="""The level of detail in the image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     scale_bar: Optional[str] = Field(default=None, description="""Scale bar information, including the physical length it represents and the unit of measurement.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     image_scope: Optional[ImageScopeEnum] = Field(default=None, description="""Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
+    has_control_image: Optional[list[int]] = Field(default=None, description="""An image of a control group selected for visual comparison with this image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
 
 
 class ImageRead(ReadBaseModel):
@@ -1339,6 +1345,7 @@ class ImageRead(ReadBaseModel):
     resolution: Optional[str] = Field(default=None, description="""The level of detail in the image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     scale_bar: Optional[str] = Field(default=None, description="""Scale bar information, including the physical length it represents and the unit of measurement.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     image_scope: Optional[ImageScopeEnum] = Field(default=None, description="""Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
+    has_control_image: Annotated[Optional[list[int]], Field(validation_alias="has_control_image_id")] = Field(default=None, description="""An image of a control group selected for visual comparison with this image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
