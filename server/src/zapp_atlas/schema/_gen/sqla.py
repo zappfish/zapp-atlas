@@ -401,7 +401,7 @@ class Image(ZappEntity):
     Observation_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Observation.id"))
 
     # ManyToMany
-    control_images: Mapped[list[Image]] = relationship(secondary="Image_control_images")
+    control_images: Mapped[list[Image]] = relationship(secondary="Image_control_images", primaryjoin="Image.id == Image_control_images.c.Image_id", secondaryjoin="Image.id == Image_control_images.c.control_images_id")
 
     def __repr__(self):
         return f"Image(magnification={self.magnification},resolution={self.resolution},scale_bar={self.scale_bar},image_scope={self.image_scope},id={self.id},Observation_id={self.Observation_id},)"

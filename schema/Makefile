@@ -30,10 +30,12 @@ $(PYDANTIC_CRUD_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(META_OUTPUT)
 	echo "# GENERATED FILE. DO NOT EDIT." > $@
 	uv run python -m zapp_schema.crud_pydanticgen $< >> $@
 
-$(SQLA_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS)
+# The post-processor writes out the joins SQLAlchemy cannot work out for
+# itself -- see zapp_schema/sqla_post.py.
+$(SQLA_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) src/zapp_schema/sqla_post.py
 	mkdir -p $(@D)
 	echo "# GENERATED FILE. DO NOT EDIT." > $@
-	uv run gen-sqla --declarative --sqla-style 2 $< >> $@
+	uv run gen-sqla --declarative --sqla-style 2 $< | uv run python -m zapp_schema.sqla_post $< >> $@
 
 # The post-processor gives identifier aliases their real type -- see
 # zapp_schema/typescript_post.py.
