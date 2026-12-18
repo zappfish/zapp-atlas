@@ -11,6 +11,10 @@ JSON_SCHEMA_OUTPUT := ../client/src/schema/schema.json
 # shipping an empty artifact. Delete such targets so the next run rebuilds.
 .DELETE_ON_ERROR:
 
+# A generator piped into its post-processor fails the recipe when it fails,
+# whatever the post-processor makes of what it was sent.
+SHELL := bash -o pipefail
+
 # Files imported by the main schema — a change here must also trigger regen.
 SCHEMA_IMPORTS := chemical_enums.yaml
 
