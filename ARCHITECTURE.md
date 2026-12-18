@@ -303,7 +303,11 @@ bundle the sample studies are skipped with a warning. One whose publication
 is already stored is left as it is.
 
 Images are stored either on the local filesystem
-or in an S3-compatible bucket, selected by settings. All configuration is
+or in an S3-compatible bucket, selected by settings. Either is private: an
+image's file is reached only through `GET /api/images/{id}`, which applies the
+study's read rule and then sends the file or, from a bucket, redirects to a
+URL signed for a minute. The bucket itself must not be publicly readable, and
+the upload directory is not one the app serves. All configuration is
 environment-driven (`ZAPP_`-prefixed, see `settings.py` / `server/.env.default`).
 
 ## Schema and code generation — the single source of truth
