@@ -7,6 +7,11 @@ carry because the server works it out (``SlotKind.DERIVED``) is set by the
 class's entry in ``_DERIVE``. A link to rows that exist in their own right
 (``SlotKind.LINK``) is made by an entry in ``_LINK``, once the rows it is
 between are there.
+
+What a row owns is replaced when the row is saved again, with one exception:
+the rows of a list the layout says is given in full keep their ids. An entry
+of such a list names the saved row it is, and that row is changed in place,
+so what hangs from it by another route (an observation's images) stays.
 """
 
 from collections.abc import Callable, Iterator
@@ -19,7 +24,7 @@ from sqlalchemy.orm import Session
 from zapp_atlas.api.controls import link_controls, no_control_images_yet
 from zapp_atlas.api.errors import SchemaRuleViolation, at
 from zapp_atlas.api.fish import describe_from_zfin
-from zapp_atlas.api.layout import RECONCILED, Slot, SlotKind, layout
+from zapp_atlas.api.layout import Slot, SlotKind, layout
 from zapp_atlas.api.stages import check_order
 from zapp_atlas.api.terms import checked, term_values
 from zapp_atlas.schema import sqla
@@ -43,14 +48,7 @@ _LINK: dict[str, Callable[[Session, Base, BaseModel], None]] = {
 
 
 def build(session: Session, class_name: str, body: BaseModel) -> Base:
-    """A new row for ``body``, with everything it owns.
-
-    An entry that says which saved row it is cannot be a new one.
-    """
-    if class_name in RECONCILED and (body.id or 0) > 0:
-        raise SchemaRuleViolation(
-            f"{class_name}: nothing saved here has the id {body.id}.", ("id",)
-        )
+    """A new row for ``body``, with everything it owns."""
     row = getattr(sqla, class_name)()
     assign(session, class_name, row, body)
     return row
@@ -59,13 +57,18 @@ def build(session: Session, class_name: str, body: BaseModel) -> Base:
 def assign(session: Session, class_name: str, row: Base, body: BaseModel) -> None:
     """Make ``row`` say what ``body`` says.
 
-    Everything the row owned before is replaced, and the cascades declared in
-    ``schema.constraints`` delete what is left behind. A resource beneath this
-    one is not part of a body and is left alone.
+    What the row owned before and the body does not keep is replaced, and the
+    cascades declared in ``schema.constraints`` delete what is left behind. A
+    resource beneath this one is not part of a body and is left alone.
     """
     for slot in layout().stored_slots(class_name):
+        sent = getattr(body, slot.name)
         with at(slot.name):
-            setattr(row, slot.attribute, _stored(session, slot, getattr(body, slot.name)))
+            if layout().is_replacement_list(slot):
+                stored = _reconciled(session, slot, getattr(row, slot.attribute), sent)
+            else:
+                stored = _stored(session, slot, sent)
+            setattr(row, slot.attribute, stored)
     _check_rules(class_name, row)
     if class_name in _DERIVE:
         _DERIVE[class_name](session, row)
@@ -87,12 +90,55 @@ def _stored(session: Session, slot: Slot, value: object) -> object:
         for index, item in enumerate(value or []):
             with at(index):
                 stored.append(convert(item))
-        if layout().is_replacement_list(slot):
-            # The list is given in full, so where a row stands in it is its place.
-            for position, row in enumerate(stored):
-                row.position = position
         return stored
     return None if value is None else convert(value)
+
+
+def _reconciled(
+    session: Session, slot: Slot, held: list[Base], entries: list[BaseModel]
+) -> list[Base]:
+    """The rows of a list given in full, in the order given.
+
+    An entry with the id of a row the list holds is that row, changed to say
+    what the entry says. An entry with no id, or a key below zero, is a new
+    row. An id is good only for the list it was saved in: one from anywhere
+    else is refused in the same words as one that was never assigned.
+    """
+    saved = {row.id: row for row in held}
+    rows: list[Base] = []
+    for position, entry in enumerate(entries):
+        with at(position):
+            if entry.id is None or entry.id < 0:
+                row = build(session, slot.range, entry)
+            elif entry.id not in saved:
+                raise SchemaRuleViolation(
+                    f"{slot.range}: nothing saved here has the id {entry.id}.", ("id",)
+                )
+            elif saved[entry.id] in rows:
+                raise SchemaRuleViolation(
+                    f"{slot.range}: the id {entry.id} is given twice.", ("id",)
+                )
+            else:
+                row = saved[entry.id]
+                assign(session, slot.range, row, entry)
+            # The list is given in full, so where a row stands in it is its place.
+            row.position = position
+            rows.append(row)
+    return rows
+
+
+def omitted(class_name: str, row: Base, body: BaseModel) -> Iterator[tuple[str, Base]]:
+    """The saved rows ``body`` leaves out of the lists it gives in full, with
+    the class of each. Saving the body deletes them and all they hold."""
+    for slot in layout().stored_slots(class_name):
+        if not layout().is_replacement_list(slot):
+            continue
+        kept = {entry.id: entry for entry in getattr(body, slot.name)}
+        for held in getattr(row, slot.attribute):
+            if held.id in kept:
+                yield from omitted(slot.range, held, kept[held.id])
+            else:
+                yield slot.range, held
 
 
 def _value(session: Session, slot: Slot, value: object) -> object:

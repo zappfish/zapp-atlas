@@ -8,7 +8,7 @@ from support import comparable
 
 from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.api.layout import RESOURCES, layout
-from zapp_atlas.api.tree import assign, build, images_within, study_of
+from zapp_atlas.api.tree import assign, build, images_within, omitted, study_of
 from zapp_atlas.schema import models, sqla
 
 # The one thing a body of required slots alone cannot satisfy: the rule that an
@@ -144,3 +144,123 @@ def test_the_rows_of_a_list_given_in_full_are_stored_in_its_order(session: Sessi
     for stored in experiment.treatment_groups:
         assert [e.position for e in stored.exposures] == [0, 1]
         assert [o.position for o in stored.observations] == [0, 1, 2]
+
+
+def _experiment(*groups: dict) -> models.ExperimentInput:
+    return models.ExperimentInput.model_validate({"treatment_groups": list(groups)})
+
+
+def _group(*, id: int | None = None, exposures: int = 0, observations: int = 0) -> dict:
+    return {
+        "id": id,
+        "exposures": [{} for _ in range(exposures)],
+        "observations": [{} for _ in range(observations)],
+    }
+
+
+@pytest.fixture
+def saved(session: Session) -> sqla.Experiment:
+    """An experiment of two groups, the first with two exposures and two observations."""
+    experiment = build(
+        session, "Experiment", _experiment(_group(exposures=2, observations=2), _group())
+    )
+    session.add(experiment)
+    session.flush()
+    return experiment
+
+
+def test_an_entry_that_names_a_saved_row_changes_it_in_place(
+    session: Session, saved: sqla.Experiment
+) -> None:
+    first, second = saved.treatment_groups
+    exposures, observations = list(first.exposures), list(first.observations)
+    body = _experiment(
+        {**_group(id=second.id), "rearing_condition_comment": "moved up"},
+        {
+            "id": first.id,
+            # The two exposures swapped, and a new observation between the old.
+            "exposures": [{"id": exposures[1].id}, {"id": exposures[0].id, "comment": "first"}],
+            "observations": [{"id": observations[0].id}, {}, {"id": observations[1].id}],
+        },
+        _group(),
+    )
+
+    assign(session, "Experiment", saved, body)
+    session.flush()
+    session.expire_all()
+
+    assert saved.treatment_groups[:2] == [second, first]
+    assert second.rearing_condition_comment == "moved up"
+    assert first.exposures == [exposures[1], exposures[0]]
+    assert exposures[0].comment == "first"
+    old, new, older = first.observations
+    assert (old, older) == tuple(observations)
+    assert new.id > max(o.id for o in observations)
+    assert saved.treatment_groups[2].id > max(first.id, second.id)
+    assert [g.position for g in saved.treatment_groups] == [0, 1, 2]
+    assert [o.position for o in first.observations] == [0, 1, 2]
+
+
+def test_a_saved_row_no_entry_names_is_deleted_with_what_it_holds(
+    session: Session, saved: sqla.Experiment
+) -> None:
+    first, second = saved.treatment_groups
+    kept = first.observations[1]
+    body = _experiment({"id": first.id, "exposures": [], "observations": [{"id": kept.id}]})
+
+    left_out = [(name, row.id) for name, row in omitted("Experiment", saved, body)]
+    assign(session, "Experiment", saved, body)
+    session.flush()
+    session.expire_all()
+
+    assert saved.treatment_groups == [first]
+    assert first.observations == [kept]
+    assert session.scalars(select(sqla.ExposureEvent)).all() == []
+    assert session.get(sqla.TreatmentGroup, second.id) is None
+    assert sorted(left_out) == sorted(
+        [
+            ("TreatmentGroup", second.id),
+            ("Observation", kept.id - 1),
+            *(("ExposureEvent", exposure_id) for exposure_id in (1, 2)),
+        ]
+    )
+
+
+def test_an_id_is_good_only_for_the_list_it_was_saved_in(
+    session: Session, saved: sqla.Experiment
+) -> None:
+    first, second = saved.treatment_groups
+    exposure, observation = first.exposures[0], first.observations[0]
+    kept = {"id": first.id, "exposures": [], "observations": []}
+
+    def refused(*groups: dict) -> tuple[str, tuple]:
+        with pytest.raises(SchemaRuleViolation) as raised:
+            assign(session, "Experiment", saved, _experiment(*groups))
+        session.rollback()
+        return str(raised.value), raised.value.loc
+
+    unknown = refused({**kept, "id": 999})
+    assert unknown[1] == ("treatment_groups", 0, "id")
+    # A row saved under another parent is refused as one that does not exist is.
+    moved = refused(kept, {"id": second.id, "exposures": [{"id": exposure.id}], "observations": []})
+    assert moved[1] == ("treatment_groups", 1, "exposures", 0, "id")
+    assert moved[0].replace(str(exposure.id), "N") == unknown[0].replace(
+        "TreatmentGroup", "ExposureEvent"
+    ).replace("999", "N")
+    # An exposure's id is not an observation's.
+    assert refused({**kept, "observations": [{"id": observation.id + 50}]})[1] == (
+        "treatment_groups",
+        0,
+        "observations",
+        0,
+        "id",
+    )
+    twice = refused(kept, kept)
+    assert twice[1] == ("treatment_groups", 1, "id")
+    assert "twice" in twice[0]
+
+
+def test_a_new_row_has_no_saved_id(session: Session) -> None:
+    with pytest.raises(SchemaRuleViolation) as raised:
+        build(session, "Experiment", _experiment(_group(), _group(id=1)))
+    assert raised.value.loc == ("treatment_groups", 1, "id")
