@@ -407,7 +407,7 @@ export interface ExposureEvent extends ZappEntity {
     exposure_start_time?: DevelopmentalTime,
     /** The developmental stage of fish when exposure started, as one of ZFIN's stages. */
     exposure_start_stage?: string,
-    /** The age of the fish when exposure ended. */
+    /** The age of the fish when exposure ended. Not one earlier than the age it started at. */
     exposure_end_time?: DevelopmentalTime,
     /** The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at. */
     exposure_end_stage?: string,

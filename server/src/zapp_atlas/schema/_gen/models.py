@@ -754,7 +754,7 @@ class ExposureEvent(ZappEntity):
     exposure_start_stage: Optional[str] = Field(default=None, description="""The developmental stage of fish when exposure started, as one of ZFIN's stages.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent'],
          'examples': [{'value': 'ZFS:0000019'}],
          'id_prefixes': ['ZFS']} })
-    exposure_end_time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when exposure ended.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
+    exposure_end_time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when exposure ended. Not one earlier than the age it started at.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     exposure_end_stage: Optional[str] = Field(default=None, description="""The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent'],
          'examples': [{'value': 'ZFS:0000037'}],
          'id_prefixes': ['ZFS']} })
@@ -1509,7 +1509,7 @@ class ExposureEventInput(ConfiguredBaseModel):
     exposure_start_stage: Optional[str] = Field(default=None, description="""The developmental stage of fish when exposure started, as one of ZFIN's stages.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent'],
          'examples': [{'value': 'ZFS:0000019'}],
          'id_prefixes': ['ZFS']} })
-    exposure_end_time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when exposure ended.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
+    exposure_end_time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when exposure ended. Not one earlier than the age it started at.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     exposure_end_stage: Optional[str] = Field(default=None, description="""The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent'],
          'examples': [{'value': 'ZFS:0000037'}],
          'id_prefixes': ['ZFS']} })

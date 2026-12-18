@@ -796,7 +796,9 @@ slots:
     examples:
       - value: ZFS:0000019
   exposure_end_time:
-    description: The age of the fish when exposure ended.
+    description: >-
+      The age of the fish when exposure ended. Not one earlier than the age
+      it started at.
     range: DevelopmentalTime
     inlined: true
   exposure_end_stage:

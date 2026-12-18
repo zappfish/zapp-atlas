@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from zapp_atlas.api.errors import SchemaRuleViolation, at
 from zapp_atlas.api.fish import describe_from_zfin
 from zapp_atlas.api.layout import Slot, SlotKind, layout
-from zapp_atlas.api.stages import check_stage_order
+from zapp_atlas.api.stages import check_order
 from zapp_atlas.api.terms import checked, term_values
 from zapp_atlas.schema import sqla
 from zapp_atlas.schema.meta import CLASSES
@@ -29,7 +29,7 @@ from zapp_atlas.schema.sqla import Base
 # derived slots are set, or a rule the schema cannot state is checked.
 _DERIVE: dict[str, Callable[[Session, Base], None]] = {
     "Fish": describe_from_zfin,
-    "ExposureEvent": check_stage_order,
+    "ExposureEvent": check_order,
 }
 
 

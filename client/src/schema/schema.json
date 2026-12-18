@@ -315,7 +315,7 @@
               "type": "null"
             }
           ],
-          "description": "The age of the fish when exposure ended."
+          "description": "The age of the fish when exposure ended. Not one earlier than the age it started at."
         },
         "exposure_start_stage": {
           "description": "The developmental stage of fish when exposure started, as one of ZFIN's stages.",

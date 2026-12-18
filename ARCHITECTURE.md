@@ -500,7 +500,8 @@ by its ZFS id. `zfin.db` has each stage's hours post fertilization, served at
 `GET /api/zfin/stages`. The form takes a time and stores the stage it falls
 in, and the server refuses an exposure whose end stage is before its start
 stage (`api/stages.py`), a rule about two slots that the schema cannot
-state.
+state. It refuses one whose end age is before its start age too, whatever
+units the two are in: a month is counted as 30 days and a year as 365.
 
 ### Reference data for the fish picker
 
