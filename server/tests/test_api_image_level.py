@@ -8,13 +8,17 @@ from sampling import sample
 from support import (
     OUTSIDER,
     PNG,
+    as_body,
     comparable,
     item_url,
     only_group,
+    put_experiment,
     signin,
     signout,
     upload,
 )
+
+from zapp_atlas.db.image_storage import LocalFilesystemStorage
 
 
 @pytest.fixture
@@ -84,6 +88,60 @@ class TestWithASmallUploadLimit:
     def test_an_oversized_file_is_refused(self, client: TestClient, tree: dict) -> None:
         assert upload(client, tree["Observation"]["id"]).status_code == 413
         assert not _stored_files(client)
+
+
+@pytest.mark.parametrize(
+    ("start", "served_as"),
+    [
+        (b"\xff\xd8\xff\xe0", "image/jpeg"),
+        (b"II*\x00", "image/tiff"),
+        (b"MM\x00*", "image/tiff"),
+    ],
+)
+def test_an_upload_is_typed_by_its_bytes_not_its_header(
+    client: TestClient, tree: dict, start: bytes, served_as: str
+) -> None:
+    """Some systems send a .tif with no type at all."""
+    res = client.post(
+        f"/api/observations/{tree['Observation']['id']}/images",
+        files={"file": ("fish", start + b"...", "application/octet-stream")},
+    )
+    assert res.status_code == 201, res.text
+
+    fetched = client.get(item_url("Image", res.json()["id"]))
+    assert fetched.headers["content-type"] == served_as
+
+
+@pytest.mark.usefixtures("group")
+def test_an_observation_or_image_that_is_not_there_is_a_404(client: TestClient) -> None:
+    assert upload(client, 999999).status_code == 404
+    assert client.get(item_url("Image", 999999)).status_code == 404
+
+
+def test_an_upload_the_storage_refuses_leaves_no_image(
+    client: TestClient, tree: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    study, experiment = tree["Study"]["id"], tree["Experiment"]
+    observation = tree["Observation"]["id"]
+    history = client.get(f"/api/studies/{study}/revisions").json()
+
+    def full(*_args: object) -> None:
+        raise OSError("No space left on device")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(LocalFilesystemStorage, "put", full)
+        with pytest.raises(OSError, match="No space left"):
+            upload(client, observation)
+
+    read = client.get(item_url("Experiment", experiment["id"])).json()
+    assert only_group(read)["observations"][0]["images"] == []
+    assert client.get(f"/api/studies/{study}/revisions").json() == history
+
+    # Sent again, it is stored, and the experiment did not have to be saved first.
+    again = upload(client, observation)
+    assert again.status_code == 201, again.text
+    assert client.get(item_url("Image", again.json()["id"])).content == PNG
+    assert put_experiment(client, experiment, as_body("Experiment", experiment)).status_code == 200
 
 
 def test_an_unknown_field_is_refused(client: TestClient, tree: dict) -> None:
