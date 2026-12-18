@@ -15,13 +15,13 @@ from zapp_atlas.api.deps import SessionDep, SettingsDep, StorageDep
 from zapp_atlas.api.resources import readable, writable
 from zapp_atlas.api.services import levels
 from zapp_atlas.schema.pydantic_crud import ImageInput, ImageRead
-from zapp_atlas.schema.sqla import Image, PhenotypeObservationSet
+from zapp_atlas.schema.sqla import Image, Observation
 
 router = APIRouter(tags=["images"])
 
 Readable = Annotated[Image, readable("Image")]
 Writable = Annotated[Image, writable("Image")]
-WritableParent = Annotated[PhenotypeObservationSet, writable("PhenotypeObservationSet")]
+WritableParent = Annotated[Observation, writable("Observation")]
 
 
 class ImageType(StrEnum):

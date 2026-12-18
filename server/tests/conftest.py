@@ -153,7 +153,8 @@ def group(client: TestClient) -> int:
 
 @pytest.fixture
 def tree(client: TestClient, group: int) -> dict[str, dict]:
-    """One row of every JSON level, each inside the one before, as created."""
+    """A published study and an experiment in it, with one row of every class
+    the experiment owns, as created."""
     from support import make_tree
 
     return make_tree(client, group)

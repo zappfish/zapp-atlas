@@ -81,12 +81,13 @@ with data to keep. Once something is, a schema change is not finished until
 that database can take it, and that is the time to adopt Alembic.
 
 **Hand-written API code names generated classes and never lists their
-fields.** The study tree is saved one level at a time (study, experiment,
-exposure event, observation, image). `api/layout.py` names the levels, and
-what each one owns is read from the schema, so a slot added to the YAML is
-accepted, stored and returned with no Python edit. If you find yourself
-copying slot names into a router or service, change the generic code in
-`api/tree.py` instead. A new class has to be placed in `api/layout.py`, or
+fields.** Three classes of the study tree are saved through routes of their
+own: a study, an experiment with everything it owns (treatment groups, their
+exposure events and observations), and an image. `api/layout.py` names those
+resources, and what each one owns is read from the schema, so a slot added to
+the YAML is accepted, stored and returned with no Python edit. If you find
+yourself copying slot names into a router or service, change the generic code
+in `api/tree.py` instead. A new class has to be placed in `api/layout.py`, or
 `tests/test_api_layout.py` fails.
 
 **Routes take the row they work on from `api/resources.py`.** `readable(...)`

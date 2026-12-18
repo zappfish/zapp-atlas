@@ -9,11 +9,11 @@ check a violation surfaces as 422 rather than escaping as a 500.
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
-from support import study_fields
+from support import add_experiment, study_fields
 
 from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.api.tree import build
-from zapp_atlas.schema.pydantic_crud import StressorChemicalInput, VehicleOfTransmissionInput
+from zapp_atlas.schema.pydantic_crud import StressorChemicalInput, VehicleInput
 
 
 def test_stressor_must_have_chemical_id_or_unrecognized_name(session: Session) -> None:
@@ -53,21 +53,19 @@ def test_other_not_listed_vehicle_needs_a_name(session: Session) -> None:
     with pytest.raises(SchemaRuleViolation):
         build(
             session,
-            "VehicleOfTransmission",
-            VehicleOfTransmissionInput(vehicle_type="other_not_listed"),
+            "Vehicle",
+            VehicleInput(vehicle_type="other_not_listed"),
         )
 
     vehicle = build(
         session,
-        "VehicleOfTransmission",
-        VehicleOfTransmissionInput(
-            vehicle_type="other_not_listed", unrecognized_chemical_name="odd buffer"
-        ),
+        "Vehicle",
+        VehicleInput(vehicle_type="other_not_listed", unrecognized_chemical_name="odd buffer"),
     )
     assert vehicle.unrecognized_chemical_name == "odd buffer"
 
 
-def _experiment(client: TestClient, group: int) -> int:
+def _study(client: TestClient, group: int) -> int:
     study = client.post(
         "/api/studies",
         json={
@@ -76,15 +74,7 @@ def _experiment(client: TestClient, group: int) -> int:
             **study_fields(group),
         },
     ).json()
-    exp = client.post(
-        f"/api/studies/{study['id']}/experiments",
-        json={
-            "standard_rearing_condition": True,
-            "fish": {"background_zfin_id": "ZFIN:ZDB-GENO-960809-7", "background_name": "AB"},
-            "control": [],
-        },
-    ).json()
-    return exp["id"]
+    return study["id"]
 
 
 @pytest.mark.parametrize(
@@ -106,30 +96,28 @@ def _experiment(client: TestClient, group: int) -> int:
 def test_rule_violations_are_422_not_500(
     client: TestClient, group: int, stressor: dict, vehicle: dict | None
 ) -> None:
-    payload: dict = {"stressor": [stressor]}
+    exposure: dict = {"stressors": [stressor]}
     if vehicle is not None:
-        payload["vehicle"] = [vehicle]
+        exposure["vehicles"] = [vehicle]
 
-    res = client.post(f"/api/experiments/{_experiment(client, group)}/exposures", json=payload)
+    res = add_experiment(client, _study(client, group), exposures=[exposure])
 
     assert res.status_code == 422, res.text
 
 
 def test_a_fully_named_escape_hatch_entry_is_accepted(client: TestClient, group: int) -> None:
-    res = client.post(
-        f"/api/experiments/{_experiment(client, group)}/exposures",
-        json={
-            "vehicle": [
-                {"vehicle_type": "other_not_listed", "unrecognized_chemical_name": "odd buffer"}
-            ],
-            "stressor": [
-                {
-                    "chemical_id": "CHEBI:16236",
-                    "manufacturer": "other_not_listed",
-                    "unrecognized_manufacturer_name": "Acme Reagents",
-                }
-            ],
-        },
-    )
+    exposure = {
+        "vehicles": [
+            {"vehicle_type": "other_not_listed", "unrecognized_chemical_name": "odd buffer"}
+        ],
+        "stressors": [
+            {
+                "chemical_id": "CHEBI:16236",
+                "manufacturer": "other_not_listed",
+                "unrecognized_manufacturer_name": "Acme Reagents",
+            }
+        ],
+    }
+    res = add_experiment(client, _study(client, group), exposures=[exposure])
 
     assert res.status_code == 201, res.text

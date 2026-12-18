@@ -1,4 +1,4 @@
-"""Creating, replacing and deleting a level of the study tree.
+"""Creating, replacing and deleting a resource of the study tree.
 
 Every change is recorded: after it, the whole study is snapshotted as a new
 revision, so a study's history can be read back however many separate saves
@@ -31,39 +31,39 @@ def image_key(image_id: int) -> str:
 
 
 def create(
-    session: Session, level_name: str, body: BaseModel, *, parent: Base | None, by: OrcidIdentity
+    session: Session, class_name: str, body: BaseModel, *, parent: Base | None, by: OrcidIdentity
 ) -> Base:
-    """Store a new row of a level, inside ``parent`` unless it is the outermost."""
+    """Store a new row of a resource, inside ``parent`` unless it is a study."""
     with _conflicts(session):
-        row = build(session, level_name, body)
+        row = build(session, class_name, body)
         if parent is None:
             session.add(row)
         else:
-            getattr(parent, layout().levels[level_name].slot_in_parent).append(row)
+            getattr(parent, layout().container(class_name).slot).append(row)
         session.flush()
-    _record(session, study_of(session, level_name, row), by)
+    _record(session, study_of(session, class_name, row), by)
     session.commit()
     return row
 
 
 def replace(
-    session: Session, level_name: str, row: Base, body: BaseModel, *, by: OrcidIdentity
+    session: Session, class_name: str, row: Base, body: BaseModel, *, by: OrcidIdentity
 ) -> Base:
-    """Make a stored row say what ``body`` says, leaving the next level alone."""
+    """Make a stored row say what ``body`` says, leaving the resources beneath it alone."""
     with _conflicts(session):
-        assign(session, level_name, row, body)
+        assign(session, class_name, row, body)
         session.flush()
-    _record(session, study_of(session, level_name, row), by)
+    _record(session, study_of(session, class_name, row), by)
     session.commit()
     return row
 
 
 def delete(
-    session: Session, level_name: str, row: Base, storage: Storage, *, by: OrcidIdentity
+    session: Session, class_name: str, row: Base, storage: Storage, *, by: OrcidIdentity
 ) -> None:
     """Delete a row, everything beneath it, and the files of any images there."""
-    keys = [image_key(image.id) for image in images_within(level_name, row)]
-    study = study_of(session, level_name, row)
+    keys = [image_key(image.id) for image in images_within(class_name, row)]
+    study = study_of(session, class_name, row)
     session.delete(row)
     if row is study:
         session.execute(delete_rows(StudyRevision).where(StudyRevision.study_id == study.id))
@@ -93,8 +93,8 @@ def _conflicts(session: Session) -> AbstractContextManager[None]:
 def _record(session: Session, study: Study, by: OrcidIdentity) -> None:
     """Name who changed a study, and snapshot it as its next revision."""
     saved_by = orcid_curie(by.orcid_id)
-    if saved_by not in study.annotator:
-        study.annotator.append(saved_by)
+    if saved_by not in study.annotators:
+        study.annotators.append(saved_by)
     latest = session.scalar(
         select(func.max(StudyRevision.version)).where(StudyRevision.study_id == study.id)
     )

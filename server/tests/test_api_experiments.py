@@ -1,7 +1,16 @@
-"""API tests for Experiment endpoints."""
+"""Experiments: created beneath a study with everything they own, and read by id."""
 
 from fastapi.testclient import TestClient
-from support import study_fields
+from support import add_experiment, only_group, study_fields
+
+AB = {"background_zfin_id": "ZFIN:ZDB-GENO-960809-7", "background_name": "AB"}
+BPA = {
+    "chemical_id": "CHEBI:33216",
+    "cas_id": "80-05-7",
+    "synonyms": ["bisphenol A"],
+    "concentration": {"unit": "µg/L", "numeric_value": 100},
+}
+EDEMA = {"term_uri": "ZP:0105827", "term_label": "edematous pericardial region"}
 
 
 def _create_study(client: TestClient, group: int) -> int:
@@ -15,34 +24,90 @@ def _create_study(client: TestClient, group: int) -> int:
     return res.json()["id"]
 
 
-def test_experiment_create_for_study_then_get(client: TestClient, group: int) -> None:
+def test_an_experiment_is_created_with_its_groups_and_what_they_hold(
+    client: TestClient, group: int
+) -> None:
     study_id = _create_study(client, group)
-
-    exp_payload = {
-        "standard_rearing_condition": True,
-        "rearing_condition_comment": "",
-        "fish": {"background_zfin_id": "ZFIN:ZDB-GENO-960809-7", "background_name": "AB"},
-        "control": [],
+    payload = {
+        "name": "Bisphenol A dose response",
+        "treatment_groups": [
+            {
+                "control_type": "vehicle_control",
+                "fish": AB,
+                "standard_rearing_condition": True,
+                "exposures": [{"vehicles": [{"vehicle_type": "dmso"}]}],
+                "observations": [{"stage": "ZFS:0000035", "phenotypes": []}],
+            },
+            {
+                "fish": AB,
+                "standard_rearing_condition": True,
+                "exposures": [
+                    {
+                        "exposure_start_stage": "ZFS:0000011",
+                        "exposure_end_stage": "ZFS:0000039",
+                        "stressors": [BPA],
+                    }
+                ],
+                "observations": [
+                    {
+                        "stage": "ZFS:0000035",
+                        "phenotypes": [{"severity": "moderate", "phenotype_term_id": EDEMA}],
+                    }
+                ],
+            },
+        ],
     }
 
-    create_res = client.post(f"/api/studies/{study_id}/experiments", json=exp_payload)
-    assert create_res.status_code == 201, create_res.text
-    created = create_res.json()
-    assert "id" in created
+    res = client.post(f"/api/studies/{study_id}/experiments", json=payload)
 
-    get_res = client.get(f"/api/experiments/{created['id']}")
-    assert get_res.status_code == 200, get_res.text
-    got = get_res.json()
-    assert got["id"] == created["id"]
+    assert res.status_code == 201, res.text
+    created = res.json()
+    assert created["name"] == "Bisphenol A dose response"
+    control, treated = created["treatment_groups"]
+    assert control["control_type"] == "vehicle_control"
+    assert control["exposures"][0]["vehicles"][0]["vehicle_type"] == "dmso"
+    assert treated["control_type"] is None
+    assert treated["fish"]["background_name"] == "AB"
+    [exposure] = treated["exposures"]
+    assert exposure["exposure_start_stage"] == "ZFS:0000011"
+    assert exposure["stressors"][0]["chemical_id"] == "CHEBI:33216"
+    [observation] = treated["observations"]
+    assert observation["phenotypes"][0]["severity"] == "moderate"
+    # Every row has been given an id.
+    assert all(row["id"] for row in (created, control, treated, exposure, observation))
+
+    read = client.get(f"/api/experiments/{created['id']}")
+    assert read.status_code == 200, read.text
+    assert read.json() == created
+
+
+def test_an_experiment_needs_no_name(client: TestClient, group: int) -> None:
+    study_id = _create_study(client, group)
+
+    res = client.post(f"/api/studies/{study_id}/experiments", json={"treatment_groups": []})
+
+    assert res.status_code == 201, res.text
+    assert res.json()["name"] is None
+    assert not res.json()["treatment_groups"]
+
+
+def test_a_group_may_have_no_exposures(client: TestClient, group: int) -> None:
+    """An untreated control is observed without having been exposed to anything."""
+    res = add_experiment(
+        client,
+        _create_study(client, group),
+        control_type="negative_control",
+        observations=[{"stage": "ZFS:0000035"}],
+    )
+
+    assert res.status_code == 201, res.text
+    untreated = only_group(res.json())
+    assert not untreated["exposures"]
+    assert len(untreated["observations"]) == 1
 
 
 def test_experiment_create_missing_study_404(client: TestClient, group: int) -> None:
-    exp_payload = {
-        "standard_rearing_condition": True,
-        "fish": {"background_zfin_id": "ZFIN:ZDB-GENO-960809-7", "background_name": "AB"},
-        "control": [],
-    }
-    res = client.post("/api/studies/999999/experiments", json=exp_payload)
+    res = client.post("/api/studies/999999/experiments", json={"treatment_groups": []})
     assert res.status_code == 404
 
 
@@ -51,51 +116,29 @@ def test_experiment_get_missing_404(client: TestClient, group: int) -> None:
     assert res.status_code == 404
 
 
-def test_experiment_put_updates_rearing_and_fish(client: TestClient, group: int) -> None:
-    study_id = _create_study(client, group)
-    exp = client.post(
-        f"/api/studies/{study_id}/experiments",
-        json={
-            "standard_rearing_condition": True,
-            "rearing_condition_comment": "",
-            "fish": {"background_zfin_id": "ZFIN:ZDB-GENO-960809-7", "background_name": "AB"},
-            "control": [],
-        },
-    ).json()
+# -- route and exposure type ----------------------------------------------------
+# The route is one of the schema's own values. The exposure type is an
+# ontology term, checked against the bundle (see test_api_terms.py).
 
-    res = client.put(
-        f"/api/experiments/{exp['id']}",
-        json={
-            "standard_rearing_condition": False,
-            "rearing_condition_comment": "temperature 24C",
-            "fish": {
-                "background_zfin_id": "ZFIN:ZDB-GENO-990623-3",
-                "background_name": "TU",
-                "allele": [
-                    {
-                        "allele_zfin_id": "ZFIN:ZDB-ALT-980203-1091",
-                        "allele_symbol": "ti282a",
-                        "alteration_type": "point_mutation",
-                        "affected_gene_zfin_id": "ZFIN:ZDB-GENE-990415-72",
-                        "affected_gene_symbol": "fgf8a",
-                        "zygosity": "homozygous",
-                    }
-                ],
-            },
-        },
+
+def test_an_exposures_route_and_type_round_trip(client: TestClient, group: int) -> None:
+    bpa_exposure = {"term_uri": "ECTO:9000057", "term_label": "exposure to bisphenol A"}
+    res = add_experiment(
+        client,
+        _create_study(client, group),
+        exposures=[{"route": "gavage", "exposure_type": bpa_exposure}],
     )
-    assert res.status_code == 200, res.text
-    patched = res.json()
-    assert patched["standard_rearing_condition"] is False
-    assert patched["rearing_condition_comment"] == "temperature 24C"
-    assert patched["fish"]["background_name"] == "TU"
-    # ti282a homozygous on TU is a genotype the tests' ZFIN records have.
-    assert patched["fish"]["genotype_zfin_id"] == "ZFIN:ZDB-GENO-180101-1"
-    [allele] = patched["fish"]["allele"]
-    assert (allele["allele_symbol"], allele["zygosity"]) == ("ti282a", "homozygous")
-    assert allele["mother_zygosity"] is None
+    assert res.status_code == 201, res.text
+    [exposure] = only_group(res.json())["exposures"]
+    assert exposure["route"] == "gavage"
+    assert exposure["exposure_type"] == bpa_exposure
+
+    got = client.get(f"/api/experiments/{res.json()['id']}").json()
+    [exposure] = only_group(got)["exposures"]
+    assert exposure["route"] == "gavage"
+    assert exposure["exposure_type"]["term_label"] == "exposure to bisphenol A"
 
 
-def test_experiment_put_missing_404(client: TestClient, group: int) -> None:
-    res = client.put("/api/experiments/999999", json={"rearing_condition_comment": "x"})
-    assert res.status_code == 404
+def test_a_route_outside_the_schema_is_refused(client: TestClient, group: int) -> None:
+    res = add_experiment(client, _create_study(client, group), exposures=[{"route": "inhalation"}])
+    assert res.status_code == 422

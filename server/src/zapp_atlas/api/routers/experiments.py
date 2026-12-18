@@ -1,6 +1,7 @@
 """Experiment endpoints.
 
-Created beneath a study, then read, replaced and deleted by its own id.
+Created beneath a study with everything it owns: its treatment groups, and
+their exposure events and observations. Read and deleted by its own id.
 """
 
 from typing import Annotated
@@ -35,13 +36,6 @@ def create_experiment(
 @router.get("/experiments/{experiment_id}", response_model=ExperimentRead)
 def read_experiment(experiment: Readable) -> Experiment:
     return experiment
-
-
-@router.put("/experiments/{experiment_id}", response_model=ExperimentRead)
-def replace_experiment(
-    experiment: Writable, body: ExperimentInput, identity: SignedIn, session: SessionDep
-) -> Experiment:
-    return levels.replace(session, "Experiment", experiment, body, by=identity)
 
 
 @router.delete("/experiments/{experiment_id}", status_code=status.HTTP_204_NO_CONTENT)

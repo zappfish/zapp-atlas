@@ -813,7 +813,7 @@ class StudyRead(ReadBaseModel):
 
 class StudySummary(ReadBaseModel):
     """
-    What the API returns for Study alone, without the next level.
+    What the API returns for Study alone.
     """
     research_group: Annotated[int, Field(validation_alias="research_group_id")] = Field(default=..., description="""The research group the study belongs to, whose members may edit it.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study',
                        'ResearchGroupMember',
@@ -937,6 +937,7 @@ class TreatmentGroupInput(ConfiguredBaseModel):
     standard_rearing_condition: Optional[bool] = Field(default=None, description="""An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     rearing_condition_comment: Optional[str] = Field(default=None, description="""Comments on rearing conditions, for example, about how conditions deviated from standard parameters.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     control_type: Optional[ControlTypeEnum] = Field(default=None, description="""The control role of the treatment group, if any.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
+    exposures: Optional[list[ExposureEventInput]] = Field(default=None, description="""An exposure event in the history of the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     observations: Optional[list[ObservationInput]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
 
 
@@ -949,19 +950,6 @@ class TreatmentGroupRead(ReadBaseModel):
     rearing_condition_comment: Optional[str] = Field(default=None, description="""Comments on rearing conditions, for example, about how conditions deviated from standard parameters.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     control_type: Optional[ControlTypeEnum] = Field(default=None, description="""The control role of the treatment group, if any.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     exposures: Optional[list[ExposureEventRead]] = Field(default=None, description="""An exposure event in the history of the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
-    observations: Optional[list[ObservationRead]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
-    id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
-         'readonly': 'Assigned by the server when the row is first stored.'} })
-
-
-class TreatmentGroupSummary(ReadBaseModel):
-    """
-    What the API returns for TreatmentGroup alone, without the next level.
-    """
-    fish: Optional[FishRead] = Field(default=None, description="""The fish line or genotype.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup', 'FishTankEntry']} })
-    standard_rearing_condition: Optional[bool] = Field(default=None, description="""An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
-    rearing_condition_comment: Optional[str] = Field(default=None, description="""Comments on rearing conditions, for example, about how conditions deviated from standard parameters.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
-    control_type: Optional[ControlTypeEnum] = Field(default=None, description="""The control role of the treatment group, if any.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     observations: Optional[list[ObservationRead]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
@@ -993,14 +981,13 @@ class ObservationInput(ConfiguredBaseModel):
          'examples': [{'value': 'ZFS:0000035'}],
          'id_prefixes': ['ZFS']} })
     phenotypes: Optional[list[PhenotypeInput]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
-    controls: Optional[list[int]] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
 
 
 class ObservationRead(ReadBaseModel):
     """
     What the API returns for Observation, with everything beneath it.
     """
-    time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when the observation was made.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    time: Optional[DevelopmentalTimeRead] = Field(default=None, description="""The age of the fish when the observation was made.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
     stage: Optional[str] = Field(default=None, description="""The ZFIN developmental stage of the fish when the observation was made.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation'],
          'examples': [{'value': 'ZFS:0000035'}],
          'id_prefixes': ['ZFS']} })
@@ -1013,9 +1000,9 @@ class ObservationRead(ReadBaseModel):
 
 class ObservationSummary(ReadBaseModel):
     """
-    What the API returns for Observation alone, without the next level.
+    What the API returns for Observation alone.
     """
-    time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when the observation was made.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    time: Optional[DevelopmentalTimeRead] = Field(default=None, description="""The age of the fish when the observation was made.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
     stage: Optional[str] = Field(default=None, description="""The ZFIN developmental stage of the fish when the observation was made.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation'],
          'examples': [{'value': 'ZFS:0000035'}],
          'id_prefixes': ['ZFS']} })
@@ -1113,11 +1100,11 @@ class ExposureEventRead(ReadBaseModel):
     vehicles: Optional[list[VehicleRead]] = Field(default=None, description="""The vehicle used in this exposure event.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     route: Optional[ExposureRouteEnum] = Field(default=None, description="""The route of exposure.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     regimen: Optional[RegimenRead] = Field(default=None, description="""The regimen for the exposure.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
-    exposure_start_time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when exposure started.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
+    exposure_start_time: Optional[DevelopmentalTimeRead] = Field(default=None, description="""The age of the fish when exposure started.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     exposure_start_stage: Optional[str] = Field(default=None, description="""The developmental stage of fish when exposure started, as one of ZFIN's stages.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent'],
          'examples': [{'value': 'ZFS:0000019'}],
          'id_prefixes': ['ZFS']} })
-    exposure_end_time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when exposure ended.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
+    exposure_end_time: Optional[DevelopmentalTimeRead] = Field(default=None, description="""The age of the fish when exposure ended.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     exposure_end_stage: Optional[str] = Field(default=None, description="""The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent'],
          'examples': [{'value': 'ZFS:0000037'}],
          'id_prefixes': ['ZFS']} })
@@ -1334,7 +1321,6 @@ class ImageInput(ConfiguredBaseModel):
     resolution: Optional[str] = Field(default=None, description="""The level of detail in the image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     scale_bar: Optional[str] = Field(default=None, description="""Scale bar information, including the physical length it represents and the unit of measurement.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     image_scope: Optional[ImageScopeEnum] = Field(default=None, description="""Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
-    control_images: Optional[list[int]] = Field(default=None, description="""An image of a control group selected for visual comparison with this image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
 
 
 class ImageRead(ReadBaseModel):
@@ -2290,6 +2276,14 @@ class DevelopmentalTime(QuantityValue):
     numeric_value: float = Field(default=..., description="""The numeric value of the quantity value.""", ge=0, json_schema_extra = { "linkml_meta": {'domain_of': ['QuantityValue']} })
 
 
+class DevelopmentalTimeRead(ReadBaseModel):
+    """
+    What the API returns for DevelopmentalTime, with everything beneath it.
+    """
+    unit: DevelopmentalTimeUnitEnum = Field(default=..., description="""The unit of the quantity value.""", json_schema_extra = { "linkml_meta": {'domain_of': ['QuantityValue']} })
+    numeric_value: float = Field(default=..., description="""The numeric value of the quantity value.""", ge=0, json_schema_extra = { "linkml_meta": {'domain_of': ['QuantityValue']} })
+
+
 # Model rebuild
 # see https://pydantic-docs.helpmanual.io/usage/models/#rebuilding-a-model
 ZappEntity.model_rebuild()
@@ -2304,7 +2298,6 @@ ExperimentRead.model_rebuild()
 TreatmentGroup.model_rebuild()
 TreatmentGroupInput.model_rebuild()
 TreatmentGroupRead.model_rebuild()
-TreatmentGroupSummary.model_rebuild()
 Observation.model_rebuild()
 ObservationInput.model_rebuild()
 ObservationRead.model_rebuild()
@@ -2355,4 +2348,5 @@ FishTankEntryRead.model_rebuild()
 QuantityValue.model_rebuild()
 QuantityValueRead.model_rebuild()
 DevelopmentalTime.model_rebuild()
+DevelopmentalTimeRead.model_rebuild()
 

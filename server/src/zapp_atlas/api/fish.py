@@ -53,7 +53,7 @@ def _name_parts(zfin: Zfin, fish: Fish) -> None:
         )
         fish.background_name = line.abbreviation
 
-    for allele in fish.allele:
+    for allele in fish.alleles:
         if allele.allele_zfin_id is not None:
             known = _known(zfin.allele(allele.allele_zfin_id), allele.allele_zfin_id, "an allele")
             allele.allele_symbol = known.symbol
@@ -65,7 +65,7 @@ def _name_parts(zfin: Zfin, fish: Fish) -> None:
                 "a construct",
             )
 
-    for reagent in fish.transient_reagent:
+    for reagent in fish.transient_reagents:
         if reagent.reagent_zfin_id is not None:
             known = _known(
                 zfin.reagent(reagent.reagent_zfin_id), reagent.reagent_zfin_id, "a reagent"
@@ -73,7 +73,7 @@ def _name_parts(zfin: Zfin, fish: Fish) -> None:
             reagent.reagent_symbol = known.symbol
             reagent.reagent_type = known.kind
 
-    for part in (*fish.allele, *fish.transient_reagent):
+    for part in (*fish.alleles, *fish.transient_reagents):
         if part.affected_gene_zfin_id is not None:
             part.affected_gene_symbol = _known(
                 zfin.gene_symbol(part.affected_gene_zfin_id), part.affected_gene_zfin_id, "a gene"
@@ -87,8 +87,13 @@ def _registered(zfin: Zfin, fish: Fish) -> Resolution:
     reagent has no ZFIN id, or an allele is listed twice: matching the rest
     of the description would name a fish that differs from this one.
     """
-    alleles = {allele.allele_zfin_id: allele.zygosity for allele in fish.allele}
-    reagents = {reagent.reagent_zfin_id for reagent in fish.transient_reagent}
-    if not zfin.available or None in alleles or None in reagents or len(alleles) < len(fish.allele):
+    alleles = {allele.allele_zfin_id: allele.zygosity for allele in fish.alleles}
+    reagents = {reagent.reagent_zfin_id for reagent in fish.transient_reagents}
+    if (
+        not zfin.available
+        or None in alleles
+        or None in reagents
+        or len(alleles) < len(fish.alleles)
+    ):
         return Resolution(())
     return zfin.resolve(alleles, fish.background_zfin_id, reagents)

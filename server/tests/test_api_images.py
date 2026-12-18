@@ -6,7 +6,7 @@ exercised here.
 
 import pytest
 from fastapi.testclient import TestClient
-from support import study_fields
+from support import add_experiment, item_url, only_group, study_fields
 
 # Tiny valid PNG: 1x1 pixel, red. Small enough to embed.
 _PNG_1X1_RED = bytes.fromhex(
@@ -16,7 +16,8 @@ _PNG_1X1_RED = bytes.fromhex(
 )
 
 
-def _create_observation(client: TestClient, group: int) -> int:
+def _create_experiment(client: TestClient, group: int) -> dict:
+    """An experiment with one observation to upload beneath."""
     study = client.post(
         "/api/studies",
         json={
@@ -25,23 +26,14 @@ def _create_observation(client: TestClient, group: int) -> int:
             **study_fields(group),
         },
     ).json()
-    exp = client.post(
-        f"/api/studies/{study['id']}/experiments",
-        json={
-            "standard_rearing_condition": True,
-            "fish": {"background_zfin_id": "ZFIN:ZDB-GENO-960809-7", "background_name": "AB"},
-            "control": [],
-        },
-    ).json()
-    exposure = client.post(
-        f"/api/experiments/{exp['id']}/exposures",
-        json={"stressor": []},
-    ).json()
-    obs = client.post(
-        f"/api/exposures/{exposure['id']}/observations",
-        json={"phenotype": [], "control_image": []},
-    ).json()
-    return obs["id"]
+    res = add_experiment(client, study["id"], observations=[{}])
+    assert res.status_code == 201, res.text
+    return res.json()
+
+
+def _create_observation(client: TestClient, group: int) -> int:
+    [observation] = only_group(_create_experiment(client, group))["observations"]
+    return observation["id"]
 
 
 def test_upload_image_and_fetch_round_trip(client: TestClient, group: int) -> None:
@@ -63,16 +55,17 @@ def test_upload_image_and_fetch_round_trip(client: TestClient, group: int) -> No
     assert fetch.content == _PNG_1X1_RED
 
 
-def test_uploaded_image_appears_in_observation_read(client: TestClient, group: int) -> None:
-    obs_id = _create_observation(client, group)
+def test_uploaded_image_appears_in_experiment_read(client: TestClient, group: int) -> None:
+    experiment = _create_experiment(client, group)
+    [observation] = only_group(experiment)["observations"]
     upload = client.post(
-        f"/api/observations/{obs_id}/images",
+        f"/api/observations/{observation['id']}/images",
         files={"file": ("a.png", _PNG_1X1_RED, "image/png")},
     ).json()
 
-    got = client.get(f"/api/observations/{obs_id}").json()
-    assert len(got["image"]) == 1
-    assert got["image"][0]["id"] == upload["id"]
+    got = client.get(item_url("Experiment", experiment["id"])).json()
+    [observation] = only_group(got)["observations"]
+    assert [image["id"] for image in observation["images"]] == [upload["id"]]
 
 
 def test_upload_rejects_a_file_that_is_not_an_image(client: TestClient, group: int) -> None:

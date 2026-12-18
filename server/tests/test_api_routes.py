@@ -13,12 +13,15 @@ from fastapi.testclient import TestClient
 from support import SEGMENTS
 
 from zapp_atlas.api.authz import require_current_identity
-from zapp_atlas.api.layout import LEVELS, layout
+from zapp_atlas.api.layout import RESOURCES, layout
 from zapp_atlas.api.resources import PATH_PARAMETERS
 from zapp_atlas.schema import pydantic_crud as models
 
 # Routes for the classes the layout lists as standalone, and the lookups.
 OUTSIDE_THE_TREE = ("/api/research-groups", "/api/chemicals", "/api/zfin")
+
+# The resources a PUT replaces.
+REPLACED = ("Study", "Image")
 
 # POSTs that change nothing: each is a lookup that takes a body only because
 # what it looks up does not fit in a query string.
@@ -37,45 +40,47 @@ def _api_routes(client: TestClient) -> dict[tuple[str, str], APIRoute]:
     }
 
 
-def _item(level: str) -> str:
-    return f"/api/{SEGMENTS[level]}/{{{PATH_PARAMETERS[level]}}}"
+def _item(class_name: str) -> str:
+    return f"/api/{SEGMENTS[class_name]}/{{{PATH_PARAMETERS[class_name]}}}"
 
 
-def _collection(level: str) -> str:
-    parent = layout().levels[level].parent
-    if parent is None:
-        return f"/api/{SEGMENTS[level]}"
-    return f"{_item(parent.name)}/{SEGMENTS[level]}"
+def _collection(resource: str) -> str:
+    container = layout().container(resource)
+    if container is None:
+        return f"/api/{SEGMENTS[resource]}"
+    return f"{_item(container.class_name)}/{SEGMENTS[resource]}"
 
 
-def test_every_level_has_its_routes_with_the_derived_models(client: TestClient) -> None:
+def test_every_resource_has_its_routes_with_the_derived_models(client: TestClient) -> None:
     routes = _api_routes(client)
-    for level in LEVELS:
-        body = getattr(models, f"{level}Input")
-        read = getattr(models, f"{level}Read")
+    for resource in RESOURCES:
+        body = getattr(models, f"{resource}Input")
+        read = getattr(models, f"{resource}Read")
 
-        create = routes["POST", _collection(level)]
-        replace = routes["PUT", _item(level)]
-        assert issubclass(create.body_field.field_info.annotation, body), level
-        assert replace.body_field.field_info.annotation is body, level
-        assert create.response_model is read, level
-        assert replace.response_model is read, level
+        create = routes["POST", _collection(resource)]
+        assert issubclass(create.body_field.field_info.annotation, body), resource
+        assert create.response_model is read, resource
+        if resource in REPLACED:
+            replace = routes["PUT", _item(resource)]
+            assert replace.body_field.field_info.annotation is body, resource
+            assert replace.response_model is read, resource
 
-        assert ("DELETE", _item(level)) in routes, level
-        fetch = routes["GET", _item(level)]
+        assert ("DELETE", _item(resource)) in routes, resource
+        fetch = routes["GET", _item(resource)]
         # An image is fetched as the file itself.
-        assert fetch.response_model is (None if level == "Image" else read), level
+        assert fetch.response_model is (None if resource == "Image" else read), resource
 
 
 def test_the_tree_has_no_write_routes_but_those(client: TestClient) -> None:
     expected = {
         (method, path)
-        for level in LEVELS
+        for resource in RESOURCES
         for method, path in (
-            ("POST", _collection(level)),
-            ("PUT", _item(level)),
-            ("DELETE", _item(level)),
+            ("POST", _collection(resource)),
+            ("PUT", _item(resource)),
+            ("DELETE", _item(resource)),
         )
+        if method != "PUT" or resource in REPLACED
     }
     writes = {
         (method, path)

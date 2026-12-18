@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from sampling import sample
-from support import OUTSIDER, comparable, item_url, signin, signout
+from support import OUTSIDER, comparable, item_url, only_group, signin, signout
 
 PNG = b"\x89PNG\r\n\x1a\n not really a picture"
 
@@ -20,7 +20,7 @@ def _upload(client: TestClient, observation_id: int, **fields: str):
 
 @pytest.fixture
 def image(client: TestClient, tree: dict) -> dict:
-    res = _upload(client, tree["PhenotypeObservationSet"]["id"], **sample("Image", full=True))
+    res = _upload(client, tree["Observation"]["id"], **sample("Image", full=True))
     assert res.status_code == 201, res.text
     return res.json()
 
@@ -38,10 +38,9 @@ def test_an_upload_stores_the_file_and_every_field_describing_it(
     assert fetched.content == PNG
     assert fetched.headers["content-type"] == "image/png"
 
-    observation = client.get(
-        item_url("PhenotypeObservationSet", tree["PhenotypeObservationSet"]["id"])
-    )
-    assert [listed["id"] for listed in observation.json()["image"]] == [image["id"]]
+    experiment = client.get(item_url("Experiment", tree["Experiment"]["id"])).json()
+    [observation] = only_group(experiment)["observations"]
+    assert [listed["id"] for listed in observation["images"]] == [image["id"]]
 
 
 def test_an_images_description_can_be_replaced(client: TestClient, image: dict) -> None:
@@ -53,15 +52,6 @@ def test_an_images_description_can_be_replaced(client: TestClient, image: dict) 
         "scale_bar": None,
         "image_scope": None,
     }
-    assert client.get(item_url("Image", image["id"])).content == PNG
-
-
-def test_saving_an_observation_keeps_its_images(
-    client: TestClient, tree: dict, image: dict
-) -> None:
-    url = item_url("PhenotypeObservationSet", tree["PhenotypeObservationSet"]["id"])
-    assert client.put(url, json={}).status_code == 200
-    assert [listed["id"] for listed in client.get(url).json()["image"]] == [image["id"]]
     assert client.get(item_url("Image", image["id"])).content == PNG
 
 
@@ -81,7 +71,7 @@ def test_deleting_a_study_deletes_the_files_of_its_images(
 
 def test_only_images_are_accepted(client: TestClient, tree: dict) -> None:
     res = client.post(
-        f"/api/observations/{tree['PhenotypeObservationSet']['id']}/images",
+        f"/api/observations/{tree['Observation']['id']}/images",
         files={"file": ("notes.txt", b"hello", "text/plain")},
     )
     assert res.status_code == 415
@@ -93,12 +83,12 @@ class TestWithASmallUploadLimit:
         return settings.model_copy(update={"max_upload_bytes": 4})
 
     def test_an_oversized_file_is_refused(self, client: TestClient, tree: dict) -> None:
-        assert _upload(client, tree["PhenotypeObservationSet"]["id"]).status_code == 413
+        assert _upload(client, tree["Observation"]["id"]).status_code == 413
         assert not _stored_files(client)
 
 
 def test_an_unknown_field_is_refused(client: TestClient, tree: dict) -> None:
-    assert _upload(client, tree["PhenotypeObservationSet"]["id"], colour="red").status_code == 422
+    assert _upload(client, tree["Observation"]["id"], colour="red").status_code == 422
 
 
 @pytest.mark.parametrize(("who", "status"), [(None, 401), (OUTSIDER, 403)])
@@ -108,7 +98,7 @@ def test_only_a_member_may_change_images(
     signout(client)
     if who is not None:
         signin(client, who)
-    assert _upload(client, tree["PhenotypeObservationSet"]["id"]).status_code == status
+    assert _upload(client, tree["Observation"]["id"]).status_code == status
     assert client.put(item_url("Image", image["id"]), json={}).status_code == status
     assert client.delete(item_url("Image", image["id"])).status_code == status
     assert client.get(item_url("Image", image["id"])).status_code == 200

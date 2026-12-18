@@ -1,4 +1,4 @@
-"""Saving any level of the study tree, driven by the layout.
+"""Saving any resource of the study tree, driven by the layout.
 
 Nothing here names a slot. ``assign`` walks the slots the layout says a class's
 request body carries and stores each according to its kind, so a slot added to
@@ -43,8 +43,8 @@ def assign(session: Session, class_name: str, row: Base, body: BaseModel) -> Non
     """Make ``row`` say what ``body`` says.
 
     Everything the row owned before is replaced, and the cascades declared in
-    ``schema.constraints`` delete what is left behind. The next level down is
-    not part of a body and is left alone.
+    ``schema.constraints`` delete what is left behind. A resource beneath this
+    one is not part of a body and is left alone.
     """
     for slot in layout().body_slots(class_name):
         setattr(row, slot.attribute, _stored(session, slot, getattr(body, slot.name)))
@@ -96,25 +96,23 @@ def _shared(session: Session, class_name: str, body: BaseModel) -> Base:
     return row
 
 
-def study_of(session: Session, level_name: str, row: Base) -> sqla.Study:
-    """The study a row sits in, however many levels down it is."""
-    level = layout().levels[level_name]
-    while level.parent is not None:
-        # ``gen-sqla`` names a child's foreign key after its parent's class.
-        parent_id = getattr(row, f"{level.parent.name}_id")
-        row = session.get_one(getattr(sqla, level.parent.name), parent_id)
-        level = level.parent
+def study_of(session: Session, class_name: str, row: Base) -> sqla.Study:
+    """The study a row of the tree sits in, however far down it is."""
+    while (container := layout().container(class_name)) is not None:
+        # ``gen-sqla`` names a child's foreign key after the class that holds it.
+        holder_id = getattr(row, f"{container.class_name}_id")
+        row = session.get_one(getattr(sqla, container.class_name), holder_id)
+        class_name = container.class_name
     return row
 
 
-def images_within(class_name: str, row: Base) -> Iterator[Base]:
+def images_within(class_name: str, row: Base) -> Iterator[sqla.Image]:
     """Every image at or beneath a row, whose stored files outlive the rows."""
     if class_name == "Image":
         yield row
-    for slot in layout().slots(class_name):
-        if slot.kind is SlotKind.LEVEL:
-            for child in getattr(row, slot.name):
-                yield from images_within(slot.range, child)
+    for slot in layout().leading_to(class_name, "Image"):
+        for held in getattr(row, slot.name):
+            yield from images_within(slot.range, held)
 
 
 # Class-level rules. LinkML's pydanticgen does not turn a schema ``rule`` into a

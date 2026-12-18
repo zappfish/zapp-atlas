@@ -60,7 +60,7 @@ server/src/zapp_atlas/
 ├── settings.py        AppSettings (pydantic-settings, ZAPP_ env prefix, .env)
 ├── html/              Server-rendered HTML: every document the app returns
 │   ├── router.py      GET / , /login , /partials/hello (Jinja2)
-│   ├── atlas.py       the home page's records: published observation sets
+│   ├── atlas.py       the home page's records: published observations
 │   ├── client_router.py  the React client's paths — its host document
 │   ├── templating.py  the shared Jinja2 environment (all HTML renders here)
 │   ├── vite.py        resolves the client's JS/CSS (dev server or manifest)
@@ -73,19 +73,20 @@ server/src/zapp_atlas/
 │   └── models.py      OrcidIdentity (SQLAlchemy)
 ├── api/               Read-write JSON API (mounted under /api)
 │   ├── deps.py        get_session / get_app_settings dependencies
-│   ├── layout.py      which classes the API saves as a unit (the "levels")
-│   ├── tree.py        stores any level from its request body, using layout
+│   ├── layout.py      which classes the API saves through routes of their
+│   │                  own (the "resources"), and what holds what
+│   ├── tree.py        stores any resource from its request body, using layout
 │   ├── resources.py   loads the row a path names and checks who may use it
 │   ├── authz.py       research-group membership checks
 │   ├── models.py      hand-written request/response models (groups, history)
 │   ├── openapi.py     writes the OpenAPI document the client's types come from
-│   ├── routers/       studies, experiments, exposures, observations, images,
-│   │                  research groups, cabinet, fish tank, chemicals
-│   │                  (read-only lookups for the chemical picker), and
-│   │                  zfin (read-only lookups for the fish picker)
-│   └── services/      levels.py (create, replace and delete any level, and
-│                      store the revision), plus one module per standalone
-│                      resource
+│   ├── routers/       studies, experiments, images, research groups, cabinet,
+│   │                  fish tank, chemicals (read-only lookups for the
+│   │                  chemical picker), and zfin (read-only lookups for the
+│   │                  fish picker)
+│   └── services/      levels.py (create, replace and delete any resource of
+│                      the study tree, and store the revision), plus one
+│                      module per standalone resource
 ├── chem/              NodeNorm client + the ChEBI lookup cache
 │                      (read side, and the offline tools that build it)
 ├── db/                Persistence
@@ -110,7 +111,7 @@ server/src/zapp_atlas/
 | `GET /assets/*` | `StaticFiles` | the client's built JS/CSS |
 | `/auth/orcid/*`, `GET /registered` | `auth` router | ORCID OAuth + status |
 | `POST /auth/dev/login` | `auth` router | dev-only fake sign-in (see below) |
-| `/api/{studies,experiments,exposures,observations,images}` | `api` routers | the study tree, one resource per level (see below) |
+| `/api/{studies,experiments,images}` | `api` routers | the study tree's three resources (see below) |
 | `/api/studies/{id}/revisions` | `api` studies router | a study's history |
 | `/api/research-groups/…` | `api` routers | groups, members, chemical cabinet, fish tank |
 | `/api/chemicals/{autocomplete,normalize,vehicle-info}` | `api` chemicals router | read-only chemical lookups (NodeNorm + ChEBI cache) |
@@ -129,43 +130,59 @@ If the client is neither built nor pointed at a dev server, its pages return a
 503 page explaining how to start it — a missing build is a setup problem, not a
 404.
 
-### The study tree: one resource per level
+### The study tree: three resources
 
-A study contains experiments, an experiment contains exposure events, an
-exposure event contains observations, and an observation has images. The API
-saves each of those **levels** as a unit:
+A study contains experiments. An experiment contains treatment groups, and a
+group holds the exposure events its fish went through beside the observations
+made of them. An observation has images.
 
-| Level | Create under its parent | Read / replace / delete |
-|---|---|---|
-| Study | `POST /api/studies` | `/api/studies/{study_id}` |
-| Experiment | `POST /api/studies/{study_id}/experiments` | `/api/experiments/{experiment_id}` |
-| Exposure event | `POST /api/experiments/{experiment_id}/exposures` | `/api/exposures/{exposure_id}` |
-| Observation | `POST /api/exposures/{exposure_id}/observations` | `/api/observations/{observation_id}` |
-| Image | `POST /api/observations/{observation_id}/images` (multipart) | `/api/images/{image_id}` |
+```
+Study
+└── Experiment[]
+    └── TreatmentGroup[]
+        ├── ExposureEvent[]
+        └── Observation[]
+            └── Image[]
+```
 
-- A request body carries the level's own fields and the parts it owns, and
-  never the level below. An exposure event's body holds its stressors, vehicles
-  and regimen. Its observations are saved through their own routes.
-- `PUT` replaces the level. A value the body leaves out is cleared. The parts
-  the level owns are deleted and recreated, so their ids change on every save.
-  The level below is not touched.
+Three of those classes are **resources**, saved through routes of their own:
+
+| Resource | Create | Read / delete | Replace |
+|---|---|---|---|
+| Study | `POST /api/studies` | `/api/studies/{study_id}` | `PUT`, the study's own fields |
+| Experiment | `POST /api/studies/{study_id}/experiments` | `/api/experiments/{experiment_id}` | not yet |
+| Image | `POST /api/observations/{observation_id}/images` (multipart) | `/api/images/{image_id}` | `PUT`, its description |
+
+- A request body carries the resource's own fields and everything it owns, and
+  never the resource beneath it. An experiment's body holds its treatment
+  groups with their exposure events and observations, so a whole experiment
+  is created in one request. An observation's images are uploaded afterwards,
+  under the id the experiment's response gives it.
+- `PUT` replaces a study's fields or an image's description. A value the body
+  leaves out is cleared. The resources beneath are not touched.
+- `DELETE` takes everything beneath the resource with it, including the files
+  of its images.
 - `GET /api/studies/{id}` returns the whole tree. `GET /api/images/{id}`
   returns the file itself.
 - `GET /api/studies` lists summaries, optionally for one research group.
+- An observation names the groups it is compared against (`controls`) and an
+  image the control images it is paired with (`control_images`). Both are
+  links to rows that exist in their own right, not parts of the row that
+  names them. They are returned but cannot be set yet.
 
 `api/layout.py` is the only hand-written statement of this structure. It names
-the levels and the classes that have routes of their own. What a level owns,
-what it refers to and where it stops are read from the LinkML schema.
-`api/tree.py` stores a level by going through those slots, so no slot is named
-in Python. The routers are written by hand, but they only name the generated
-models and never list fields.
+the resources and the classes outside the study tree. What a resource owns,
+what it refers to, where it stops and what holds what are read from the LinkML
+schema. `api/tree.py` stores a resource by going through those slots, so no
+slot is named in Python. The routers are written by hand, but they only name
+the generated models and never list fields.
 
 These tests keep the hand-written parts consistent with the schema:
 
 | Problem | Test that catches it |
 |---|---|
 | A class is added to the schema but not placed in the layout | `tests/test_api_layout.py` |
-| A level is missing a route, or a route takes the wrong model | `tests/test_api_routes.py` |
+| A resource is missing a route, or a route takes the wrong model | `tests/test_api_routes.py` |
 | The save code drops a slot, or leaves rows behind | `tests/test_api_tree.py` (bodies built from the schema) |
 | A write route does not require sign-in | `tests/test_api_routes.py` |
 | The client's API types are out of date | `tests/test_api_openapi.py`, and a CI check on the generated types |
@@ -173,8 +190,8 @@ These tests keep the hand-written parts consistent with the schema:
 
 ### Who may read and write
 
-- Writing to any level requires a signed-in member of the research group the
-  study belongs to: 401 when signed out, 403 from another group. Every study
+- Writing anywhere in the tree requires a signed-in member of the research
+  group the study belongs to: 401 when signed out, 403 from another group. Every study
   belongs to a group.
 - Anyone may read a published study.
 - A draft study (`status: draft`), with everything under it including its
@@ -187,7 +204,7 @@ contains it. Do not fetch a row in a route directly.
 
 ### History
 
-Every create, replace and delete at any level stores a copy of the whole study
+Every create, replace and delete of a resource stores a copy of the whole study
 in `StudyRevision`, numbered from 1, with the ORCID of whoever made the change.
 The table is written by hand in `db/revisions.py` and is not part of the LinkML
 schema.
@@ -221,7 +238,7 @@ and regenerate, never edit the outputs.
 |--------|-----------|---------|
 | `schema/_gen/meta.py` | `meta_gen.py` (custom) | what the server reads of the schema: each class's slots, identifier, unique keys and rules, and each enum's values |
 | `schema/_gen/pydantic_crud.py` | `crud_pydanticgen.py` (custom) | request/response validation: the Pydantic models, plus the API's `Input` / `Read` / `Summary` variants |
-| `schema/_gen/sqla.py` | `gen-sqla` | ORM tables |
+| `schema/_gen/sqla.py` | `gen-sqla` + `sqla_post` | ORM tables |
 | `client/src/schema/index.ts` | `gen-typescript` + `typescript_post` | React app's types |
 
 ```sh
@@ -235,9 +252,9 @@ out. Every concrete class has to be drawn or excluded there, so a new class
 fails `schema/tests/test_diagram_gen.py` until it is placed.
 
 The custom generator emits three variants of each class. `Input` is what the
-API accepts: no `id`, and for a level, no slot for the level below. `Read` is
-what it returns, with everything below it. `Summary` is a `Read` without the
-level below.
+API accepts: the slots the layout says a body carries, so no `id` and no
+resource beneath. `Read` is what it returns, with everything below it.
+`Summary` is a `Read` without the resources beneath.
 
 Two more generated files come from the running API, not from the schema:
 `client/src/api/openapi.json`, the server's OpenAPI document, and

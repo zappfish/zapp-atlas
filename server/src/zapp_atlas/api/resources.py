@@ -4,8 +4,8 @@ A route asks for the row it works on as a parameter::
 
     def replace(experiment: Annotated[Experiment, writable("Experiment")], ...)
 
-and gets it already loaded. Every level is authorized against the study that
-contains it:
+and gets it already loaded. Every row of the tree is authorized against the
+study that contains it:
 
 * ``readable`` -- anyone, once the study is published. While it is a draft only
   members of its research group may see it, and everyone else gets the same
@@ -28,64 +28,64 @@ from zapp_atlas.schema import sqla
 from zapp_atlas.schema.pydantic_crud import StudyStatusEnum
 from zapp_atlas.schema.sqla import Base
 
-# What each level's id is called in a path.
+# What a path calls the id of each class it can name: the resources, and the
+# observation an image is uploaded beneath.
 PATH_PARAMETERS = {
     "Study": "study_id",
     "Experiment": "experiment_id",
-    "ExposureEvent": "exposure_id",
-    "PhenotypeObservationSet": "observation_id",
+    "Observation": "observation_id",
     "Image": "image_id",
 }
 
 
-def readable(level_name: str) -> params.Depends:
+def readable(class_name: str) -> params.Depends:
     """A dependency giving the row the path names, if the caller may see it."""
-    find = _finder(level_name)
+    find = _finder(class_name)
 
-    def load(identity: CurrentIdentity, session: SessionDep, row_id: _row_id(level_name)) -> Base:
+    def load(identity: CurrentIdentity, session: SessionDep, row_id: _row_id(class_name)) -> Base:
         row = find(session, row_id)
-        study = study_of(session, level_name, row)
+        study = study_of(session, class_name, row)
         if study.status != StudyStatusEnum.published.value and not is_member(
             session, study.research_group_id, identity
         ):
-            raise _not_found(level_name)
+            raise _not_found(class_name)
         return row
 
     return Depends(load)
 
 
-def writable(level_name: str) -> params.Depends:
+def writable(class_name: str) -> params.Depends:
     """A dependency giving the row the path names, if the caller may change it."""
-    find = _finder(level_name)
+    find = _finder(class_name)
 
-    def load(identity: SignedIn, session: SessionDep, row_id: _row_id(level_name)) -> Base:
+    def load(identity: SignedIn, session: SessionDep, row_id: _row_id(class_name)) -> Base:
         row = find(session, row_id)
-        study = study_of(session, level_name, row)
+        study = study_of(session, class_name, row)
         if not is_member(session, study.research_group_id, identity):
             if study.status != StudyStatusEnum.published.value:
-                raise _not_found(level_name)
+                raise _not_found(class_name)
             require_membership(session, study.research_group_id, identity)
         return row
 
     return Depends(load)
 
 
-def _row_id(level_name: str) -> object:
-    """The path parameter holding a level's id, whatever that level calls it."""
-    return Annotated[int, Path(alias=PATH_PARAMETERS[level_name])]
+def _row_id(class_name: str) -> object:
+    """The path parameter holding a row's id, whatever its class calls it."""
+    return Annotated[int, Path(alias=PATH_PARAMETERS[class_name])]
 
 
-def _not_found(level_name: str) -> HTTPException:
-    return HTTPException(status.HTTP_404_NOT_FOUND, f"{level_name} not found")
+def _not_found(class_name: str) -> HTTPException:
+    return HTTPException(status.HTTP_404_NOT_FOUND, f"{class_name} not found")
 
 
-def _finder(level_name: str) -> Callable[[Session, int], Base]:
-    model = getattr(sqla, level_name)
+def _finder(class_name: str) -> Callable[[Session, int], Base]:
+    model = getattr(sqla, class_name)
 
     def find(session: Session, row_id: int) -> Base:
         row = session.get(model, row_id)
         if row is None:
-            raise _not_found(level_name)
+            raise _not_found(class_name)
         return row
 
     return find

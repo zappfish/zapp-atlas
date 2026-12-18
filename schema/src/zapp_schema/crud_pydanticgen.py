@@ -3,17 +3,14 @@
 Extends LinkML's PydanticGenerator to emit, beside each class, the variants the
 API speaks in:
 
-* ``Input`` -- what the API accepts for a class: no server-generated ``id``,
-  no slot the schema marks ``readonly``, nested entities as their own Input
-  variants, and -- for a class the API layout names as a level -- no slot
-  holding the next level down, which is a resource of its own.
+* ``Input`` -- what the API accepts for a class: the slots the API layout
+  says a body carries, with nested entities as their own Input variants.
 * ``Read`` -- what the API returns: every field, nested classes as their Read
   variants, built straight from ORM rows (``from_attributes=True``). A field
   holding the id of a row elsewhere is read from where the row keeps that id
   (``Slot.attribute``), since the row's attribute of the slot's own name is
   the other row itself.
-* ``Summary`` -- a Read that stops where the Input does, for listing a level
-  without everything beneath it.
+* ``Summary`` -- a Read without the resources beneath it, for listing.
 """
 
 import re
@@ -109,13 +106,13 @@ class CrudPydanticGenerator(PydanticGenerator):
     def before_render_template(self, template: PydanticModule, sv: SchemaView) -> PydanticModule:
         lay = layout()
         entities = _descendants(template, sv, {"ZappEntity"})
-        readable = _descendants(template, sv, {"ZappEntity", "OntologyEntity"}) | {"QuantityValue"}
+        readable = _descendants(template, sv, {"ZappEntity", "OntologyEntity", "QuantityValue"})
 
         classes: dict[str, PydanticClass] = {}
         for name, cls in template.classes.items():
             classes[name] = cls
-            next_level = {s.name for s in lay.slots(name) if s.kind is SlotKind.LEVEL}
-            derived = {s.name for s in lay.slots(name) if s.kind is SlotKind.DERIVED}
+            beneath = {s.name for s in lay.slots(name) if s.kind is SlotKind.RESOURCE}
+            carried = {s.name for s in lay.body_slots(name)}
             kept_elsewhere = {s.name: s.attribute for s in lay.slots(name) if s.attribute != s.name}
 
             if name in entities:
@@ -124,7 +121,7 @@ class CrudPydanticGenerator(PydanticGenerator):
                     "Input",
                     base="ConfiguredBaseModel",
                     description=f"What the API accepts for {name}.",
-                    without=next_level | derived | {"id"},
+                    without=set(cls.attributes or {}) - carried,
                     nested=entities,
                     nested_suffix="Input",
                 )
@@ -139,13 +136,13 @@ class CrudPydanticGenerator(PydanticGenerator):
                     nested_suffix="Read",
                     read_from=kept_elsewhere,
                 )
-            if next_level:
+            if beneath:
                 classes[f"{name}Summary"] = _variant(
                     cls,
                     "Summary",
                     base="ReadBaseModel",
-                    description=f"What the API returns for {name} alone, without the next level.",
-                    without=next_level,
+                    description=f"What the API returns for {name} alone.",
+                    without=beneath,
                     nested=readable,
                     nested_suffix="Read",
                     read_from=kept_elsewhere,

@@ -21,10 +21,8 @@ from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.api.routers.cabinet import router as cabinet_router
 from zapp_atlas.api.routers.chemicals import router as chemicals_router
 from zapp_atlas.api.routers.experiments import router as experiments_router
-from zapp_atlas.api.routers.exposures import router as exposures_router
 from zapp_atlas.api.routers.fish_tank import router as fish_tank_router
 from zapp_atlas.api.routers.images import router as images_router
-from zapp_atlas.api.routers.observations import router as observations_router
 from zapp_atlas.api.routers.research_groups import router as research_groups_router
 from zapp_atlas.api.routers.studies import router as studies_router
 from zapp_atlas.api.routers.zfin import router as zfin_router
@@ -55,8 +53,6 @@ api = APIRouter(prefix="/api")
 for router in (
     studies_router,
     experiments_router,
-    exposures_router,
-    observations_router,
     images_router,
     research_groups_router,
     cabinet_router,
