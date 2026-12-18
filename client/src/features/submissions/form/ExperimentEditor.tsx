@@ -271,8 +271,13 @@ const ExperimentEditor = ({
     });
   };
 
+  // The button is disabled once a save is on its way, which is after the form
+  // has been checked. A second click can come in between.
+  const isSending = useRef(false);
   const submit = form.handleSubmit(
-    (values) =>
+    (values) => {
+      if (isSending.current) return;
+      isSending.current = true;
       save.mutate(
         {
           body: toBody("Experiment", values),
@@ -286,8 +291,12 @@ const ExperimentEditor = ({
             showProblems(form.setError, error.problems, { name: "Experiment", values });
             if (error.problems.length > 0) showFirstProblem();
           },
+          onSettled: () => {
+            isSending.current = false;
+          },
         },
-      ),
+      );
+    },
     showFirstProblem,
   );
 

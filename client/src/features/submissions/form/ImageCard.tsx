@@ -121,7 +121,10 @@ const ImageCard = ({
     base.current = saved;
   }, [saved, getValues, setValue]);
 
+  // A second click can come before the button is disabled.
+  const isSending = useRef(false);
   const submit = form.handleSubmit((values) => {
+    if (isSending.current) return;
     const description = toBody("Image", values);
     // Anything the server found that the schema could not say.
     const onError = (error: Error) => {
@@ -129,10 +132,15 @@ const ImageCard = ({
         showProblems(form.setError, error.problems, { name: "Image", values });
       }
     };
+    const onSettled = () => {
+      isSending.current = false;
+    };
     if (base.current) {
-      replace.mutate({ base: base.current, entered: description }, { onError });
+      isSending.current = true;
+      replace.mutate({ base: base.current, entered: description }, { onError, onSettled });
     } else if (file) {
-      upload.mutate({ file, description }, { onSuccess: onLeave, onError });
+      isSending.current = true;
+      upload.mutate({ file, description }, { onSuccess: onLeave, onError, onSettled });
     } else {
       setMissing(true);
     }

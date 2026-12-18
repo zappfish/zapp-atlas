@@ -422,6 +422,30 @@ test("an age typed before the stages arrive is given its stage when they do", as
   expect((await save(page)).treatment_groups[0].observations[0].stage).toBe("ZFS:0000035");
 });
 
+test("a double click saves once", async ({ page }) => {
+  const study = await newStudy(page, "Twice");
+  await page.goto(study.newExperiment);
+  await card(page, "Treatment group 1")
+    .getByRole("button", { name: "+ Add an observation" })
+    .click();
+  const sent = writes(page);
+  await page.getByRole("button", { name: "Save experiment" }).dblclick();
+  await expect(status(page)).toHaveText("Saved.");
+  const experiments = `/api/studies/${study.id}/experiments`;
+  expect(sent.filter((each) => each === `POST ${experiments}`)).toHaveLength(1);
+  expect(await study.experiments()).toHaveLength(1);
+
+  // An image too.
+  const observation = card(page, "Observation 1");
+  await observation.getByRole("button", { name: "+ Add an image" }).click();
+  const image = observation.getByRole("form", { name: "Image 1" });
+  await chooseImage(image);
+  await image.locator('button[type="submit"]').dblclick();
+  await expect(image.getByRole("button", { name: "Save image" })).toBeVisible();
+  await expect(observation.getByText("1 image", { exact: true })).toBeVisible();
+  expect(sent.filter((each) => each.endsWith("/images"))).toHaveLength(1);
+});
+
 test("a save keeps what is folded away, and what the page has no field for", async ({ page }) => {
   const study = await newStudy(page, "Folding");
   const experiment = await study.addExperiment({
