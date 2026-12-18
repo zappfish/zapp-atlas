@@ -3,7 +3,7 @@ newest first, a page at a time.
 
 A record carries what its card shows, already in words: the phenotypes'
 labels, the chemicals its treatment group was exposed to, the fish, the study
-and the stage the observation was made at.
+and the stage the observation was made at or, where it gives none, the age.
 """
 
 from dataclasses import dataclass
@@ -17,6 +17,7 @@ from zapp_atlas.db.revisions import StudyRevision
 from zapp_atlas.labels import Labels
 from zapp_atlas.schema.models import StudyStatusEnum
 from zapp_atlas.schema.sqla import (
+    DevelopmentalTime,
     Experiment,
     ExposureEvent,
     Fish,
@@ -94,6 +95,7 @@ def page(session: Session, labels: Labels, number: int) -> Page:
         published.options(
             selectinload(Observation.phenotypes).selectinload(Phenotype.phenotype_term_id),
             selectinload(Observation.images),
+            selectinload(Observation.time),
             selectinload(TreatmentGroup.exposures).selectinload(ExposureEvent.stressors),
             selectinload(TreatmentGroup.fish).selectinload(Fish.alleles),
             selectinload(TreatmentGroup.fish).selectinload(Fish.transient_reagents),
@@ -124,8 +126,22 @@ def _record(
         chemical=", ".join(chemicals),
         fish=describe_fish(group.fish) if group.fish else "",
         study=study.publication or study.nickname or "",
-        age=labels.label_or_curie(observation.stage) if observation.stage else "",
+        age=_age(labels, observation),
     )
+
+
+def _age(labels: Labels, observation: Observation) -> str:
+    if observation.stage:
+        return labels.label_or_curie(observation.stage)
+    if observation.time:
+        return describe_age(observation.time)
+    return ""
+
+
+def describe_age(age: DevelopmentalTime) -> str:
+    """An age in words: "5 days", "1 hour", "0.5 days"."""
+    unit = age.unit if age.numeric_value == 1 else f"{age.unit}s"
+    return f"{age.numeric_value:g} {unit}"
 
 
 def _chemical(labels: Labels, stressor: StressorChemical) -> str:

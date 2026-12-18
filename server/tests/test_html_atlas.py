@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from fastapi.testclient import TestClient
 from support import add_experiment, body, make_group, make_tree, only_group, signout
 
@@ -59,7 +60,10 @@ def test_a_record_names_the_chemicals_of_every_exposure_of_its_group(
     )
     assert res.status_code == 201, res.text
 
-    assert "<dd>bisphenol A, ethanol</dd>" in client.get("/").text
+    atlas = client.get("/").text
+    assert "<dd>bisphenol A, ethanol</dd>" in atlas
+    # The observation is one record, however many exposures its group had.
+    assert "<strong>2</strong> records" in atlas
 
 
 def test_an_observation_of_an_unexposed_group_is_a_record(
@@ -69,6 +73,32 @@ def test_an_observation_of_an_unexposed_group_is_a_record(
     assert res.status_code == 201, res.text
 
     assert "<strong>2</strong> records" in client.get("/").text
+
+
+@pytest.mark.parametrize(
+    ("time", "shown"),
+    [((5, "day"), "5 days"), ((1, "day"), "1 day"), ((0.5, "hour"), "0.5 hours")],
+)
+def test_an_observation_with_no_stage_shows_its_age(
+    client: TestClient, tree: dict[str, dict], time: tuple[float, str], shown: str
+) -> None:
+    value, unit = time
+    res = add_experiment(
+        client,
+        tree["Study"]["id"],
+        observations=[{"time": {"numeric_value": value, "unit": unit}}],
+    )
+    assert res.status_code == 201, res.text
+
+    assert f"<dt>Age</dt><dd>{shown}</dd>" in client.get("/").text
+
+
+def test_an_observation_with_neither_stage_nor_time_shows_a_dash(
+    client: TestClient, tree: dict[str, dict]
+) -> None:
+    add_experiment(client, tree["Study"]["id"], observations=[{}])
+
+    assert "<dt>Age</dt><dd>–</dd>" in client.get("/").text
 
 
 def test_the_banner_counts_what_is_published(
