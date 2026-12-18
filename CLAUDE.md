@@ -166,13 +166,13 @@ Start from `client/src/schema/README.md`, and read ARCHITECTURE.md, "The
 editing pages". The things that are easy to get wrong:
 
 - **A form's values are the request body.** Fields are registered under the
-  schema's slot names (`stressor.0.chemical_id`), so `toBody` makes the body,
+  schema's slot names (`treatment_groups.0.fish`), so `toBody` makes the body,
   `bodyResolver` checks it against the schema, and a refusal from the server
   lands on the field it names. Do not give a form a shape of its own and
   translate it.
 - **A control that holds more than the schema stores keeps the rest to
-  itself.** A stage is typed as a time and stored as a ZFS stage; a quantity
-  is a number and a unit. `StageField` and `useQuantity` hold what was typed
+  itself.** A quantity is a number and a unit, and an age also fills in the
+  ZFS stage it falls in. `AgeField` and `useQuantity` hold what was typed
   in component state and give the form only the schema's value. Text they
   cannot read is given as typed, so the schema refuses it and the save stops;
   given as nothing, it would be saved over the stored value. `toBody` throws
@@ -181,10 +181,17 @@ editing pages". The things that are easy to get wrong:
   the `hidden` attribute). Unmounting it drops the values of fields
   registered with `shouldUnregister`, and the next save clears them on the
   server.
-- **A card saves what its level owns.** An experiment's page saves the
-  experiment; each exposure event, observation and image beneath it is a card
-  that saves on its own. Nothing sends two levels in one request, and a card
-  for the level beneath appears once its parent is saved.
+- **An experiment is saved whole.** Its page is one form, and its treatment
+  groups, exposure events and observations are cards of that form with no save
+  of their own. Only an image saves by itself, beneath a saved observation.
+  A row left out of a save is deleted, so `toBody` keeps the ids and rows the
+  form was given.
+- **A save does not reset the form, and neither does a read.** `reset` remounts
+  every card. `givenBySave` writes the new ids in place, and the form keeps
+  the version it was opened from, which is what a save replaces.
+- **Lists of cards go through `useRows`, and values through `useWatch`.**
+  `useFieldArray`'s own keys change when a row above is removed. `watch()`
+  renders the whole page at every keystroke.
 - **A term is sent by its id.** The server checks it against the reference
   bundle and supplies its label (`api/terms.py`); a slot says which ontology
   it draws from with `id_prefixes` in the schema. Tests name only the terms
@@ -219,8 +226,10 @@ plain controls and has not been designed yet (see ARCHITECTURE.md,
 "Reference data for the fish picker"). Every `/api` write
 requires a signed-in caller, and the study tree can be written only by members
 of the study's research group. In the client, a study's page edits its own
-fields and lists its experiments, and an experiment's page saves the fish,
-rearing and controls. Beneath those, each exposure event, each observation of
-it and each image of an observation saves on its own. A study starts private
+fields and lists its experiments, and an experiment's page saves the
+experiment with its treatment groups, exposure events and observations in one
+request. Each image of an observation saves on its own. Pairing an image with
+control images and copying a treatment group are in the API or wanted, and not
+on the page yet. A study starts private
 (`status: draft`, visible to its research group only) and is made public, or
 private again, from its page.

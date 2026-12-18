@@ -20,7 +20,7 @@ Under `client/src/schema/`, imported through the `@/` alias (`@/schema/*`):
 | `schema.json` | Generated JSON Schema of the same model, compiled with Ajv | no, generated |
 | `bodies.ts` | Request bodies: `Body<Class>`, `validateBody`, `toBody`, `sameBody` | yes |
 | `document.ts` | `schemaDocument`: `schema.json`, typed once | yes |
-| `variants.ts` | `toInputSchema`: the schema without the `id` a body does not have | yes |
+| `variants.ts` | `toInputSchema`: the schema of a body, where a new row has no `id` yet | yes |
 | `validation.ts` | `compile`: an Ajv validator for one class | yes |
 
 Beside it, and used by every form:
@@ -69,14 +69,14 @@ import { ManufacturerEnum, SeverityEnum } from "@/schema";
 Each slot's description in the LinkML schema is kept as JSDoc, so an editor shows it on
 hover. It is good source text for a field's help.
 
-A request body is a different shape from a record that is read. It has no `id`, none of
-the slots the server sets, and not the level beneath it, which is saved through its own
-routes:
+A request body is a different shape from a record that is read. It has none of the slots
+the server sets, and not what is saved through routes of its own: a study's body has no
+experiments, and an observation's has no images.
 
 ```ts
 import type { Body } from "@/schema/bodies";
 
-type Values = Body<"ExposureEvent">; // what POST and PUT accept
+type Values = Body<"Experiment">; // what POST and PUT accept
 ```
 
 `Body<Class>` is the server's `<Class>Input` model, so the compiler refuses a field the
@@ -85,9 +85,13 @@ API would.
 ## 2. Request bodies
 
 `toBody` turns a form's values, or a record as it was read, into the body that says the
-same thing. It leaves out what the schema marks `readOnly` (ids, and the slots the server
-sets) and anything blank, at every depth, including a row or a list with nothing in it.
-It throws on a key the schema does not have.
+same thing. It leaves out what the schema marks `readOnly` (the slots the server sets) and
+anything blank, at every depth, including a row or a list with nothing in it. It throws on
+a key the schema does not have.
+
+Treatment groups, exposure events and observations are different, because a row left out
+of a save is deleted. Their ids are kept, and so is a blank one, and an empty list of them.
+`KEPT_ROWS` in `variants.ts` names the three.
 
 `toBody` writes a body in the schema's order, so `sameBody` can tell whether a form says
 anything its saved record does not. That is what "Saved." and "Changes not saved." are
@@ -110,27 +114,18 @@ server accepts (`npm test`).
 
 ## 3. A form
 
-The forms use [react-hook-form](https://react-hook-form.com), one form per level of the
-study tree. A form's values are the request body: fields are registered under the
-schema's slot names (`stressor.0.chemical_id`), so nothing translates between the two.
+The forms use [react-hook-form](https://react-hook-form.com), one form for each request.
+A form's values are the request body: fields are registered under the schema's slot names
+(`treatment_groups.0.exposures.0.stressors.0.chemical_id`), so nothing translates between
+the two.
 
 ```tsx
-type Values = Body<"ExposureEvent">;
-
-/** What a new one starts with. Only what is chosen for the user is here. */
-const BLANK: Values = {
-  route: "aquatic_environment",
-  regimen: { exposure_regimen_type: "continuous" },
-};
-
-/** The record's own fields as a body, without the level beneath it. */
-const ownFields = (saved: ExposureEvent): Values =>
-  toBody("ExposureEvent", { ...saved, phenotype_observation: undefined });
+type Values = Body<"Experiment">;
 
 const form = useForm<Values>({
-  // `values`, not `defaultValues`: the form follows the record when it is read again.
-  values: saved ? ownFields(saved) : BLANK,
-  resolver: bodyResolver("ExposureEvent"),
+  // Once, and not `values`: a later read does not go over what is being entered.
+  defaultValues: saved ? valuesOf(saved) : newExperiment(),
+  resolver: bodyResolver("Experiment"),
   // Checked on leaving a field, then as it is corrected.
   mode: "onTouched",
 });
@@ -145,28 +140,35 @@ before the start stage. It is given the values and answers with problems.
 Saving sends the body, and puts a refusal's problems on the same fields:
 
 ```tsx
-const save = useSaveExposure(studyId, experimentId, saved?.id ?? null);
+const save = useSaveExperiment(studyId);
 
 const submit = form.handleSubmit((values) =>
-  save.mutate(toBody("ExposureEvent", values), {
-    onError: (error) => {
-      if (error instanceof ApiError) showProblems(form.setError, error.problems);
+  save.mutate(
+    // The version the form was opened from, or last saved as. Null for a new one.
+    { body: toBody("Experiment", values), replaces: stored && { id, version } },
+    {
+      onSuccess: keep, // writes the ids of new rows into the form
+      onError: (error) => {
+        if (error instanceof ApiError) showProblems(form.setError, error.problems);
+      },
     },
-  }),
+  ),
 );
 ```
 
 The line beside the Save button says what happened:
 
 ```tsx
-const isSaved = saved && sameBody("ExposureEvent", form.watch(), ownFields(saved));
-
-<EntryStatus role="status">
-  {refusal(form.formState) ??
-    save.error?.message ??
-    (!saved ? "Not saved yet." : isSaved ? "Saved." : "Changes not saved.")}
-</EntryStatus>
+const entered = useWatch<Values>();
+const isSaved = baseline !== null && sameBody("Experiment", entered, baseline);
+const hint =
+  refusal(useFormState<Values>()) ??
+  problem ??
+  (!baseline ? "Not saved yet." : isSaved ? "Saved." : "Changes not saved.");
 ```
+
+This is a component of its own (`SaveBar.tsx`), so that only it renders again at each
+keystroke.
 
 `refusal` answers when the form's own check stopped the last save. A problem can land on
 a field the page is not showing, and a save that did nothing has to say so.
@@ -178,12 +180,13 @@ problem. Give it the slot's `name` and it shows whatever the resolver or the ser
 there:
 
 ```tsx
-const { register, watch } = useFormContext<Body<"ExposureEvent">>();
-const supplier = watch("stressor.0.manufacturer");
+// `at` is the substance's place in the form: `treatment_groups.0.exposures.0.stressors.0`.
+const { register } = useFormContext<Values>();
+const supplier = useWatch<Values>({ name: `${at}.manufacturer` });
 
-<Field label="Chemical supplier of the test substance" name="stressor.0.manufacturer">
+<Field label="Chemical supplier of the test substance" name={`${at}.manufacturer`}>
   {(id, _labelId, errorProps) => (
-    <SelectInput id={id} {...errorProps} {...register("stressor.0.manufacturer")}>
+    <SelectInput id={id} {...errorProps} {...register(`${at}.manufacturer`)}>
       <option value="">Select a supplier</option>
       {Object.values(ManufacturerEnum).map((each) => (
         <option key={each} value={each}>
@@ -196,14 +199,12 @@ const supplier = watch("stressor.0.manufacturer");
 
 {/* The schema requires the name when the list is escaped. */}
 {supplier === ManufacturerEnum.other_not_listed && (
-  <Field label="Supplier name" name="stressor.0.unrecognized_manufacturer_name">
+  <Field label="Supplier name" name={`${at}.unrecognized_manufacturer_name`}>
     {(id, _labelId, errorProps) => (
       <TextInput
         id={id}
         {...errorProps}
-        {...register("stressor.0.unrecognized_manufacturer_name", {
-          shouldUnregister: true,
-        })}
+        {...register(`${at}.unrecognized_manufacturer_name`)}
       />
     )}
   </Field>
@@ -211,28 +212,32 @@ const supplier = watch("stressor.0.manufacturer");
 ```
 
 The select's options are the schema's enum. The second field is asked for only while
-the first says "other", and `shouldUnregister` takes its value out of the form when it
-goes, so a name is not saved beside a listed supplier.
+the first says "other", and choosing a listed supplier clears it (left out above), so a
+name is not saved beside one.
 
-`sections/ExperimentSection.tsx` and `ExposureEventCard.tsx` are the fullest examples.
+`sections/ExposureSection.tsx` and `TreatmentGroupCard.tsx` are the fullest examples.
 
 ---
 
 ## What is easy to get wrong
 
-- **A field that leaves the page leaves the form, if it is registered with
-  `shouldUnregister`.** That is right for a field shown only while another says so, as
-  above. It is wrong for folding. A folded section or card is hidden (`EntryFold`, or
-  the `hidden` attribute) and stays mounted. Unmounting it drops those values, and the
-  next save clears them on the server.
-- **A value the page stops asking for has to be cleared.** A field that is only hidden
-  by a condition keeps its value. `shouldUnregister` clears one field; where a choice
-  rules out several, clear them when it is made, as choosing a regimen does
-  (`NOT_ASKED` in `ExperimentSection.tsx`). "Remove notes" clears the notes, not only
-  the box.
+- **A value the page stops asking for has to be cleared.** A field keeps its value when it
+  leaves the page, so clear it when the choice that rules it out is made, as choosing a
+  regimen does (`NOT_ASKED` in `ExposureSection.tsx`). "Remove notes" clears the notes,
+  not only the box. Do not use `shouldUnregister`: it drops a value whenever its field
+  unmounts, for whatever reason, and the next save clears it on the server.
+- **A folded section or card stays mounted.** It is hidden (`EntryFold`, or the `hidden`
+  attribute). Unmounting it loses what its controls and image cards hold.
+- **A field with no value takes the default at its path.** React Hook Form does this, and
+  a path names a place in a list, so a row added where one was removed would take the
+  removed row's values. `ExperimentEditor.tsx` empties the defaults once the form is made.
+- **`form.watch()` and `watch(name)` render the whole page at every keystroke.** Use
+  `useWatch({ name })`, which renders only the component that calls it.
+- **`reset` remounts every card**, even with the same values. Write what a save returned
+  in place with `setValue` (`givenBySave` in `draft.ts`).
 - **A control that holds more than the schema stores keeps the rest to itself.** A
-  stage is typed as a time and stored as a ZFS stage (`StageField`). A quantity is a
-  number and a unit (`useQuantity`). They hold what was typed in component state and
+  quantity is a number and a unit (`useQuantity`), and an age also fills in the ZFS stage
+  it falls in (`AgeField`). They hold what was typed in component state and
   give the form the schema's value.
 - **Text such a control cannot read is given to the form as typed.** The schema then
   refuses it and the save stops. Given as nothing, it would be saved as no value, over
@@ -242,11 +247,9 @@ goes, so a name is not saved beside a listed supplier.
 - **A term is sent by its id.** The server checks it against the reference bundle and
   supplies its label. A slot says which ontology it draws from with `id_prefixes`,
   which reaches `schema.json` as a `pattern`.
-- **A card saves what its level owns.** Nothing sends two levels in one request.
-  `toBody` does not know the levels: give it a record without the level beneath it (an
-  experiment without its `exposure_event`), or the result is not a body.
-- **`id` is server-assigned.** A body never carries one; `toBody` leaves it out with
-  everything else the schema marks `readOnly`.
+- **A row left out of a save is deleted.** An experiment is saved whole, and the server
+  matches its treatment groups, exposure events and observations by `id`. `toBody` keeps
+  those ids. Every other `id` is the server's, and is left out.
 - **Ajv is `strict: false`, `allErrors: true`.** Not strict, because the generated
   schema carries LinkML's annotation keywords and `["string", "null"]` unions.
   `allErrors`, so one check reports every field's problem.
