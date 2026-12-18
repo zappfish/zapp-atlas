@@ -359,6 +359,69 @@ test("observations stand beside exposures, and stay when one is removed", async 
   await expect(last.getByRole("combobox", { name: "Age at observation unit" })).toHaveValue("day");
 });
 
+test("the stage shown beside an age is the one that is saved", async ({ page }) => {
+  const study = await newStudy(page, "Stages");
+  const experiment = await study.addExperiment({
+    treatment_groups: [
+      group({
+        observations: [
+          // Protruding-mouth, 72 to 96 hpf: without an age, and with one.
+          { stage: "ZFS:0000035" },
+          { stage: "ZFS:0000035", time: { numeric_value: 72, unit: "hour" } },
+        ],
+      }),
+    ],
+  });
+  await page.goto(experiment.path);
+  const alone = card(page, "Observation 1");
+  const dated = card(page, "Observation 2");
+  await toggle(alone).click();
+  await toggle(dated).click();
+  const ageOf = (of: typeof alone) => of.getByRole("textbox", { name: "Age at observation" });
+  const unitOf = (of: typeof alone) =>
+    of.getByRole("combobox", { name: "Age at observation unit" });
+  const observations = async () => (await save(page)).treatment_groups[0].observations;
+
+  // An age typed by mistake and deleted leaves a stage given without one.
+  await ageOf(alone).fill("5");
+  await expect(alone.getByText(/ZFS:0000035/)).toHaveCount(0);
+  await ageOf(alone).fill("");
+  await expect(alone.getByText(/ZFS:0000035.*72 to 96 hpf/)).toBeVisible();
+  // One past the last stage has none, and none is shown.
+  await ageOf(dated).fill("3");
+  await unitOf(dated).selectOption("year");
+  await expect(dated.getByText(/ZFS:/)).toHaveCount(0);
+  expect(await observations()).toMatchObject([
+    { time: null, stage: "ZFS:0000035" },
+    { time: { numeric_value: 3, unit: "year" }, stage: null },
+  ]);
+
+  // Clearing an age clears the stage it gave.
+  await unitOf(dated).selectOption("hour");
+  await ageOf(dated).fill("72");
+  await expect(dated.getByText(/ZFS:0000035/)).toBeVisible();
+  await ageOf(dated).fill("");
+  await expect(dated.getByText(/ZFS:/)).toHaveCount(0);
+  expect((await observations())[1]).toMatchObject({ time: null, stage: null });
+});
+
+test("an age typed before the stages arrive is given its stage when they do", async ({ page }) => {
+  const study = await newStudy(page, "Slow stages");
+  const experiment = await study.addExperiment({
+    treatment_groups: [group({ observations: [{}] })],
+  });
+  const read = await holdBack(page, "GET", /\/api\/zfin\/stages$/);
+  await page.goto(experiment.path);
+  const observation = card(page, "Observation 1");
+  await toggle(observation).click();
+  await observation.getByRole("textbox", { name: "Age at observation" }).fill("72");
+  await read.sent;
+  await expect(observation.getByText(/ZFS:/)).toHaveCount(0);
+  read.release();
+  await expect(observation.getByText(/ZFS:0000035/)).toBeVisible();
+  expect((await save(page)).treatment_groups[0].observations[0].stage).toBe("ZFS:0000035");
+});
+
 test("a save keeps what is folded away, and what the page has no field for", async ({ page }) => {
   const study = await newStudy(page, "Folding");
   const experiment = await study.addExperiment({

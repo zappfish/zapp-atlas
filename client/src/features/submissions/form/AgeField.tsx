@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { get, useController, useFormState } from "react-hook-form";
 import { useStages } from "@/api/hooks";
 import type { Stage } from "@/api/types";
@@ -17,7 +17,8 @@ const describe = (stage: Stage) =>
  * The age of the fish, as a number and its unit, and the ZFS stage it falls
  * in. Both are stored. Typing an age fills in the stage; a stage saved with no
  * age is shown as its name and the hours it covers, and no age is made up for
- * it. Clearing the age clears both.
+ * it. Clearing the age clears both, but for a stage that was there without one,
+ * which comes back.
  *
  * Text that is not a number is given to the form as typed, for the schema to
  * refuse: given as nothing, it would be saved as no age, over the one stored.
@@ -45,21 +46,34 @@ const AgeField = ({
     saved?.numeric_value == null ? "" : String(saved.numeric_value),
   );
   const [unit, setUnit] = useState<Age["unit"]>(saved?.unit ?? "hour");
+  const [alone] = useState<string | null>(() =>
+    saved?.numeric_value == null ? (named.value ?? null) : null,
+  );
+  // An age typed before the stages had arrived, whose stage is still to be found.
+  const [unplaced, setUnplaced] = useState<Age | null>(null);
 
   const hold = (nextText: string, nextUnit: Age["unit"]) => {
     // Choosing a unit before the number is no reason to drop a saved stage.
     if (nextText !== text || nextText.trim() !== "") {
       const value = asNumber(nextText);
-      age.onChange(value == null ? undefined : { numeric_value: value, unit: nextUnit });
+      const next = typeof value === "number" ? { numeric_value: value, unit: nextUnit } : null;
+      // Null, as undefined would be read back as what the field started with.
+      age.onChange(value == null ? null : { numeric_value: value, unit: nextUnit });
       named.onChange(
-        typeof value === "number"
-          ? stageAt(stages, { numeric_value: value, unit: nextUnit })?.stage_id
-          : undefined,
+        value == null ? alone : ((next && stageAt(stages, next)?.stage_id) ?? null),
       );
+      setUnplaced(stages.length === 0 ? next : null);
     }
     setText(nextText);
     setUnit(nextUnit);
   };
+
+  const { onChange: setStage } = named;
+  useEffect(() => {
+    if (!unplaced || stages.length === 0) return;
+    setStage(stageAt(stages, unplaced)?.stage_id ?? null);
+    setUnplaced(null);
+  }, [unplaced, stages, setStage]);
 
   const typed = text.trim() !== "";
   const found = stages.find((each) => each.stage_id === named.value);
