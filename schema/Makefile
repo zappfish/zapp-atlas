@@ -40,8 +40,9 @@ $(MODELS_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(META_OUTPUT) $(GEN)/model
 	uv run python -m zapp_schema.models_gen $< >> $@
 
 # The post-processor writes out the joins SQLAlchemy cannot work out for
-# itself -- see zapp_schema/sqla_post.py.
-$(SQLA_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(GEN)/sqla_post.py
+# itself, and keeps the order of the lists the API layout says have one -- see
+# zapp_schema/sqla_post.py.
+$(SQLA_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(META_OUTPUT) $(GEN)/sqla_post.py $(API_LAYOUT)
 	mkdir -p $(@D)
 	echo "# GENERATED FILE. DO NOT EDIT." > $@
 	uv run gen-sqla --declarative --sqla-style 2 $< | uv run python -m zapp_schema.sqla_post $< >> $@

@@ -182,7 +182,7 @@ class Experiment(ZappEntity):
     Study_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Study.id"))
 
     # One-To-Many: OneToAnyMapping(source_class='Experiment', source_slot='treatment_groups', mapping_type=None, target_class='TreatmentGroup', target_slot='Experiment_id', join_class=None, uses_join_table=None, multivalued=False)
-    treatment_groups: Mapped[list[TreatmentGroup]] = relationship(foreign_keys="[TreatmentGroup.Experiment_id]")
+    treatment_groups: Mapped[list[TreatmentGroup]] = relationship(foreign_keys="[TreatmentGroup.Experiment_id]", order_by="TreatmentGroup.position, TreatmentGroup.id")
 
     def __repr__(self):
         return f"Experiment(name={self.name},id={self.id},Study_id={self.Study_id},)"
@@ -197,6 +197,8 @@ class TreatmentGroup(ZappEntity):
 
     __tablename__ = "TreatmentGroup"
 
+    position: Mapped[int] = mapped_column(Integer(), default=0)
+
     standard_rearing_condition: Mapped[bool | None] = mapped_column(Boolean())
     rearing_condition_comment: Mapped[str | None] = mapped_column(Text())
     control_type: Mapped[str | None] = mapped_column(Enum('negative_control', 'vehicle_control', name='ControlTypeEnum'))
@@ -206,10 +208,10 @@ class TreatmentGroup(ZappEntity):
     fish: Mapped[Fish | None] = relationship(foreign_keys=[fish_id])
 
     # One-To-Many: OneToAnyMapping(source_class='TreatmentGroup', source_slot='exposures', mapping_type=None, target_class='ExposureEvent', target_slot='TreatmentGroup_id', join_class=None, uses_join_table=None, multivalued=False)
-    exposures: Mapped[list[ExposureEvent]] = relationship(foreign_keys="[ExposureEvent.TreatmentGroup_id]")
+    exposures: Mapped[list[ExposureEvent]] = relationship(foreign_keys="[ExposureEvent.TreatmentGroup_id]", order_by="ExposureEvent.position, ExposureEvent.id")
 
     # One-To-Many: OneToAnyMapping(source_class='TreatmentGroup', source_slot='observations', mapping_type=None, target_class='Observation', target_slot='TreatmentGroup_id', join_class=None, uses_join_table=None, multivalued=False)
-    observations: Mapped[list[Observation]] = relationship(foreign_keys="[Observation.TreatmentGroup_id]")
+    observations: Mapped[list[Observation]] = relationship(foreign_keys="[Observation.TreatmentGroup_id]", order_by="Observation.position, Observation.id")
 
     def __repr__(self):
         return f"TreatmentGroup(standard_rearing_condition={self.standard_rearing_condition},rearing_condition_comment={self.rearing_condition_comment},control_type={self.control_type},id={self.id},Experiment_id={self.Experiment_id},fish_id={self.fish_id},)"
@@ -223,6 +225,8 @@ class Observation(ZappEntity):
     """
 
     __tablename__ = "Observation"
+
+    position: Mapped[int] = mapped_column(Integer(), default=0)
 
     stage: Mapped[str | None] = mapped_column(Text())
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
@@ -271,6 +275,8 @@ class ExposureEvent(ZappEntity):
     """
 
     __tablename__ = "ExposureEvent"
+
+    position: Mapped[int] = mapped_column(Integer(), default=0)
 
     route: Mapped[str | None] = mapped_column(Enum('aquatic_environment', 'ingestion', 'gavage', 'injection', name='ExposureRouteEnum'))
     exposure_start_stage: Mapped[str | None] = mapped_column(Text())

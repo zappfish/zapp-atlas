@@ -106,3 +106,15 @@ def test_deleting_an_observation_removes_its_links_and_keeps_the_control(
     assert _count(session, ObservationControls) == 0
     assert _count(session, Observation) == 0
     assert session.scalars(select(TreatmentGroup)).all() == [control]
+
+
+def test_a_groups_rows_are_read_in_the_order_of_their_positions(session: Session) -> None:
+    last, first = Observation(position=1), Observation(position=0)
+    group = TreatmentGroup(observations=[last, first])
+    session.add(Experiment(treatment_groups=[TreatmentGroup(position=1), group]))
+    session.commit()
+    session.expire_all()
+
+    assert last.id < first.id
+    assert group.observations == [first, last]
+    assert session.get(Experiment, group.Experiment_id).treatment_groups[0] is group

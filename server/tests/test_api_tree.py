@@ -133,3 +133,14 @@ def test_a_rule_that_is_satisfied_passes(session: Session) -> None:
         unrecognized_chemical_name="mystery compound",
     )
     assert build(session, "StressorChemical", body).unrecognized_chemical_name
+
+
+def test_the_rows_of_a_list_given_in_full_are_stored_in_its_order(session: Session) -> None:
+    group = {"exposures": [{}, {}], "observations": [{}, {}, {}]}
+    body = models.ExperimentInput.model_validate({"treatment_groups": [group, group]})
+    experiment = build(session, "Experiment", body)
+
+    assert [g.position for g in experiment.treatment_groups] == [0, 1]
+    for stored in experiment.treatment_groups:
+        assert [e.position for e in stored.exposures] == [0, 1]
+        assert [o.position for o in stored.observations] == [0, 1, 2]

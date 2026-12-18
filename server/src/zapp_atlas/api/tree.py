@@ -67,7 +67,12 @@ def _stored(session: Session, slot: Slot, value: object) -> object:
         case SlotKind.REFERENCE:
             convert = partial(_shared, session, slot.range)
     if slot.multivalued:
-        return [convert(item) for item in value or []]
+        stored = [convert(item) for item in value or []]
+        if layout().is_replacement_list(slot):
+            # The list is given in full, so where a row stands in it is its place.
+            for position, row in enumerate(stored):
+                row.position = position
+        return stored
     return None if value is None else convert(value)
 
 

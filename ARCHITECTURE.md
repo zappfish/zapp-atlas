@@ -160,7 +160,8 @@ Three of those classes are **resources**, saved through routes of their own:
   is created in one request. An observation's images are uploaded afterwards,
   under the id the experiment's response gives it.
 - An experiment's body always lists its treatment groups, and each group its
-  exposure events and observations, if only as `[]`.
+  exposure events and observations, if only as `[]`. Each list is stored and
+  returned in the order it was given.
 - `PUT` replaces a study's fields or an image's description. A value the body
   leaves out is cleared. The resources beneath are not touched.
 - `DELETE` takes everything beneath the resource with it, including the files
