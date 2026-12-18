@@ -727,6 +727,10 @@ test("leaving with changes not saved is asked about", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(page).toHaveURL(study.newExperiment);
+  // From the sidebar too.
+  await page.locator('#root a[href="/my-submissions"]').click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("textbox", { name: "Experiment name" })).toHaveValue("Half done");
   await page.getByRole("link", { name: "Leaving" }).click();
   await dialog.getByRole("button", { name: "Discard changes" }).click();
   await expect(page).toHaveURL(study.path);

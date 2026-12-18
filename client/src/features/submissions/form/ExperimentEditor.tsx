@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "@/api/client";
@@ -45,13 +45,10 @@ const StudyCrumbs = ({
   groupId,
   study,
   here,
-  onLeave,
 }: {
   groupId: number;
   study: Study;
   here: string;
-  /** Asked before the page is left; may stop it. */
-  onLeave: (event: MouseEvent, to: string) => void;
 }) => {
   const { data: group } = useGroup(groupId);
   const groupPage = `/research-groups/${groupId}`;
@@ -59,13 +56,9 @@ const StudyCrumbs = ({
 
   return (
     <Crumbs aria-label="Breadcrumb">
-      <Link to={groupPage} onClick={(event) => onLeave(event, groupPage)}>
-        {group?.name ?? "Group"}
-      </Link>
+      <Link to={groupPage}>{group?.name ?? "Group"}</Link>
       <CrumbSeparator aria-hidden="true">›</CrumbSeparator>
-      <Link to={studyPage} onClick={(event) => onLeave(event, studyPage)}>
-        {studyName(study)}
-      </Link>
+      <Link to={studyPage}>{studyName(study)}</Link>
       <CrumbSeparator aria-hidden="true">›</CrumbSeparator>
       <span aria-current="page">{here}</span>
     </Crumbs>
@@ -202,16 +195,27 @@ const ExperimentEditor = ({
     const warn = (event: BeforeUnloadEvent) => {
       if (unsaved.current()) event.preventDefault();
     };
+    // Links within the client do not unload the page. They are caught before
+    // the router hears of them, wherever on the page they are. The site's own
+    // header is outside #root, and its links do unload it.
+    const ask = (event: MouseEvent) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>("#root a[href]");
+      // One opened in a new tab leaves this page where it is.
+      const isElsewhere =
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link?.target;
+      if (!link || isElsewhere || link.origin !== location.origin) return;
+      if (!unsaved.current()) return;
+      event.preventDefault();
+      const { pathname, search, hash } = link;
+      setLeaving({ go: () => navigate(`${pathname}${search}${hash}`) });
+    };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, []);
-
-  const leave = (event: MouseEvent, to: string) => {
-    // A link opened in a new tab leaves this page where it is.
-    if (event.metaKey || event.ctrlKey || event.shiftKey || !hasUnsaved()) return;
-    event.preventDefault();
-    setLeaving({ go: () => navigate(to) });
-  };
+    document.addEventListener("click", ask, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", ask, true);
+    };
+  }, [navigate]);
 
   // -- saving ----------------------------------------------------------------
 
@@ -278,7 +282,7 @@ const ExperimentEditor = ({
           <FormNav active={active} onJump={jumpTo} />
 
           <FormMain>
-            <StudyCrumbs groupId={groupId} study={study} here={title} onLeave={leave} />
+            <StudyCrumbs groupId={groupId} study={study} here={title} />
 
             <PageHead>
               <PageTitle>{title}</PageTitle>
