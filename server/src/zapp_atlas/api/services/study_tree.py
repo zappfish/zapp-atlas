@@ -22,10 +22,10 @@ from zapp_atlas.api.layout import layout
 from zapp_atlas.api.persistence import conflicts_as_409
 from zapp_atlas.api.tree import assign, build, images_within, omitted, study_of
 from zapp_atlas.auth.models import OrcidIdentity
-from zapp_atlas.db.image_storage import Storage
+from zapp_atlas.db.image_storage import Storage, StoredObject
 from zapp_atlas.db.revisions import StudyRevision
 from zapp_atlas.schema import models
-from zapp_atlas.schema.sqla import Base, Study
+from zapp_atlas.schema.sqla import Base, Image, Observation, Study
 
 NICKNAME_TAKEN = "That nickname is already used by another study in this research group"
 
@@ -78,6 +78,33 @@ def store[Saved: BaseModel](
             getattr(parent, layout().container(class_name).slot).append(row)
         session.flush()
     return _save(session, class_name, row, saved_by, returning)
+
+
+def upload(
+    session: Session,
+    body: models.ImageInput,
+    file: StoredObject,
+    storage: Storage,
+    *,
+    parent: Observation,
+    by: OrcidIdentity,
+) -> models.Image:
+    """Store an image's row and its file, or neither.
+
+    The file is written under the row's id before the commit, so a write the
+    storage refuses leaves no row. A commit that fails after it leaves a file
+    no row names, which the next upload to take that id writes over.
+    """
+    image = Image()
+    with _conflicts(session):
+        parent.images.append(image)
+        # The row is in its place before it is filled in: what it may be
+        # paired with depends on where it is.
+        session.flush()
+        assign(session, "Image", image, body)
+        session.flush()
+    storage.put(image_key(image.id), file.data, file.content_type)
+    return _save(session, "Image", image, orcid_curie(by.orcid_id), models.Image)
 
 
 def replace[Saved: BaseModel](

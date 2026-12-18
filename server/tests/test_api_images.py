@@ -6,7 +6,16 @@ exercised here.
 
 import pytest
 from fastapi.testclient import TestClient
-from support import add_experiment, item_url, only_group, study_fields
+from support import (
+    add_experiment,
+    as_body,
+    item_url,
+    only_group,
+    put_experiment,
+    study_fields,
+)
+
+from zapp_atlas.db.image_storage import LocalFilesystemStorage
 
 # Tiny valid PNG: 1x1 pixel, red. Small enough to embed.
 _PNG_1X1_RED = bytes.fromhex(
@@ -125,3 +134,31 @@ def test_upload_missing_observation_404(client: TestClient, group: int) -> None:
 
 def test_get_missing_image_404(client: TestClient, group: int) -> None:
     assert client.get("/api/images/999999").status_code == 404
+
+
+def test_an_upload_the_storage_refuses_leaves_no_image(
+    client: TestClient, group: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    experiment = _create_experiment(client, group)
+    [observation] = only_group(experiment)["observations"]
+    url = f"/api/observations/{observation['id']}/images"
+    [study] = client.get("/api/studies").json()
+    history = client.get(f"/api/studies/{study['id']}/revisions").json()
+
+    def full(*_args: object) -> None:
+        raise OSError("No space left on device")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(LocalFilesystemStorage, "put", full)
+        with pytest.raises(OSError, match="No space left"):
+            client.post(url, files={"file": ("a.png", _PNG_1X1_RED, "image/png")})
+
+    read = client.get(item_url("Experiment", experiment["id"])).json()
+    assert only_group(read)["observations"][0]["images"] == []
+    assert client.get(f"/api/studies/{study['id']}/revisions").json() == history
+
+    # Sent again, it is stored, and the experiment did not have to be saved first.
+    again = client.post(url, files={"file": ("a.png", _PNG_1X1_RED, "image/png")})
+    assert again.status_code == 201, again.text
+    assert client.get(item_url("Image", again.json()["id"])).content == _PNG_1X1_RED
+    assert put_experiment(client, experiment, as_body("Experiment", experiment)).status_code == 200

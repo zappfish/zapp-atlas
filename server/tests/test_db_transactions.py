@@ -13,6 +13,7 @@ from sqlalchemy import Engine, event
 from support import (
     CURATOR,
     OUTSIDER,
+    PNG,
     as_body,
     as_seen,
     body,
@@ -190,6 +191,30 @@ def test_a_commit_a_reader_holds_up_is_answered_503_and_can_be_sent_again(
     # The refused save left nothing held: the same request goes through.
     assert client.post(url, json=body("Experiment", group)).status_code == 201
     assert len(client.get(f"/api/studies/{study}/revisions").json()) == len(history) + 1
+
+
+def test_an_upload_whose_commit_is_refused_leaves_no_image(
+    client: TestClient, engine: Engine
+) -> None:
+    signin(client, CURATOR)
+    tree = make_tree(client, make_group(client, "Test Lab"))
+    study, observation = tree["Study"]["id"], tree["Observation"]["id"]
+    url = f"/api/observations/{observation}/images"
+    history = client.get(f"/api/studies/{study}/revisions").json()
+
+    with reader(engine):
+        refused = client.post(url, files={"file": ("a.png", PNG + b"first", "image/png")})
+
+    assert refused.status_code == 503
+    assert client.get(f"/api/studies/{study}/revisions").json() == history
+    experiment = client.get(item_url("Experiment", tree["Experiment"]["id"])).json()
+    assert experiment["treatment_groups"][0]["observations"][0]["images"] == []
+
+    # The file written before the commit is no image's. The next upload is
+    # served as what it sent, whichever id it is given.
+    stored = client.post(url, files={"file": ("a.png", PNG + b"second", "image/png")})
+    assert stored.status_code == 201, stored.text
+    assert client.get(item_url("Image", stored.json()["id"])).content == PNG + b"second"
 
 
 @pytest.mark.parametrize("sent", [{"nickname": 3}, None], ids=["invalid", "not a member"])

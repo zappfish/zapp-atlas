@@ -280,6 +280,11 @@ revision and the response are all made before the one commit. Elsewhere a
 row keeps what it held when its session commits (`expire_on_commit=False`),
 so the response is made from it without reading it back.
 
+An upload writes the image's file inside that transaction, after the row has
+its id and before the commit, so a write the storage refuses leaves no row. A
+commit that fails afterwards leaves a file no row names; nothing serves it,
+and the next upload given that id writes over it.
+
 Unless `ZAPP_SKIP_SEED` is set, startup seeds the database (`seed.py`, also
 `just seed`): a research group for the dev identity with a tank and a
 cabinet, and three sample studies. A sample study is a YAML document of a

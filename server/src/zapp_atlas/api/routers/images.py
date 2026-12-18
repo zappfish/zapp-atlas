@@ -14,6 +14,7 @@ from zapp_atlas.api.authz import SignedIn
 from zapp_atlas.api.deps import SessionDep, SettingsDep, StorageDep
 from zapp_atlas.api.resources import readable, writable
 from zapp_atlas.api.services import study_tree
+from zapp_atlas.db.image_storage import StoredObject
 from zapp_atlas.schema import models
 from zapp_atlas.schema.sqla import Image, Observation
 
@@ -58,7 +59,7 @@ class ImageUpload(models.ImageInput):
     response_model=models.Image,
     status_code=status.HTTP_201_CREATED,
 )
-async def upload_image(
+def upload_image(
     parent: WritableParent,
     upload: Annotated[ImageUpload, File()],
     identity: SignedIn,
@@ -66,7 +67,7 @@ async def upload_image(
     settings: SettingsDep,
     storage: StorageDep,
 ) -> models.Image:
-    data = await upload.file.read()
+    data = upload.file.file.read()
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(
             status.HTTP_413_CONTENT_TOO_LARGE,
@@ -80,11 +81,9 @@ async def upload_image(
         )
 
     body = models.ImageInput.model_validate(upload.model_dump(exclude={"file"}))
-    image = study_tree.create(
-        session, "Image", body, parent=parent, by=identity, returning=models.Image
+    return study_tree.upload(
+        session, body, StoredObject(data, kind), storage, parent=parent, by=identity
     )
-    storage.put(study_tree.image_key(image.id), data, kind)
-    return image
 
 
 @router.get("/images/{image_id}")
