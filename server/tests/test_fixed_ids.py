@@ -126,6 +126,19 @@ def test_a_fixture_numbers_everything_once(
     assert client.get(f"/api/studies/{study_id}").json()["experiments"] == []
 
 
+@pytest.mark.parametrize("control", [-1, -2, 0, 101.0, "101", True])
+def test_a_fixtures_control_is_the_id_of_a_group(
+    client: TestClient, study_id: int, control: object
+) -> None:
+    """Not the key the loader gives the group, nor a number that only equals its id."""
+    source = changed(lambda d: dosed(d)["observations"][0].update(controls=[control]))
+
+    with pytest.raises(FixtureIds, match="A control is named by a group's id"):
+        load_experiment(client, study_id, source)
+
+    assert client.get(f"/api/studies/{study_id}").json()["experiments"] == []
+
+
 def test_an_id_of_one_class_may_be_anothers_too(client: TestClient, study_id: int) -> None:
     load_experiment(client, study_id, changed(lambda d: dosed(d)["exposures"][0].update(id=101)))
 

@@ -74,9 +74,11 @@ def _body(document: dict) -> models.ExperimentInput:
             entry["id"] = keys[entry["id"]]
         else:
             del entry["id"]
+        for control in entry.get("controls", []):
+            if type(control) is not int or control < 1:
+                raise FixtureIds(f"A control is named by a group's id, not {control!r}")
         if "controls" in entry:
-            # A control that is no group of the fixture is left for the
-            # builder to refuse.
+            # The id of no group of the fixture is left for the builder to refuse.
             entry["controls"] = [keys.get(control, control) for control in entry["controls"]]
     return models.ExperimentInput.model_validate(sent)
 
