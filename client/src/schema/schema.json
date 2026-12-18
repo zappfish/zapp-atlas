@@ -201,159 +201,72 @@
       "title": "ChemicalCabinetEntry",
       "type": "object"
     },
-    "Control": {
+    "ControlTypeEnum": {
+      "description": "The control roles supported for a treatment group.",
+      "enum": [
+        "negative_control",
+        "vehicle_control"
+      ],
+      "title": "ControlTypeEnum",
+      "type": "string"
+    },
+    "DevelopmentalTime": {
       "additionalProperties": false,
-      "description": "A subject serves as a reference for assessing phenotypic outcome in the phenotype observation set.",
+      "description": "The reported age of the fish since fertilization, expressed in the original unit.",
       "properties": {
-        "comment": {
-          "description": "Additional comments.",
-          "type": [
-            "string",
-            "null"
-          ]
+        "numeric_value": {
+          "description": "The numeric value of the quantity value.",
+          "minimum": 0,
+          "type": "number"
         },
-        "control_image": {
-          "description": "Image associated with this control.",
-          "items": {
-            "$ref": "#/$defs/ControlImage"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "control_type": {
-          "description": "Type of control (e.g., wildtype vs mutant, treated vs untreated).",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "id": {
-          "description": "Auto-generated integer identifier.",
-          "readOnly": true,
-          "type": "integer"
-        },
-        "vehicle_if_treated": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/VehicleOfTransmission"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The vehicle used in a control."
+        "unit": {
+          "$ref": "#/$defs/DevelopmentalTimeUnitEnum",
+          "description": "The unit of the quantity value."
         }
       },
       "required": [
-        "id"
+        "unit",
+        "numeric_value"
       ],
-      "title": "Control",
+      "title": "DevelopmentalTime",
       "type": "object"
     },
-    "ControlImage": {
-      "additionalProperties": false,
-      "description": "An image associated with a control, taken at the same developmental stage as the corresponding phenotype observation.",
-      "properties": {
-        "id": {
-          "description": "Auto-generated integer identifier.",
-          "readOnly": true,
-          "type": "integer"
-        },
-        "magnification": {
-          "description": "The factor by which a microscope enlarges the apparent size of a subject compared to its actual size.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "phenotype_comments": {
-          "description": "Comments about the phenotype in the control image.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "phenotype_id": {
-          "description": "Foreign key reference to the PhenotypeObservationSet uuid (for database representation).",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "resolution": {
-          "description": "The level of detail in the image.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "scale_bar": {
-          "description": "Scale bar information, including the physical length it represents and the unit of measurement.",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "id"
+    "DevelopmentalTimeUnitEnum": {
+      "description": "Units for reporting the age of fish since fertilization.",
+      "enum": [
+        "minute",
+        "hour",
+        "day",
+        "week",
+        "month",
+        "year"
       ],
-      "title": "ControlImage",
-      "type": "object"
+      "title": "DevelopmentalTimeUnitEnum",
+      "type": "string"
     },
     "Experiment": {
       "additionalProperties": false,
-      "description": "A group of observations (phenotypic outcomes and their control) that are linked by a common exposure event and subject, and that are part of a study.",
+      "description": "A researcher-defined collection of treatment groups within a study, including any associated controls.",
       "properties": {
-        "control": {
-          "description": "An observation that serves as the reference for assessing phenotypic outcome.",
-          "items": {
-            "$ref": "#/$defs/Control"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "exposure_event": {
-          "description": "The exposure event in an experiment.",
-          "items": {
-            "$ref": "#/$defs/ExposureEvent"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "fish": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Fish"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The fish subject of the experiment."
-        },
         "id": {
           "description": "Auto-generated integer identifier.",
           "readOnly": true,
           "type": "integer"
         },
-        "rearing_condition_comment": {
-          "description": "Comments on rearing conditions, for example, about how conditions deviated from standard parameters.",
+        "name": {
+          "description": "Name or label of an entity.",
           "type": [
             "string",
             "null"
           ]
         },
-        "standard_rearing_condition": {
-          "description": "An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.",
+        "treatment_groups": {
+          "description": "A group of fish participating in the experiment.",
+          "items": {
+            "$ref": "#/$defs/TreatmentGroup"
+          },
           "type": [
-            "boolean",
+            "array",
             "null"
           ]
         }
@@ -366,7 +279,7 @@
     },
     "ExposureEvent": {
       "additionalProperties": false,
-      "description": "An occurrence in a study where a subject is exposed to a stressor under defined conditions.",
+      "description": "An exposure of a treatment group to one or more stressors, a vehicle, or a combination of the two.",
       "properties": {
         "additional_exposure_condition": {
           "description": "Additional information about the conditions under which exposure event occurred.",
@@ -393,6 +306,17 @@
           ],
           "pattern": "^(ZFS):"
         },
+        "exposure_end_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DevelopmentalTime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The age of the fish when exposure ended."
+        },
         "exposure_start_stage": {
           "description": "The developmental stage of fish when exposure started, as one of ZFIN's stages.",
           "examples": [
@@ -403,6 +327,17 @@
             "null"
           ],
           "pattern": "^(ZFS):"
+        },
+        "exposure_start_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DevelopmentalTime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The age of the fish when exposure started."
         },
         "exposure_type": {
           "anyOf": [
@@ -419,16 +354,6 @@
           "description": "Auto-generated integer identifier.",
           "readOnly": true,
           "type": "integer"
-        },
-        "phenotype_observation": {
-          "description": "The phenotype observation resulting from an exposure event.",
-          "items": {
-            "$ref": "#/$defs/PhenotypeObservationSet"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
         },
         "regimen": {
           "anyOf": [
@@ -452,8 +377,8 @@
           ],
           "description": "The route of exposure."
         },
-        "stressor": {
-          "description": "Substance, chemical or toxicant that elicits a response (a phenotype) in a subject when encountered through exposure.",
+        "stressors": {
+          "description": "A chemical administered to investigate its effects on the treatment group.",
           "items": {
             "$ref": "#/$defs/StressorChemical"
           },
@@ -462,10 +387,10 @@
             "null"
           ]
         },
-        "vehicle": {
-          "description": "The substance or medium used to deliver a stressor.",
+        "vehicles": {
+          "description": "The vehicle used in this exposure event.",
           "items": {
-            "$ref": "#/$defs/VehicleOfTransmission"
+            "$ref": "#/$defs/Vehicle"
           },
           "type": [
             "array",
@@ -533,7 +458,7 @@
       "additionalProperties": false,
       "description": "A zebrafish line as the curator describes it: alleles on a wild-type background, plus any transient reagents injected into the embryos. The server sets fish_zfin_id and genotype_zfin_id when the fish is saved, by matching the description against ZFIN's registered records; they are absent when ZFIN has no such record.",
       "properties": {
-        "allele": {
+        "alleles": {
           "description": "The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.",
           "items": {
             "$ref": "#/$defs/Allele"
@@ -600,7 +525,7 @@
             "null"
           ]
         },
-        "transient_reagent": {
+        "transient_reagents": {
           "description": "The reagents injected into the embryos.",
           "items": {
             "$ref": "#/$defs/TransientReagent"
@@ -653,8 +578,18 @@
     },
     "Image": {
       "additionalProperties": false,
-      "description": "An image associated with a phenotype observation.",
+      "description": "An image recorded during an observation.",
       "properties": {
+        "control_images": {
+          "description": "An image of a control group selected for visual comparison with this image.",
+          "items": {
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "id": {
           "description": "Auto-generated integer identifier.",
           "readOnly": true,
@@ -747,6 +682,74 @@
       "title": "ManufacturerEnum",
       "type": "string"
     },
+    "Observation": {
+      "additionalProperties": false,
+      "description": "What was observed in a treatment group at a particular time: phenotypes, images or both. Its timing places it within the group's exposure history without implying a causal relationship.",
+      "properties": {
+        "controls": {
+          "description": "A treatment group used as a control for this observation.",
+          "items": {
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Auto-generated integer identifier.",
+          "readOnly": true,
+          "type": "integer"
+        },
+        "images": {
+          "description": "Images associated with this observation.",
+          "items": {
+            "$ref": "#/$defs/Image"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "phenotypes": {
+          "description": "The phenotype observed.",
+          "items": {
+            "$ref": "#/$defs/Phenotype"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "stage": {
+          "description": "The ZFIN developmental stage of the fish when the observation was made.",
+          "examples": [
+            "ZFS:0000035"
+          ],
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(ZFS):"
+        },
+        "time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DevelopmentalTime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The age of the fish when the observation was made."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
     "OntologyEntity": {
       "additionalProperties": false,
       "description": "Entities representing ontology terms with URI identifiers.",
@@ -767,7 +770,7 @@
     },
     "Phenotype": {
       "additionalProperties": false,
-      "description": "Any measurable or visible trait change in the subject as a result of exposure.",
+      "description": "A measurable or visible trait observed in the fish.",
       "properties": {
         "id": {
           "description": "Auto-generated integer identifier.",
@@ -804,69 +807,12 @@
             }
           ],
           "description": "The intensity of the observed phenotype."
-        },
-        "stage": {
-          "description": "The developmental stage of fish when the phenotype was observed, as one of ZFIN's stages.",
-          "examples": [
-            "ZFS:0000035"
-          ],
-          "type": [
-            "string",
-            "null"
-          ],
-          "pattern": "^(ZFS):"
         }
       },
       "required": [
         "id"
       ],
       "title": "Phenotype",
-      "type": "object"
-    },
-    "PhenotypeObservationSet": {
-      "additionalProperties": false,
-      "description": "An observation set containing control and phenotypic outcome resulting from an exposure event.",
-      "properties": {
-        "control_image": {
-          "description": "Image associated with this control.",
-          "items": {
-            "$ref": "#/$defs/ControlImage"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "id": {
-          "description": "Auto-generated integer identifier.",
-          "readOnly": true,
-          "type": "integer"
-        },
-        "image": {
-          "description": "Images associated with this observation.",
-          "items": {
-            "$ref": "#/$defs/Image"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "phenotype": {
-          "description": "The phenotype observed.",
-          "items": {
-            "$ref": "#/$defs/Phenotype"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "id"
-      ],
-      "title": "PhenotypeObservationSet",
       "type": "object"
     },
     "PhenotypeTerm": {
@@ -1147,7 +1093,7 @@
           }
         }
       ],
-      "description": "A chemical that elicits a response (a phenotype) in a subject when encountered through exposure.",
+      "description": "A chemical whose effects on the subject are being investigated.",
       "properties": {
         "cas_id": {
           "description": "CAS identifier for the chemical.",
@@ -1201,7 +1147,7 @@
           ],
           "description": "The manufacturer or supplier of the chemical."
         },
-        "synonym": {
+        "synonyms": {
           "description": "Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.",
           "items": {
             "type": "string"
@@ -1249,7 +1195,7 @@
         }
       },
       "properties": {
-        "annotator": {
+        "annotators": {
           "description": "ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.",
           "examples": [
             [
@@ -1273,7 +1219,7 @@
             "null"
           ]
         },
-        "experiment": {
+        "experiments": {
           "description": "The experiment in a study.",
           "items": {
             "$ref": "#/$defs/Experiment"
@@ -1422,33 +1368,79 @@
       "title": "TransientReagent",
       "type": "object"
     },
-    "VehicleEnum": {
-      "description": "An enumeration of vehicles used to deliver stressors in exposure events.",
-      "enum": [
-        "acetone",
-        "acetonitrile",
-        "bsa",
-        "butanone_mek",
-        "cyclodextrin_hpbcd",
-        "dimethyl_formamide",
-        "dmso",
-        "embryonic_media",
-        "ethanol",
-        "glycerol",
-        "isopropanol",
-        "methanol",
-        "methylcellulose",
-        "pbs",
-        "polyethylene_glycol",
-        "propylene_glycol",
-        "solketal",
-        "water",
-        "other_not_listed"
+    "TreatmentGroup": {
+      "additionalProperties": false,
+      "description": "A group of fish studied together under the same experimental conditions. A treatment group may serve as a control and may receive no exposure.",
+      "properties": {
+        "control_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ControlTypeEnum"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The control role of the treatment group, if any."
+        },
+        "exposures": {
+          "description": "An exposure event in the history of the treatment group.",
+          "items": {
+            "$ref": "#/$defs/ExposureEvent"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "fish": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fish"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The fish line or genotype."
+        },
+        "id": {
+          "description": "Auto-generated integer identifier.",
+          "readOnly": true,
+          "type": "integer"
+        },
+        "observations": {
+          "description": "What was observed in the treatment group at a particular time.",
+          "items": {
+            "$ref": "#/$defs/Observation"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "rearing_condition_comment": {
+          "description": "Comments on rearing conditions, for example, about how conditions deviated from standard parameters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "standard_rearing_condition": {
+          "description": "An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
       ],
-      "title": "VehicleEnum",
-      "type": "string"
+      "title": "TreatmentGroup",
+      "type": "object"
     },
-    "VehicleOfTransmission": {
+    "Vehicle": {
       "additionalProperties": false,
       "allOf": [
         {
@@ -1492,7 +1484,7 @@
           }
         }
       ],
-      "description": "The substance or medium used to deliver a stressor to a subject during an exposure event.",
+      "description": "A substance or medium used to deliver a stressor or administered on its own.",
       "properties": {
         "cas_id": {
           "description": "CAS identifier for the chemical.",
@@ -1546,7 +1538,7 @@
           ],
           "description": "The manufacturer or supplier of the chemical."
         },
-        "synonym": {
+        "synonyms": {
           "description": "Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.",
           "items": {
             "type": "string"
@@ -1579,8 +1571,34 @@
         "vehicle_type",
         "id"
       ],
-      "title": "VehicleOfTransmission",
+      "title": "Vehicle",
       "type": "object"
+    },
+    "VehicleEnum": {
+      "description": "An enumeration of vehicles used to deliver stressors in exposure events.",
+      "enum": [
+        "acetone",
+        "acetonitrile",
+        "bsa",
+        "butanone_mek",
+        "cyclodextrin_hpbcd",
+        "dimethyl_formamide",
+        "dmso",
+        "embryonic_media",
+        "ethanol",
+        "glycerol",
+        "isopropanol",
+        "methanol",
+        "methylcellulose",
+        "pbs",
+        "polyethylene_glycol",
+        "propylene_glycol",
+        "solketal",
+        "water",
+        "other_not_listed"
+      ],
+      "title": "VehicleEnum",
+      "type": "string"
     },
     "ZappEntity": {
       "additionalProperties": false,

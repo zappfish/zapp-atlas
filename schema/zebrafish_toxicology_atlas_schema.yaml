@@ -58,11 +58,11 @@ classes:
     slots:
       - research_group
       - status
-      - experiment
+      - experiments
       - publication
       - nickname
       - description
-      - annotator
+      - annotators
       - lab
     slot_usage:
       research_group:
@@ -96,55 +96,59 @@ classes:
 
   Experiment:
     is_a: ZappEntity
-    description: A group of observations (phenotypic outcomes and their control) that are linked by a common exposure event and subject, and that are part of a study.
+    description: >-
+      A researcher-defined collection of treatment groups within a study, including any associated controls.
     slots:
+      - name
+      - treatment_groups
+
+  TreatmentGroup:
+    is_a: ZappEntity
+    description: >-
+      A group of fish studied together under the same experimental conditions. A treatment group may serve as a control and may receive no exposure.
+    slots:
+      - fish
       - standard_rearing_condition
       - rearing_condition_comment
-      - fish
-      - control
-      - exposure_event
+      - control_type
+      - exposures
+      - observations
 
-  PhenotypeObservationSet:
+  Observation:
     is_a: ZappEntity
-    description: An observation set containing control and phenotypic outcome resulting from an exposure event.
+    description: >-
+      What was observed in a treatment group at a particular time: phenotypes, images or both. Its timing places it within the group's exposure history without implying a causal relationship.
     slots:
-      - image
-      - phenotype
-      - control_image
+      - time
+      - stage
+      - phenotypes
+      - images
+      - controls
 
   Phenotype:
     is_a: ZappEntity
-    description: Any measurable or visible trait change in the subject as a result of exposure.
+    description: A measurable or visible trait observed in the fish.
     slots:
-      - stage
       - prevalence
       - severity
       - phenotype_term_id
 
-  Control:
-    is_a: ZappEntity
-    description: A subject serves as a reference for assessing phenotypic outcome in the phenotype observation set. 
-    slots:
-      - control_type
-      - vehicle_if_treated
-      - comment
-      - control_image
-
   ExposureEvent:
     is_a: ZappEntity
     description: >-
-      An occurrence in a study where a subject is exposed to a stressor under defined conditions.
+      An exposure of a treatment group to one or more stressors, a vehicle, or a combination of the two.
     slots:
-      - stressor
-      - vehicle
+      - stressors
+      - vehicles
       - route
       - regimen
+      - exposure_start_time
       - exposure_start_stage
+      - exposure_end_time
       - exposure_end_stage
       - comment
       - exposure_type
       - additional_exposure_condition
-      - phenotype_observation
     exact_mappings:
       - biolink:ExposureEvent
 
@@ -160,12 +164,12 @@ classes:
 
   StressorChemical:
     is_a: ZappEntity
-    description: A chemical that elicits a response (a phenotype) in a subject when encountered through exposure.
+    description: A chemical whose effects on the subject are being investigated.
     slots:
       - chemical_id
       - cas_id
       - unrecognized_chemical_name
-      - synonym
+      - synonyms
       - manufacturer
       - unrecognized_manufacturer_name
       - concentration
@@ -203,15 +207,15 @@ classes:
             unrecognized_manufacturer_name:
               required: true
 
-  VehicleOfTransmission:
+  Vehicle:
     is_a: ZappEntity
-    description: The substance or medium used to deliver a stressor to a subject during an exposure event.
+    description: A substance or medium used to deliver a stressor or administered on its own.
     slots:
       - vehicle_type
       - chemical_id
       - cas_id
       - unrecognized_chemical_name
-      - synonym
+      - synonyms
       - manufacturer
       - unrecognized_manufacturer_name
       - concentration
@@ -244,22 +248,13 @@ classes:
 
   Image:
     is_a: ZappEntity
-    description: An image associated with a phenotype observation.
+    description: An image recorded during an observation.
     slots:
       - magnification
       - resolution
       - scale_bar
       - image_scope
-
-  ControlImage:
-    is_a: ZappEntity
-    description: An image associated with a control, taken at the same developmental stage as the corresponding phenotype observation.
-    slots:
-      - phenotype_id
-      - magnification
-      - resolution
-      - scale_bar
-      - phenotype_comments
+      - control_images
 
   # Ontology entities (string URI identifiers)
   PhenotypeTerm:
@@ -315,8 +310,8 @@ classes:
       - genotype_zfin_id
       - background_zfin_id
       - background_name
-      - allele
-      - transient_reagent
+      - alleles
+      - transient_reagents
       - line_description
 
   Allele:
@@ -486,6 +481,13 @@ classes:
       numeric_value:
         required: true
 
+  DevelopmentalTime:
+    is_a: QuantityValue
+    description: The reported age of the fish since fertilization, expressed in the original unit.
+    slot_usage:
+      unit:
+        range: DevelopmentalTimeUnitEnum
+        required: true
 
 slots:
   # Identifier slots
@@ -532,7 +534,7 @@ slots:
   description:
     description: A free-text description of an entity.
     range: string
-  synonym:
+  synonyms:
     description: Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.
     range: string
     multivalued: true
@@ -549,26 +551,26 @@ slots:
     description: The numeric value of the quantity value.
     range: float
     minimum_value: 0
-  experiment:
+  experiments:
     description: The experiment in a study.
     range: Experiment
     multivalued: true
     inlined_as_list: true
     inlined: true
-  phenotype_observation:
-    description: The phenotype observation resulting from an exposure event.
-    range: PhenotypeObservationSet
+  treatment_groups:
+    description: A group of fish participating in the experiment.
+    range: TreatmentGroup
     multivalued: true
     inlined: true
     inlined_as_list: true
-  control:
-    description: An observation that serves as the reference for assessing phenotypic outcome.
-    range: Control
+  observations:
+    description: What was observed in the treatment group at a particular time.
+    range: Observation
     multivalued: true
     inlined: true
     inlined_as_list: true
   fish:
-    description: The fish subject of the experiment.
+    description: The fish line or genotype.
     range: Fish
     inlined_as_list: true
     inlined: true
@@ -607,7 +609,7 @@ slots:
     range: string
     examples:
       - value: AB
-  allele:
+  alleles:
     description: >-
       The alleles the fish carries, mutant and transgenic alike, in the order
       the curator gave them.
@@ -615,7 +617,7 @@ slots:
     multivalued: true
     inlined: true
     inlined_as_list: true
-  transient_reagent:
+  transient_reagents:
     description: The reagents injected into the embryos.
     range: TransientReagent
     multivalued: true
@@ -689,22 +691,35 @@ slots:
   reagent_type:
     description: What kind of reagent it is.
     range: ReagentTypeEnum
-  image:
+  controls:
+    description: A treatment group used as a control for this observation.
+    range: TreatmentGroup
+    multivalued: true
+    inlined: false
+  control_images:
+    description: An image of a control group selected for visual comparison with this image.
+    range: Image
+    multivalued: true
+    inlined: false
+  images:
     description: Images associated with this observation.
     range: Image
     multivalued: true
     inlined_as_list: true
     inlined: true
-  phenotype:
+  phenotypes:
     description: The phenotype observed.
     range: Phenotype
     inlined_as_list: true
     inlined: true
     multivalued: true
+  time:
+    description: The age of the fish when the observation was made.
+    range: DevelopmentalTime
+    inlined: true
   stage:
     description: >-
-      The developmental stage of fish when the phenotype was observed, as one
-      of ZFIN's stages.
+      The ZFIN developmental stage of the fish when the observation was made.
     range: uriorcurie
     id_prefixes:
       - ZFS
@@ -727,31 +742,14 @@ slots:
     description: The human-readable label of the ontology term.
     range: string
   control_type:
-    description: Type of control (e.g., wildtype vs mutant, treated vs untreated).
-    range: string
+    description: The control role of the treatment group, if any.
+    range: ControlTypeEnum
   vehicle_type:
     description: The type of vehicle used to deliver a stressor, drawn from a controlled vocabulary.
     range: VehicleEnum
     required: true
-  vehicle_if_treated:
-    description: The vehicle used in a control.
-    range: VehicleOfTransmission
-    inlined: true
-    inlined_as_list: true
-  control_id:
-    description: Identifier for the control, used to link control images to specific controls.
-    range: string
-  control_image:
-    description: Image associated with this control.
-    range: ControlImage
-    multivalued: true
-    inlined: true
-    inlined_as_list: true
-  phenotype_id:
-    description: Foreign key reference to the PhenotypeObservationSet uuid (for database representation).
-    range: string
-  exposure_event:
-    description: The exposure event in an experiment.
+  exposures:
+    description: An exposure event in the history of the treatment group.
     range: ExposureEvent
     multivalued: true
     inlined_as_list: true
@@ -766,15 +764,15 @@ slots:
   rearing_condition_comment:
     description: Comments on rearing conditions, for example, about how conditions deviated from standard parameters.
     range: string
-  stressor:
-    description: Substance, chemical or toxicant that elicits a response (a phenotype) in a subject when encountered through exposure.
+  stressors:
+    description: A chemical administered to investigate its effects on the treatment group.
     range: StressorChemical
     multivalued: true
     inlined_as_list: true
     inlined: true
-  vehicle:
-    description: The substance or medium used to deliver a stressor.
-    range: VehicleOfTransmission
+  vehicles:
+    description: The vehicle used in this exposure event.
+    range: Vehicle
     multivalued: true
     inlined_as_list: true
     inlined: true
@@ -787,6 +785,10 @@ slots:
     multivalued: false
     inlined_as_list: true
     inlined: true
+  exposure_start_time:
+    description: The age of the fish when exposure started.
+    range: DevelopmentalTime
+    inlined: true
   exposure_start_stage:
     description: >-
       The developmental stage of fish when exposure started, as one of ZFIN's
@@ -797,6 +799,10 @@ slots:
       - ZFS
     examples:
       - value: ZFS:0000019
+  exposure_end_time:
+    description: The age of the fish when exposure ended.
+    range: DevelopmentalTime
+    inlined: true
   exposure_end_stage:
     description: >-
       The developmental stage of fish when exposure ended, as one of ZFIN's
@@ -864,7 +870,7 @@ slots:
   scale_bar:
     description: Scale bar information, including the physical length it represents and the unit of measurement.
     range: string
-  annotator:
+  annotators:
     description: >-
       ORCID identifiers of the people who entered the study's data: everyone
       who has saved the study or anything in it.
@@ -880,9 +886,6 @@ slots:
     pattern: "^ZFIN:ZDB-LAB-[0-9]+-[0-9]+$"
     examples:
       - value: ZFIN:ZDB-LAB-970408-1
-  phenotype_comments:
-    description: Comments about the phenotype in the control image.
-    range: string
   research_group:
     description: The research group an entry belongs to.
     range: ResearchGroup
@@ -915,6 +918,30 @@ slots:
     pattern: "^.{0,200}$"
 
 enums:
+
+  DevelopmentalTimeUnitEnum:
+    description: Units for reporting the age of fish since fertilization.
+    permissible_values:
+      minute:
+        description: Minutes post-fertilization.
+      hour:
+        description: Hours post-fertilization (hpf).
+      day:
+        description: Days post-fertilization (dpf).
+      week:
+        description: Weeks post-fertilization (wpf).
+      month:
+        description: Months post-fertilization.
+      year:
+        description: Years post-fertilization (ypf).
+
+  ControlTypeEnum:
+    description: The control roles supported for a treatment group.
+    permissible_values:
+      negative_control:
+        description: A reference group given neither a stressor nor a vehicle.
+      vehicle_control:
+        description: A reference group given the vehicle without the stressor.
 
   ImageScopeEnum:
     description: An enumeration of how much of the organism an image shows.
