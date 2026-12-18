@@ -181,13 +181,3 @@ def test_an_observation_may_say_it_has_no_controls(client: TestClient, experimen
     assert res.status_code == 201, res.text
     [saved] = res.json()["treatment_groups"]
     assert saved["observations"][0]["controls"] == []
-
-
-def test_controls_cannot_be_set_yet(client: TestClient, experiments: str) -> None:
-    made = experiment_body(observations=[{"controls": [-1]}])
-    made["treatment_groups"].append(
-        {"id": -1, "control_type": "negative_control", "exposures": [], "observations": []}
-    )
-    res = client.post(experiments, json=made)
-    assert res.status_code == 422
-    assert res.json()["detail"][0]["type"] == "schema_rule"

@@ -2,10 +2,11 @@
 
 Nothing here names a slot. ``assign`` walks the slots the layout says a class's
 request body carries and stores each according to its kind, so a slot added to
-the schema is persisted without a matching edit here. A link to rows elsewhere
-is not stored yet, and a body that makes one is refused. What a body does not
+the schema is persisted without a matching edit here. What a body does not
 carry because the server works it out (``SlotKind.DERIVED``) is set by the
-class's entry in ``_DERIVE``.
+class's entry in ``_DERIVE``. A link to rows that exist in their own right
+(``SlotKind.LINK``) is made by an entry in ``_LINK``, once the rows it is
+between are there.
 """
 
 from collections.abc import Callable, Iterator
@@ -15,9 +16,10 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from zapp_atlas.api.controls import link_controls, no_control_images_yet
 from zapp_atlas.api.errors import SchemaRuleViolation, at
 from zapp_atlas.api.fish import describe_from_zfin
-from zapp_atlas.api.layout import Slot, SlotKind, layout
+from zapp_atlas.api.layout import RECONCILED, Slot, SlotKind, layout
 from zapp_atlas.api.stages import check_order
 from zapp_atlas.api.terms import checked, term_values
 from zapp_atlas.schema import sqla
@@ -32,9 +34,23 @@ _DERIVE: dict[str, Callable[[Session, Base], None]] = {
     "ExposureEvent": check_order,
 }
 
+# What makes the links named in a class's body, or in the bodies of what it
+# owns, once the body has been stored on its row.
+_LINK: dict[str, Callable[[Session, Base, BaseModel], None]] = {
+    "Experiment": link_controls,
+    "Image": no_control_images_yet,
+}
+
 
 def build(session: Session, class_name: str, body: BaseModel) -> Base:
-    """A new row for ``body``, with everything it owns."""
+    """A new row for ``body``, with everything it owns.
+
+    An entry that says which saved row it is cannot be a new one.
+    """
+    if class_name in RECONCILED and (body.id or 0) > 0:
+        raise SchemaRuleViolation(
+            f"{class_name}: nothing saved here has the id {body.id}.", ("id",)
+        )
     row = getattr(sqla, class_name)()
     assign(session, class_name, row, body)
     return row
@@ -50,12 +66,11 @@ def assign(session: Session, class_name: str, row: Base, body: BaseModel) -> Non
     for slot in layout().stored_slots(class_name):
         with at(slot.name):
             setattr(row, slot.attribute, _stored(session, slot, getattr(body, slot.name)))
-    for slot in layout().body_slots(class_name):
-        if slot.kind is SlotKind.LINK and getattr(body, slot.name):
-            raise SchemaRuleViolation(f"{class_name}: {slot.name} cannot be set yet", (slot.name,))
     _check_rules(class_name, row)
     if class_name in _DERIVE:
         _DERIVE[class_name](session, row)
+    if class_name in _LINK:
+        _LINK[class_name](session, row, body)
 
 
 def _stored(session: Session, slot: Slot, value: object) -> object:

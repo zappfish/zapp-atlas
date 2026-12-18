@@ -178,7 +178,14 @@ Three of those classes are **resources**, saved through routes of their own:
 - An observation names the groups it is compared against (`controls`) and an
   image the control images it is paired with (`control_images`). Both are
   links to rows that exist in their own right, not parts of the row that
-  names them. They are returned but cannot be set yet.
+  names them.
+- A control is a treatment group of the same experiment that has a
+  `control_type`, named by its id. A group the request itself creates has no
+  id yet, so its entry gives itself a key below zero (`"id": -1`) and
+  `controls` names that. The key means nothing outside the request: the
+  response carries the ids the database assigned. No other new row takes an
+  `id`. `api/controls.py` makes the links. `control_images` is returned but
+  cannot be set yet.
 
 `api/layout.py` is the only hand-written statement of this structure. It names
 the resources and the classes outside the study tree. What a resource owns,
