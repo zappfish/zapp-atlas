@@ -159,6 +159,8 @@ def test_the_app_seeds_as_it_starts(make_client: Callable[..., TestClient]) -> N
     studies = client.get("/api/studies").json()
     assert {study["publication"] for study in studies} == PUBLICATIONS
     assert all(study["annotators"] == [DEV_MEMBER] for study in studies)
+    # A study's history is its group's to read, and the curator is the group's member.
+    signin(client, CURATOR)
     [revision] = client.get(f"/api/studies/{studies[0]['id']}/revisions").json()
     assert revision["saved_by"] == DEV_MEMBER
     # Every sample study's observation is a record of the Atlas.

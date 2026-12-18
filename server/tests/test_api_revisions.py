@@ -1,14 +1,18 @@
 """Every save beneath a study is recorded as a snapshot of the whole study."""
 
+import json
+
 from fastapi.testclient import TestClient
 from support import (
     CURATOR,
     OUTSIDER,
     add_experiment,
+    as_body,
     as_seen,
     body,
     item_url,
     make_tree,
+    put_experiment,
     signin,
     signout,
 )
@@ -109,3 +113,36 @@ def test_the_history_of_a_draft_is_as_private_as_the_draft(client: TestClient, g
             signin(client, who)
         assert client.get(f"/api/studies/{study_id}/revisions").status_code == 404
         assert client.get(f"/api/studies/{study_id}/revisions/1").status_code == 404
+
+
+def test_publishing_a_study_does_not_publish_its_history(client: TestClient, group: int) -> None:
+    """What was taken out of a draft cannot be read from an earlier save of it."""
+    tree = make_tree(client, group, status="draft")
+    study_id, experiment = tree["Study"]["id"], tree["Experiment"]
+    url = item_url("Study", study_id)
+    # An age nothing else in the study has.
+    secret = "4321.5"
+    sent = as_body("Experiment", experiment)
+    sent["treatment_groups"][0]["observations"].append(
+        {"time": {"numeric_value": float(secret), "unit": "minute"}}
+    )
+    with_it = put_experiment(client, experiment, sent).json()
+    drafted = _revisions(client, study_id)[-1]["version"]
+    sent["treatment_groups"][0]["observations"].pop()
+    assert put_experiment(client, with_it, sent).status_code == 200
+    published = as_body("Study", client.get(url).json()) | {"status": "published"}
+    assert client.put(url, json=published).status_code == 200
+    assert secret in json.dumps(_document(client, study_id, drafted))
+
+    for who in (None, OUTSIDER):
+        signout(client)
+        if who is not None:
+            signin(client, who)
+        read = client.get(url)
+        assert read.status_code == 200
+        assert secret not in read.text
+        assert client.get(f"{url}/revisions").status_code == 404
+        assert client.get(f"{url}/revisions/{drafted}").status_code == 404
+
+    signin(client, CURATOR)
+    assert secret in json.dumps(_document(client, study_id, drafted))

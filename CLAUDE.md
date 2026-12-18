@@ -90,9 +90,10 @@ yourself copying slot names into a router or service, change the generic code
 in `api/tree.py` instead. A new class has to be placed in `api/layout.py`, or
 `tests/test_api_layout.py` fails.
 
-**Routes take the row they work on from `api/resources.py`.** `readable(...)`
-and `writable(...)` load it and apply the access rules: writes need a member
-of the study's research group, and a draft study is hidden from everyone else.
+**Routes take the row they work on from `api/resources.py`.** `readable(...)`,
+`writable(...)` and `private(...)` load it and apply the access rules: writes
+need a member of the study's research group, a draft study is hidden from
+everyone else, and a study's history is its group's alone.
 A route that fetches its own row skips those checks. Tests fail on a write
 route that does not require sign-in and on a route that bypasses the loader.
 

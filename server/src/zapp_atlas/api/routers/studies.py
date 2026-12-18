@@ -13,7 +13,7 @@ from sqlalchemy import or_, select
 from zapp_atlas.api.authz import SignedIn, groups_of, require_membership
 from zapp_atlas.api.deps import SessionDep, StorageDep
 from zapp_atlas.api.models import Revision, RevisionSummary, StudySummary
-from zapp_atlas.api.resources import readable, writable
+from zapp_atlas.api.resources import private, readable, writable
 from zapp_atlas.api.services import study_tree
 from zapp_atlas.auth.deps import CurrentIdentity
 from zapp_atlas.db.revisions import StudyRevision
@@ -24,6 +24,7 @@ router = APIRouter(prefix="/studies", tags=["studies"])
 
 Readable = Annotated[Study, readable("Study")]
 Writable = Annotated[Study, writable("Study")]
+Private = Annotated[Study, private("Study")]
 
 
 @router.get("", response_model=list[StudySummary])
@@ -75,8 +76,12 @@ def delete_study(
 
 
 @router.get("/{study_id}/revisions", response_model=list[RevisionSummary])
-def list_revisions(study: Readable, session: SessionDep) -> list[StudyRevision]:
-    """Every save made to a study or anything beneath it, oldest first."""
+def list_revisions(study: Private, session: SessionDep) -> list[StudyRevision]:
+    """Every save made to a study or anything beneath it, oldest first.
+
+    For the study's research group alone. A revision made while the study was
+    a draft may hold what was taken out before it was published.
+    """
     return list(
         session.scalars(
             select(StudyRevision)
@@ -87,7 +92,7 @@ def list_revisions(study: Readable, session: SessionDep) -> list[StudyRevision]:
 
 
 @router.get("/{study_id}/revisions/{version}", response_model=Revision)
-def read_revision(study: Readable, version: int, session: SessionDep) -> StudyRevision:
+def read_revision(study: Private, version: int, session: SessionDep) -> StudyRevision:
     revision = session.scalar(
         select(StudyRevision).where(
             StudyRevision.study_id == study.id, StudyRevision.version == version

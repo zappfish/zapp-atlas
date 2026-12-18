@@ -117,7 +117,7 @@ server/src/zapp_atlas/
 | `/auth/orcid/*`, `GET /registered` | `auth` router | ORCID OAuth + status |
 | `POST /auth/dev/login` | `auth` router | dev-only fake sign-in (see below) |
 | `/api/{studies,experiments,images}` | `api` routers | the study tree's three resources (see below) |
-| `/api/studies/{id}/revisions` | `api` studies router | a study's history |
+| `/api/studies/{id}/revisions` | `api` studies router | a study's history, for its research group |
 | `/api/research-groups/…` | `api` routers | groups, members, chemical cabinet, fish tank |
 | `/api/chemicals/{autocomplete,normalize,vehicle-info}` | `api` chemicals router | read-only chemical lookups (NodeNorm + ChEBI cache) |
 | `GET /api/zfin/{stages,wildtypes,status}`, `GET /api/zfin/alleles?q=`, `GET /api/zfin/{alleles,genotypes,fish}/{id}` | `api` zfin router | read-only ZFIN lookups from the bundle's `zfin.db` (503 without it) |
@@ -238,12 +238,13 @@ These tests keep the hand-written parts consistent with the schema:
   belongs to a group.
 - Anyone may read a published study.
 - A draft study (`status: draft`), with everything under it including its
-  images and history, is visible only to its group. Anyone else gets a 404,
-  the same as for a record that does not exist, on write routes too.
+  images, is visible only to its group. Anyone else gets a 404, the same as
+  for a record that does not exist, on write routes too.
+- A study's history is visible only to its group, published or not.
 
 A route gets the row it works on from `api/resources.py` (`readable` /
-`writable`), which loads it and applies these rules using the study that
-contains it. Do not fetch a row in a route directly.
+`writable` / `private`), which loads it and applies these rules using the
+study that contains it. Do not fetch a row in a route directly.
 
 ### History
 
@@ -251,6 +252,12 @@ Every create, replace and delete of a resource stores a copy of the whole study
 in `StudyRevision`, numbered from 1, with the ORCID of whoever made the change.
 The table is written by hand in `db/revisions.py` and is not part of the LinkML
 schema.
+
+A study's history is read by members of its research group only, published or
+not (`private` in `api/resources.py`). Publishing a study makes the study as it
+stands public, not the saves that led to it: a revision made while it was a
+draft may hold what was taken out before publication. Everyone else gets 404
+from both history routes.
 
 ### Persistence
 
