@@ -99,7 +99,9 @@ server/src/zapp_atlas/
 ├── schema/            LinkML schema + generated models (see below)
 ├── reference.py       the term labels and ZFIN records a save is checked
 │                      against, as every session carries them
-└── seed.py            example data for the dev database
+├── sample_studies/    three published studies, as YAML documents
+└── seed.py            the dev group and the sample studies, for the dev
+                       database
 ```
 
 ### Request surfaces (routing map)
@@ -246,6 +248,14 @@ reads one state of the database in a transaction of its own, without the lock.
 
 A save of the study tree is one transaction: the rows, the study's new
 revision and the response are all made before the one commit.
+
+Unless `ZAPP_SKIP_SEED` is set, startup seeds the database (`seed.py`, also
+`just seed`): a research group for the dev identity with a tank and a
+cabinet, and three sample studies. A sample study is a YAML document of a
+study with its experiments, each built as a request's body is, so it is
+checked against the reference data and saved with a revision. Without the
+bundle the sample studies are skipped with a warning. One whose publication
+is already stored is left as it is.
 
 Images are stored either on the local filesystem
 or in an S3-compatible bucket, selected by settings. All configuration is

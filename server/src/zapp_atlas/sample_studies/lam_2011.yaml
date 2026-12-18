@@ -1,0 +1,30 @@
+# Lam et al. 2011, "Molecular conservation of estrogen-response associated
+# with cell cycle regulation, hormonal carcinogenesis and cancer in zebrafish
+# and human cancer cell lines." Bisphenol A alone on AB embryos produces
+# pericardial edema.
+publication: PMID:22194820
+status: published
+experiments:
+  - treatment_groups:
+      - fish:
+          background_zfin_id: ZFIN:ZDB-GENO-960809-7
+        standard_rearing_condition: true
+        exposures:
+          - route: aquatic_environment
+            exposure_start_stage: ZFS:0000011
+            exposure_end_stage: ZFS:0000039
+            exposure_type:
+              term_uri: ECTO:9000057
+            stressors:
+              - chemical_id: CHEBI:33216
+                cas_id: 80-05-7
+                synonyms: [bisphenol A]
+                manufacturer: sigma_aldrich
+                concentration: {numeric_value: 100, unit: µg/L}
+        observations:
+          - stage: ZFS:0000035
+            phenotypes:
+              - phenotype_term_id:
+                  term_uri: ZP:0105827
+                severity: moderate
+                prevalence: 60

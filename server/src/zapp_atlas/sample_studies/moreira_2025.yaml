@@ -1,0 +1,36 @@
+# Moreira et al. 2025, "Environmental Mixture Toxicity of Guanitoxin and
+# Organophosphates in Zebrafish." Organophosphates given together amplify
+# pericardial edema in AB embryos. The concentrations are simplified,
+# representative ones.
+publication: PMID:41812223
+status: published
+experiments:
+  - treatment_groups:
+      - fish:
+          background_zfin_id: ZFIN:ZDB-GENO-960809-7
+        standard_rearing_condition: true
+        exposures:
+          - route: aquatic_environment
+            exposure_start_stage: ZFS:0000016
+            exposure_end_stage: ZFS:0000035
+            exposure_type:
+              term_uri: ECTO:9001150
+            comment: >-
+              Trichlorfon + guanitoxin co-exposure potentiated pericardial
+              edema beyond either alone (Moreira et al. 2025 Fig. 2).
+            stressors:
+              - chemical_id: CHEBI:6651
+                cas_id: 121-75-5
+                synonyms: [malathion]
+                concentration: {numeric_value: 5, unit: µM}
+              - chemical_id: CHEBI:6908
+                cas_id: 52-68-6
+                synonyms: [trichlorfon]
+                concentration: {numeric_value: 1, unit: µM}
+        observations:
+          - stage: ZFS:0000035
+            phenotypes:
+              - phenotype_term_id:
+                  term_uri: ZP:0105827
+                severity: severe
+                prevalence: 100

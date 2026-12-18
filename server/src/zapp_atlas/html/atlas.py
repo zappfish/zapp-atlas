@@ -41,22 +41,17 @@ class Stats:
 
 
 def stats(session: Session) -> Stats:
-    saved = [
-        session.scalar(
-            select(func.max(StudyRevision.created_at))
-            .join(Study, StudyRevision.study_id == Study.id)
-            .where(PUBLISHED)
-        ),
-        # A study the seed wrote has no revisions; its own row's time stands in.
-        session.scalar(select(func.max(Study.updated_at)).where(PUBLISHED)),
-    ]
-    times = [time for time in saved if time is not None]
     return Stats(
         labs=session.scalar(
             select(func.count(func.distinct(Study.research_group_id))).where(PUBLISHED)
         )
         or 0,
-        last_updated=max(times) if times else None,
+        # Every save of a study, the first included, is one of its revisions.
+        last_updated=session.scalar(
+            select(func.max(StudyRevision.created_at))
+            .join(Study, StudyRevision.study_id == Study.id)
+            .where(PUBLISHED)
+        ),
     )
 
 
