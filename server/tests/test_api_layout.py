@@ -1,6 +1,14 @@
 """The API layout and the LinkML schema must describe the same model."""
 
-from zapp_atlas.api.layout import RESOURCES, STANDALONE, Container, SlotKind, layout
+from zapp_atlas.api.layout import (
+    BODIES,
+    RECONCILED,
+    RESOURCES,
+    STANDALONE,
+    Container,
+    SlotKind,
+    layout,
+)
 from zapp_atlas.schema.meta import CLASSES
 
 
@@ -90,3 +98,47 @@ def test_a_link_to_another_row_is_not_ownership_of_it() -> None:
     # Neither link is followed to find what holds a class or where images are.
     assert lay.leading_to("Image", "Image") == ()
     assert lay.leading_to("Observation", "TreatmentGroup") == ()
+
+
+def test_a_body_carries_its_links_and_the_writer_stores_the_rest() -> None:
+    lay = layout()
+    carried = {slot.name for slot in lay.body_slots("Observation")}
+    stored = {slot.name for slot in lay.stored_slots("Observation")}
+
+    assert carried - stored == {"controls"}
+    assert {"id", "images"}.isdisjoint(carried)
+
+
+def test_the_rows_that_keep_their_ids_are_saved_with_an_experiment() -> None:
+    lay = layout()
+    assert set(RECONCILED) <= lay.within("Experiment")
+    # Each is held in a list, which a body has to give.
+    for class_name in RECONCILED:
+        container = lay.container(class_name)
+        [slot] = [s for s in lay.slots(container.class_name) if s.name == container.slot]
+        assert lay.is_replacement_list(slot), class_name
+
+
+def test_no_other_list_has_to_be_given() -> None:
+    lay = layout()
+    required = {
+        (class_name, slot.name)
+        for class_name in CLASSES
+        for slot in lay.slots(class_name)
+        if lay.is_replacement_list(slot)
+    }
+    assert required == {
+        ("Experiment", "treatment_groups"),
+        ("TreatmentGroup", "exposures"),
+        ("TreatmentGroup", "observations"),
+    }
+
+
+def test_only_a_row_a_request_can_both_create_and_link_to_is_keyed() -> None:
+    lay = layout()
+    assert [name for name in CLASSES if lay.is_keyed(name)] == ["TreatmentGroup"]
+
+
+def test_generated_bodies_are_for_the_resources_and_a_research_group() -> None:
+    assert set(RESOURCES) < set(BODIES)
+    assert set(BODIES) - set(RESOURCES) <= set(STANDALONE)

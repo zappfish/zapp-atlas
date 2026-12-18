@@ -91,6 +91,36 @@ def test_an_unknown_field_is_refused(client: TestClient, tree: dict) -> None:
     assert _upload(client, tree["Observation"]["id"], colour="red").status_code == 422
 
 
+@pytest.mark.parametrize("value", [0, -1, True, 1.0, "1"])
+def test_a_control_image_is_named_by_the_id_of_a_saved_image(
+    client: TestClient, image: dict, value: object
+) -> None:
+    res = client.put(item_url("Image", image["id"]), json={"control_images": [value]})
+    assert res.status_code == 422
+    assert ["body", "control_images", 0] in [error["loc"] for error in res.json()["detail"]]
+
+
+def test_an_image_may_say_it_has_no_control_images(client: TestClient, image: dict) -> None:
+    res = client.put(item_url("Image", image["id"]), json={"control_images": []})
+    assert res.status_code == 200, res.text
+    assert res.json()["control_images"] == []
+
+
+def test_control_images_cannot_be_set_yet(client: TestClient, tree: dict, image: dict) -> None:
+    other = _upload(client, tree["Observation"]["id"]).json()
+    res = client.put(item_url("Image", image["id"]), json={"control_images": [other["id"]]})
+    assert res.status_code == 422
+    assert res.json()["detail"][0]["type"] == "schema_rule"
+
+
+def test_an_image_is_not_paired_under_the_name_its_ids_are_kept_in(
+    client: TestClient, tree: dict, image: dict
+) -> None:
+    put = client.put(item_url("Image", image["id"]), json={"control_images_id": []})
+    assert put.status_code == 422
+    assert _upload(client, tree["Observation"]["id"], control_images_id="1").status_code == 422
+
+
 @pytest.mark.parametrize(("who", "status"), [(None, 401), (OUTSIDER, 403)])
 def test_only_a_member_may_change_images(
     client: TestClient, tree: dict, image: dict, who: str | None, status: int

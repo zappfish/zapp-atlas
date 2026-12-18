@@ -18,9 +18,9 @@ SPARSE["Study"]["nickname"] = "a working name"
 
 
 def _stored(class_name: str, row: sqla.Base) -> dict[str, object]:
-    """What a row reads back as, reduced to the slots a body carries."""
+    """What a row reads back as, reduced to the slots a body stores on it."""
     read = getattr(models, class_name).model_validate(row, from_attributes=True).model_dump()
-    return {slot.name: comparable(read[slot.name]) for slot in layout().body_slots(class_name)}
+    return {slot.name: comparable(read[slot.name]) for slot in layout().stored_slots(class_name)}
 
 
 def _saved(session: Session, class_name: str, *, full: bool) -> tuple[sqla.Base, dict[str, object]]:
@@ -105,7 +105,9 @@ def test_a_rows_study_and_images_are_found_through_the_tree(session: Session) ->
 
 
 def test_blank_text_is_stored_as_none(session: Session) -> None:
-    body = models.TreatmentGroupInput(rearing_condition_comment="   ")
+    body = models.TreatmentGroupInput(
+        rearing_condition_comment="   ", exposures=[], observations=[]
+    )
     assert build(session, "TreatmentGroup", body).rearing_condition_comment is None
 
 

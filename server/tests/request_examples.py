@@ -152,6 +152,24 @@ def _bodies() -> dict[str, tuple[str, dict]]:
         "Experiment",
         lambda b: observation(b).update(images=[]),
     )
+    # The rows that keep their ids: their lists are always given, and an
+    # entry may say which row it is.
+    varied("no list of groups", "Experiment", lambda b: b.pop("treatment_groups"))
+    varied("an empty list of groups", "Experiment", lambda b: b.update(treatment_groups=[]))
+    varied("no list of exposures", "Experiment", lambda b: group(b).pop("exposures"))
+    varied(
+        "a null list of observations", "Experiment", lambda b: group(b).update(observations=None)
+    )
+    varied("a new group given a key", "Experiment", lambda b: group(b).update(id=-1))
+    varied("a new exposure given a key", "Experiment", lambda b: exposure(b).update(id=-1))
+    varied("a group named by text", "Experiment", lambda b: group(b).update(id="1"))
+    varied(
+        "an observation with no controls",
+        "Experiment",
+        lambda b: observation(b).update(controls=[]),
+    )
+    varied("a control named by text", "Experiment", lambda b: observation(b).update(controls=["1"]))
+    varied("a control image that is no id", "Image", lambda b: b.update(control_images=[0]))
     # Optional slots sent as null, as a form that clears a field may send them.
     varied("a null optional enum", "Experiment", lambda b: stressor(b).update(manufacturer=None))
     varied("a null optional object", "Experiment", lambda b: exposure(b).update(regimen=None))

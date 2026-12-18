@@ -6,7 +6,8 @@ and an observation has images. Three of those classes are *resources*, saved
 through routes of their own. A resource's request body carries its own fields
 and everything it owns beneath it, and stops at the next resource down.
 
-This module declares structure only: which classes are resources, and which
+This module declares structure only: which classes are resources, which of
+the rows a resource owns keep their ids between saves, and which classes
 stand outside the study tree. Everything else -- what a resource owns, what
 it merely refers to, where it stops, what holds what -- is read from the
 LinkML schema, as ``schema.meta`` states it.
@@ -31,6 +32,12 @@ RESOURCES = (
     "Image",
 )
 
+# Rows that keep their ids from one save of their resource to the next: images
+# hang from observations, and observations name treatment groups as controls.
+# A body lists these in full and says which saved row each entry is. Everything
+# else a resource owns is replaced outright.
+RECONCILED = ("TreatmentGroup", "ExposureEvent", "Observation")
+
 # Classes outside the study tree, served by routes of their own.
 STANDALONE = (
     "ResearchGroup",
@@ -38,6 +45,11 @@ STANDALONE = (
     "ChemicalCabinetEntry",
     "FishTankEntry",
 )
+
+# The classes whose request bodies are generated, along with everything those
+# bodies reach. The other standalone classes take their research group from the
+# path, so their bodies are written by hand in ``api/models.py``.
+BODIES = (*RESOURCES, "ResearchGroup")
 
 
 class SlotKind(Enum):
@@ -67,6 +79,8 @@ class Slot:
     name: str
     kind: SlotKind
     range: str
+    """A class, an enum or a type. In a ``VALUE`` or ``LINK`` slot a class
+    stands for the id of one of its rows."""
     multivalued: bool
     prefixes: tuple[str, ...]
     """The ontologies a CURIE in this slot may come from, by prefix, where the
@@ -110,8 +124,13 @@ class Layout:
         return tuple(
             slot
             for slot in self.slots(class_name)
-            if slot.kind in (SlotKind.VALUE, SlotKind.OWNED, SlotKind.REFERENCE)
+            if slot.kind not in (SlotKind.RESOURCE, SlotKind.DERIVED)
         )
+
+    def stored_slots(self, class_name: str) -> tuple[Slot, ...]:
+        """The slots of a body that are stored as part of the row: all but its
+        links, which are made once the rows they name are known."""
+        return tuple(slot for slot in self.body_slots(class_name) if slot.kind is not SlotKind.LINK)
 
     def within(self, resource: str) -> frozenset[str]:
         """The classes a resource's body reaches: what it owns and what it refers to."""
@@ -119,10 +138,30 @@ class Layout:
         pending = [resource]
         while pending:
             for slot in self.body_slots(pending.pop()):
-                if slot.kind is not SlotKind.VALUE and slot.range not in found:
+                if slot.kind in (SlotKind.OWNED, SlotKind.REFERENCE) and slot.range not in found:
                     found.add(slot.range)
                     pending.append(slot.range)
         return frozenset(found)
+
+    def is_replacement_list(self, slot: Slot) -> bool:
+        """Must a body give this slot's list, if only an empty one?
+
+        A list of rows that keep their ids says which of them stay, so leaving
+        it out would delete them all.
+        """
+        return slot.kind is SlotKind.OWNED and slot.multivalued and slot.range in RECONCILED
+
+    def is_keyed(self, class_name: str) -> bool:
+        """Can a request refer to a row of this class that it is itself creating?
+
+        Only where a body both creates rows of the class and links to them.
+        Such a row has no id yet, so the request gives it a key.
+        """
+        return class_name in RECONCILED and any(
+            slot.kind is SlotKind.LINK and slot.range == class_name
+            for definition in CLASSES.values()
+            for slot in self.slots(definition.name)
+        )
 
     def container(self, class_name: str) -> Container | None:
         """What holds the rows of a class of the study tree; nothing holds a study.

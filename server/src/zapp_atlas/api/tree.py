@@ -2,7 +2,8 @@
 
 Nothing here names a slot. ``assign`` walks the slots the layout says a class's
 request body carries and stores each according to its kind, so a slot added to
-the schema is persisted without a matching edit here. What a body does not
+the schema is persisted without a matching edit here. A link to rows elsewhere
+is not stored yet, and a body that makes one is refused. What a body does not
 carry because the server works it out (``SlotKind.DERIVED``) is set by the
 class's entry in ``_DERIVE``.
 """
@@ -46,8 +47,11 @@ def assign(session: Session, class_name: str, row: Base, body: BaseModel) -> Non
     ``schema.constraints`` delete what is left behind. A resource beneath this
     one is not part of a body and is left alone.
     """
-    for slot in layout().body_slots(class_name):
+    for slot in layout().stored_slots(class_name):
         setattr(row, slot.attribute, _stored(session, slot, getattr(body, slot.name)))
+    for slot in layout().body_slots(class_name):
+        if slot.kind is SlotKind.LINK and getattr(body, slot.name):
+            raise SchemaRuleViolation(f"{class_name}: {slot.name} cannot be set yet")
     _check_rules(class_name, row)
     if class_name in _DERIVE:
         _DERIVE[class_name](session, row)

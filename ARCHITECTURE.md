@@ -78,7 +78,8 @@ server/src/zapp_atlas/
 │   ├── tree.py        stores any resource from its request body, using layout
 │   ├── resources.py   loads the row a path names and checks who may use it
 │   ├── authz.py       research-group membership checks
-│   ├── models.py      hand-written request/response models (groups, history)
+│   ├── models.py      hand-written request/response models (groups, history,
+│   │                  a study's listing, an experiment's own response)
 │   ├── openapi.py     writes the OpenAPI document the client's types come from
 │   ├── routers/       studies, experiments, images, research groups, cabinet,
 │   │                  fish tank, chemicals (read-only lookups for the
@@ -158,6 +159,8 @@ Three of those classes are **resources**, saved through routes of their own:
   groups with their exposure events and observations, so a whole experiment
   is created in one request. An observation's images are uploaded afterwards,
   under the id the experiment's response gives it.
+- An experiment's body always lists its treatment groups, and each group its
+  exposure events and observations, if only as `[]`.
 - `PUT` replaces a study's fields or an image's description. A value the body
   leaves out is cleared. The resources beneath are not touched.
 - `DELETE` takes everything beneath the resource with it, including the files
@@ -253,8 +256,13 @@ fails `schema/tests/test_diagram_gen.py` until it is placed.
 
 The API returns LinkML's own model of a class, read from ORM rows; the same
 model is what a study's revisions are recorded as. The custom generator adds an
-`Input` variant of each class, which is what the API accepts: the slots the
-layout says a body carries, so no `id` and no resource beneath. A response
+`Input` variant, which is what the API accepts, for each class whose body
+differs from that model. It has the slots the layout says a body carries, so
+no resource beneath and nothing the server sets. Two things in it are the
+API's own rules, not the schema's, and both come from `RECONCILED` in
+`api/layout.py`, the rows that keep their ids from one save to the next: a
+list of such rows is required, and each entry may give its `id`. A row
+elsewhere is named by a strict id (`schema/ids.py`). A response
 that is not a class as the schema has it is modelled by hand in
 `api/models.py`: `StudySummary` is a study without its experiments, for
 listing, and `ExperimentOut` is an experiment with its `edit_version`, the

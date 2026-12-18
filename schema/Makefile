@@ -17,7 +17,7 @@ SCHEMA_IMPORTS := chemical_enums.yaml
 # Each output is rebuilt when its generator changes, as when the schema does.
 GEN := src/zapp_schema
 # What the server says of how the API divides the model, which shapes its bodies.
-API_LAYOUT := ../server/src/zapp_atlas/api/layout.py
+API_LAYOUT := ../server/src/zapp_atlas/api/layout.py ../server/src/zapp_atlas/schema/view.py
 
 .PHONY: schema
 schema: $(META_OUTPUT) $(SQLA_OUTPUT) $(MODELS_OUTPUT) $(TS_OUTPUT) $(JSON_SCHEMA_OUTPUT)

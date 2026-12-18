@@ -115,8 +115,8 @@ def comparable(value: object) -> object:
 
 
 def carried(resource: str, read: dict[str, object]) -> dict[str, object]:
-    """A response reduced to the slots a request body for the resource carries."""
-    return {slot.name: comparable(read[slot.name]) for slot in layout().body_slots(resource)}
+    """A response reduced to the slots a request body for the resource stores on it."""
+    return {slot.name: comparable(read[slot.name]) for slot in layout().stored_slots(resource)}
 
 
 def experiment_body(
