@@ -260,7 +260,7 @@
             "null"
           ]
         },
-        "treatment_group": {
+        "treatment_groups": {
           "description": "A group of fish participating in the experiment.",
           "items": {
             "$ref": "#/$defs/TreatmentGroup"
@@ -377,7 +377,7 @@
           ],
           "description": "The route of exposure."
         },
-        "stressor": {
+        "stressors": {
           "description": "A chemical administered to investigate its effects on the treatment group.",
           "items": {
             "$ref": "#/$defs/StressorChemical"
@@ -387,7 +387,7 @@
             "null"
           ]
         },
-        "vehicle": {
+        "vehicles": {
           "description": "The vehicle used in this exposure event.",
           "items": {
             "$ref": "#/$defs/Vehicle"
@@ -458,7 +458,7 @@
       "additionalProperties": false,
       "description": "A zebrafish line as the curator describes it: alleles on a wild-type background, plus any transient reagents injected into the embryos. The server sets fish_zfin_id and genotype_zfin_id when the fish is saved, by matching the description against ZFIN's registered records; they are absent when ZFIN has no such record.",
       "properties": {
-        "allele": {
+        "alleles": {
           "description": "The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.",
           "items": {
             "$ref": "#/$defs/Allele"
@@ -525,7 +525,7 @@
             "null"
           ]
         },
-        "transient_reagent": {
+        "transient_reagents": {
           "description": "The reagents injected into the embryos.",
           "items": {
             "$ref": "#/$defs/TransientReagent"
@@ -580,7 +580,7 @@
       "additionalProperties": false,
       "description": "An image recorded during an observation.",
       "properties": {
-        "has_control_image": {
+        "control_images": {
           "description": "An image of a control group selected for visual comparison with this image.",
           "items": {
             "type": "integer"
@@ -686,7 +686,7 @@
       "additionalProperties": false,
       "description": "What was observed in a treatment group at a particular time: phenotypes, images or both. Its timing places it within the group's exposure history without implying a causal relationship.",
       "properties": {
-        "has_control": {
+        "controls": {
           "description": "A treatment group used as a control for this observation.",
           "items": {
             "type": "integer"
@@ -701,7 +701,7 @@
           "readOnly": true,
           "type": "integer"
         },
-        "image": {
+        "images": {
           "description": "Images associated with this observation.",
           "items": {
             "$ref": "#/$defs/Image"
@@ -711,7 +711,7 @@
             "null"
           ]
         },
-        "phenotype": {
+        "phenotypes": {
           "description": "The phenotype observed.",
           "items": {
             "$ref": "#/$defs/Phenotype"
@@ -1147,7 +1147,7 @@
           ],
           "description": "The manufacturer or supplier of the chemical."
         },
-        "synonym": {
+        "synonyms": {
           "description": "Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.",
           "items": {
             "type": "string"
@@ -1195,7 +1195,7 @@
         }
       },
       "properties": {
-        "annotator": {
+        "annotators": {
           "description": "ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.",
           "examples": [
             [
@@ -1219,7 +1219,7 @@
             "null"
           ]
         },
-        "experiment": {
+        "experiments": {
           "description": "The experiment in a study.",
           "items": {
             "$ref": "#/$defs/Experiment"
@@ -1383,7 +1383,7 @@
           ],
           "description": "The control role of the treatment group, if any."
         },
-        "exposure_event": {
+        "exposures": {
           "description": "An exposure event in the history of the treatment group.",
           "items": {
             "$ref": "#/$defs/ExposureEvent"
@@ -1409,7 +1409,7 @@
           "readOnly": true,
           "type": "integer"
         },
-        "observation": {
+        "observations": {
           "description": "What was observed in the treatment group at a particular time.",
           "items": {
             "$ref": "#/$defs/Observation"
@@ -1538,7 +1538,7 @@
           ],
           "description": "The manufacturer or supplier of the chemical."
         },
-        "synonym": {
+        "synonyms": {
           "description": "Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.",
           "items": {
             "type": "string"

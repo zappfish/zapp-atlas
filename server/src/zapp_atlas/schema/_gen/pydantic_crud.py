@@ -620,11 +620,11 @@ class Study(ZappEntity):
                        'ChemicalCabinetEntry',
                        'FishTankEntry']} })
     status: StudyStatusEnum = Field(default=..., description="""Whether a study is still being worked on or is ready to be seen. A draft is visible only to the members of its research group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study']} })
-    experiment: Optional[list[Experiment]] = Field(default=None, description="""The experiment in a study.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study']} })
+    experiments: Optional[list[Experiment]] = Field(default=None, description="""The experiment in a study.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study']} })
     publication: Optional[str] = Field(default=None, description="""The persistent publication identifier (e.g., PMID, DOI) for the study. Absent while the study is unpublished, in which case its nickname identifies it instead. A PubMed id as PMID:22194820, or a DOI as DOI:10.1000/xyz123.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'], 'examples': [{'value': 'PMID:22194820'}]} })
     nickname: Optional[str] = Field(default=None, description="""A short working name for the study, and what it is listed under when picking a study. Required while the study has no publication identifier; no two studies in a research group may share one.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study', 'ChemicalCabinetEntry', 'FishTankEntry']} })
     description: Optional[str] = Field(default=None, description="""A free-text summary of what the study set out to do.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study']} })
-    annotator: Optional[list[str]] = Field(default=None, description="""ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'],
+    annotators: Optional[list[str]] = Field(default=None, description="""ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'],
          'examples': [{'value': 'ORCID:0000-0002-1825-0097'}],
          'readonly': 'Set by the server from whoever is signed in when a save is made.'} })
     lab: Optional[str] = Field(default=None, description="""ZFIN lab identifier of the laboratory that produced the study data.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'], 'examples': [{'value': 'ZFIN:ZDB-LAB-970408-1'}]} })
@@ -657,16 +657,16 @@ class Study(ZappEntity):
             raise ValueError(err_msg)
         return v
 
-    @field_validator('annotator')
-    def pattern_annotator(cls, v):
+    @field_validator('annotators')
+    def pattern_annotators(cls, v):
         pattern=re.compile(r"^ORCID:[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$")
         if isinstance(v, list):
             for element in v:
                 if isinstance(element, str) and not pattern.search(element):
-                    err_msg = f"Invalid annotator format: {element}"
+                    err_msg = f"Invalid annotators format: {element}"
                     raise ValueError(err_msg)
         elif isinstance(v, str) and not pattern.search(v):
-            err_msg = f"Invalid annotator format: {v}"
+            err_msg = f"Invalid annotators format: {v}"
             raise ValueError(err_msg)
         return v
 
@@ -747,11 +747,11 @@ class StudyRead(ReadBaseModel):
                        'ChemicalCabinetEntry',
                        'FishTankEntry']} })
     status: StudyStatusEnum = Field(default=..., description="""Whether a study is still being worked on or is ready to be seen. A draft is visible only to the members of its research group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study']} })
-    experiment: Optional[list[ExperimentRead]] = Field(default=None, description="""The experiment in a study.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study']} })
+    experiments: Optional[list[ExperimentRead]] = Field(default=None, description="""The experiment in a study.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study']} })
     publication: Optional[str] = Field(default=None, description="""The persistent publication identifier (e.g., PMID, DOI) for the study. Absent while the study is unpublished, in which case its nickname identifies it instead. A PubMed id as PMID:22194820, or a DOI as DOI:10.1000/xyz123.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'], 'examples': [{'value': 'PMID:22194820'}]} })
     nickname: Optional[str] = Field(default=None, description="""A short working name for the study, and what it is listed under when picking a study. Required while the study has no publication identifier; no two studies in a research group may share one.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study', 'ChemicalCabinetEntry', 'FishTankEntry']} })
     description: Optional[str] = Field(default=None, description="""A free-text summary of what the study set out to do.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study']} })
-    annotator: Optional[list[str]] = Field(default=None, description="""ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'],
+    annotators: Optional[list[str]] = Field(default=None, description="""ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'],
          'examples': [{'value': 'ORCID:0000-0002-1825-0097'}],
          'readonly': 'Set by the server from whoever is signed in when a save is made.'} })
     lab: Optional[str] = Field(default=None, description="""ZFIN lab identifier of the laboratory that produced the study data.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'], 'examples': [{'value': 'ZFIN:ZDB-LAB-970408-1'}]} })
@@ -784,16 +784,16 @@ class StudyRead(ReadBaseModel):
             raise ValueError(err_msg)
         return v
 
-    @field_validator('annotator')
-    def pattern_annotator(cls, v):
+    @field_validator('annotators')
+    def pattern_annotators(cls, v):
         pattern=re.compile(r"^ORCID:[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$")
         if isinstance(v, list):
             for element in v:
                 if isinstance(element, str) and not pattern.search(element):
-                    err_msg = f"Invalid annotator format: {element}"
+                    err_msg = f"Invalid annotators format: {element}"
                     raise ValueError(err_msg)
         elif isinstance(v, str) and not pattern.search(v):
-            err_msg = f"Invalid annotator format: {v}"
+            err_msg = f"Invalid annotators format: {v}"
             raise ValueError(err_msg)
         return v
 
@@ -823,7 +823,7 @@ class StudySummary(ReadBaseModel):
     publication: Optional[str] = Field(default=None, description="""The persistent publication identifier (e.g., PMID, DOI) for the study. Absent while the study is unpublished, in which case its nickname identifies it instead. A PubMed id as PMID:22194820, or a DOI as DOI:10.1000/xyz123.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'], 'examples': [{'value': 'PMID:22194820'}]} })
     nickname: Optional[str] = Field(default=None, description="""A short working name for the study, and what it is listed under when picking a study. Required while the study has no publication identifier; no two studies in a research group may share one.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study', 'ChemicalCabinetEntry', 'FishTankEntry']} })
     description: Optional[str] = Field(default=None, description="""A free-text summary of what the study set out to do.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study']} })
-    annotator: Optional[list[str]] = Field(default=None, description="""ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'],
+    annotators: Optional[list[str]] = Field(default=None, description="""ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'],
          'examples': [{'value': 'ORCID:0000-0002-1825-0097'}],
          'readonly': 'Set by the server from whoever is signed in when a save is made.'} })
     lab: Optional[str] = Field(default=None, description="""ZFIN lab identifier of the laboratory that produced the study data.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Study'], 'examples': [{'value': 'ZFIN:ZDB-LAB-970408-1'}]} })
@@ -856,16 +856,16 @@ class StudySummary(ReadBaseModel):
             raise ValueError(err_msg)
         return v
 
-    @field_validator('annotator')
-    def pattern_annotator(cls, v):
+    @field_validator('annotators')
+    def pattern_annotators(cls, v):
         pattern=re.compile(r"^ORCID:[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$")
         if isinstance(v, list):
             for element in v:
                 if isinstance(element, str) and not pattern.search(element):
-                    err_msg = f"Invalid annotator format: {element}"
+                    err_msg = f"Invalid annotators format: {element}"
                     raise ValueError(err_msg)
         elif isinstance(v, str) and not pattern.search(v):
-            err_msg = f"Invalid annotator format: {v}"
+            err_msg = f"Invalid annotators format: {v}"
             raise ValueError(err_msg)
         return v
 
@@ -890,7 +890,7 @@ class Experiment(ZappEntity):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'from_schema': 'https://w3id.org/sierra-moxon/zebrafish-toxicology-atlas-schema'})
 
     name: Optional[str] = Field(default=None, description="""Name or label of an entity.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Experiment', 'ResearchGroup']} })
-    treatment_group: Optional[list[TreatmentGroup]] = Field(default=None, description="""A group of fish participating in the experiment.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Experiment']} })
+    treatment_groups: Optional[list[TreatmentGroup]] = Field(default=None, description="""A group of fish participating in the experiment.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Experiment']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -900,7 +900,7 @@ class ExperimentInput(ConfiguredBaseModel):
     What the API accepts for Experiment.
     """
     name: Optional[str] = Field(default=None, description="""Name or label of an entity.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Experiment', 'ResearchGroup']} })
-    treatment_group: Optional[list[TreatmentGroupInput]] = Field(default=None, description="""A group of fish participating in the experiment.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Experiment']} })
+    treatment_groups: Optional[list[TreatmentGroupInput]] = Field(default=None, description="""A group of fish participating in the experiment.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Experiment']} })
 
 
 class ExperimentRead(ReadBaseModel):
@@ -908,7 +908,7 @@ class ExperimentRead(ReadBaseModel):
     What the API returns for Experiment, with everything beneath it.
     """
     name: Optional[str] = Field(default=None, description="""Name or label of an entity.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Experiment', 'ResearchGroup']} })
-    treatment_group: Optional[list[TreatmentGroupRead]] = Field(default=None, description="""A group of fish participating in the experiment.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Experiment']} })
+    treatment_groups: Optional[list[TreatmentGroupRead]] = Field(default=None, description="""A group of fish participating in the experiment.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Experiment']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -923,8 +923,8 @@ class TreatmentGroup(ZappEntity):
     standard_rearing_condition: Optional[bool] = Field(default=None, description="""An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     rearing_condition_comment: Optional[str] = Field(default=None, description="""Comments on rearing conditions, for example, about how conditions deviated from standard parameters.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     control_type: Optional[ControlTypeEnum] = Field(default=None, description="""The control role of the treatment group, if any.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
-    exposure_event: Optional[list[ExposureEvent]] = Field(default=None, description="""An exposure event in the history of the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
-    observation: Optional[list[Observation]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
+    exposures: Optional[list[ExposureEvent]] = Field(default=None, description="""An exposure event in the history of the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
+    observations: Optional[list[Observation]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -937,7 +937,7 @@ class TreatmentGroupInput(ConfiguredBaseModel):
     standard_rearing_condition: Optional[bool] = Field(default=None, description="""An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     rearing_condition_comment: Optional[str] = Field(default=None, description="""Comments on rearing conditions, for example, about how conditions deviated from standard parameters.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     control_type: Optional[ControlTypeEnum] = Field(default=None, description="""The control role of the treatment group, if any.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
-    observation: Optional[list[ObservationInput]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
+    observations: Optional[list[ObservationInput]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
 
 
 class TreatmentGroupRead(ReadBaseModel):
@@ -948,8 +948,8 @@ class TreatmentGroupRead(ReadBaseModel):
     standard_rearing_condition: Optional[bool] = Field(default=None, description="""An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     rearing_condition_comment: Optional[str] = Field(default=None, description="""Comments on rearing conditions, for example, about how conditions deviated from standard parameters.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     control_type: Optional[ControlTypeEnum] = Field(default=None, description="""The control role of the treatment group, if any.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
-    exposure_event: Optional[list[ExposureEventRead]] = Field(default=None, description="""An exposure event in the history of the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
-    observation: Optional[list[ObservationRead]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
+    exposures: Optional[list[ExposureEventRead]] = Field(default=None, description="""An exposure event in the history of the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
+    observations: Optional[list[ObservationRead]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -962,7 +962,7 @@ class TreatmentGroupSummary(ReadBaseModel):
     standard_rearing_condition: Optional[bool] = Field(default=None, description="""An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     rearing_condition_comment: Optional[str] = Field(default=None, description="""Comments on rearing conditions, for example, about how conditions deviated from standard parameters.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     control_type: Optional[ControlTypeEnum] = Field(default=None, description="""The control role of the treatment group, if any.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
-    observation: Optional[list[ObservationRead]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
+    observations: Optional[list[ObservationRead]] = Field(default=None, description="""What was observed in the treatment group at a particular time.""", json_schema_extra = { "linkml_meta": {'domain_of': ['TreatmentGroup']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -977,9 +977,9 @@ class Observation(ZappEntity):
     stage: Optional[str] = Field(default=None, description="""The ZFIN developmental stage of the fish when the observation was made.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation'],
          'examples': [{'value': 'ZFS:0000035'}],
          'id_prefixes': ['ZFS']} })
-    phenotype: Optional[list[Phenotype]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
-    image: Optional[list[Image]] = Field(default=None, description="""Images associated with this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
-    has_control: Optional[list[int]] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    phenotypes: Optional[list[Phenotype]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    images: Optional[list[Image]] = Field(default=None, description="""Images associated with this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    controls: Optional[list[int]] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -992,8 +992,8 @@ class ObservationInput(ConfiguredBaseModel):
     stage: Optional[str] = Field(default=None, description="""The ZFIN developmental stage of the fish when the observation was made.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation'],
          'examples': [{'value': 'ZFS:0000035'}],
          'id_prefixes': ['ZFS']} })
-    phenotype: Optional[list[PhenotypeInput]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
-    has_control: Optional[list[int]] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    phenotypes: Optional[list[PhenotypeInput]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    controls: Optional[list[int]] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
 
 
 class ObservationRead(ReadBaseModel):
@@ -1004,9 +1004,9 @@ class ObservationRead(ReadBaseModel):
     stage: Optional[str] = Field(default=None, description="""The ZFIN developmental stage of the fish when the observation was made.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation'],
          'examples': [{'value': 'ZFS:0000035'}],
          'id_prefixes': ['ZFS']} })
-    phenotype: Optional[list[PhenotypeRead]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
-    image: Optional[list[ImageRead]] = Field(default=None, description="""Images associated with this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
-    has_control: Annotated[Optional[list[int]], Field(validation_alias="has_control_id")] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    phenotypes: Optional[list[PhenotypeRead]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    images: Optional[list[ImageRead]] = Field(default=None, description="""Images associated with this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    controls: Annotated[Optional[list[int]], Field(validation_alias="controls_id")] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -1019,8 +1019,8 @@ class ObservationSummary(ReadBaseModel):
     stage: Optional[str] = Field(default=None, description="""The ZFIN developmental stage of the fish when the observation was made.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation'],
          'examples': [{'value': 'ZFS:0000035'}],
          'id_prefixes': ['ZFS']} })
-    phenotype: Optional[list[PhenotypeRead]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
-    has_control: Annotated[Optional[list[int]], Field(validation_alias="has_control_id")] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    phenotypes: Optional[list[PhenotypeRead]] = Field(default=None, description="""The phenotype observed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
+    controls: Annotated[Optional[list[int]], Field(validation_alias="controls_id")] = Field(default=None, description="""A treatment group used as a control for this observation.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Observation']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -1065,8 +1065,8 @@ class ExposureEvent(ZappEntity):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'exact_mappings': ['biolink:ExposureEvent'],
          'from_schema': 'https://w3id.org/sierra-moxon/zebrafish-toxicology-atlas-schema'})
 
-    stressor: Optional[list[StressorChemical]] = Field(default=None, description="""A chemical administered to investigate its effects on the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
-    vehicle: Optional[list[Vehicle]] = Field(default=None, description="""The vehicle used in this exposure event.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
+    stressors: Optional[list[StressorChemical]] = Field(default=None, description="""A chemical administered to investigate its effects on the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
+    vehicles: Optional[list[Vehicle]] = Field(default=None, description="""The vehicle used in this exposure event.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     route: Optional[ExposureRouteEnum] = Field(default=None, description="""The route of exposure.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     regimen: Optional[Regimen] = Field(default=None, description="""The regimen for the exposure.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     exposure_start_time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when exposure started.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
@@ -1088,8 +1088,8 @@ class ExposureEventInput(ConfiguredBaseModel):
     """
     What the API accepts for ExposureEvent.
     """
-    stressor: Optional[list[StressorChemicalInput]] = Field(default=None, description="""A chemical administered to investigate its effects on the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
-    vehicle: Optional[list[VehicleInput]] = Field(default=None, description="""The vehicle used in this exposure event.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
+    stressors: Optional[list[StressorChemicalInput]] = Field(default=None, description="""A chemical administered to investigate its effects on the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
+    vehicles: Optional[list[VehicleInput]] = Field(default=None, description="""The vehicle used in this exposure event.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     route: Optional[ExposureRouteEnum] = Field(default=None, description="""The route of exposure.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     regimen: Optional[RegimenInput] = Field(default=None, description="""The regimen for the exposure.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     exposure_start_time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when exposure started.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
@@ -1109,8 +1109,8 @@ class ExposureEventRead(ReadBaseModel):
     """
     What the API returns for ExposureEvent, with everything beneath it.
     """
-    stressor: Optional[list[StressorChemicalRead]] = Field(default=None, description="""A chemical administered to investigate its effects on the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
-    vehicle: Optional[list[VehicleRead]] = Field(default=None, description="""The vehicle used in this exposure event.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
+    stressors: Optional[list[StressorChemicalRead]] = Field(default=None, description="""A chemical administered to investigate its effects on the treatment group.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
+    vehicles: Optional[list[VehicleRead]] = Field(default=None, description="""The vehicle used in this exposure event.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     route: Optional[ExposureRouteEnum] = Field(default=None, description="""The route of exposure.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     regimen: Optional[RegimenRead] = Field(default=None, description="""The regimen for the exposure.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
     exposure_start_time: Optional[DevelopmentalTime] = Field(default=None, description="""The age of the fish when exposure started.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ExposureEvent']} })
@@ -1195,7 +1195,7 @@ class StressorChemical(ZappEntity):
          'id_prefixes': ['CHEBI']} })
     cas_id: Optional[str] = Field(default=None, description="""CAS identifier for the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     unrecognized_chemical_name: Optional[str] = Field(default=None, description="""Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
-    synonym: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
+    synonyms: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     manufacturer: Optional[ManufacturerEnum] = Field(default=None, description="""The manufacturer or supplier of the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     unrecognized_manufacturer_name: Optional[str] = Field(default=None, description="""Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     concentration: Optional[QuantityValue] = Field(default=None, description="""The dose or concentration of the chemical to which the subject was exposed to.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
@@ -1213,7 +1213,7 @@ class StressorChemicalInput(ConfiguredBaseModel):
          'id_prefixes': ['CHEBI']} })
     cas_id: Optional[str] = Field(default=None, description="""CAS identifier for the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     unrecognized_chemical_name: Optional[str] = Field(default=None, description="""Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
-    synonym: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
+    synonyms: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     manufacturer: Optional[ManufacturerEnum] = Field(default=None, description="""The manufacturer or supplier of the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     unrecognized_manufacturer_name: Optional[str] = Field(default=None, description="""Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     concentration: Optional[QuantityValue] = Field(default=None, description="""The dose or concentration of the chemical to which the subject was exposed to.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
@@ -1229,7 +1229,7 @@ class StressorChemicalRead(ReadBaseModel):
          'id_prefixes': ['CHEBI']} })
     cas_id: Optional[str] = Field(default=None, description="""CAS identifier for the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     unrecognized_chemical_name: Optional[str] = Field(default=None, description="""Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
-    synonym: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
+    synonyms: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     manufacturer: Optional[ManufacturerEnum] = Field(default=None, description="""The manufacturer or supplier of the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     unrecognized_manufacturer_name: Optional[str] = Field(default=None, description="""Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     concentration: Optional[QuantityValueRead] = Field(default=None, description="""The dose or concentration of the chemical to which the subject was exposed to.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
@@ -1266,7 +1266,7 @@ class Vehicle(ZappEntity):
          'id_prefixes': ['CHEBI']} })
     cas_id: Optional[str] = Field(default=None, description="""CAS identifier for the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     unrecognized_chemical_name: Optional[str] = Field(default=None, description="""Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
-    synonym: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
+    synonyms: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     manufacturer: Optional[ManufacturerEnum] = Field(default=None, description="""The manufacturer or supplier of the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     unrecognized_manufacturer_name: Optional[str] = Field(default=None, description="""Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     concentration: Optional[QuantityValue] = Field(default=None, description="""The dose or concentration of the chemical to which the subject was exposed to.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
@@ -1285,7 +1285,7 @@ class VehicleInput(ConfiguredBaseModel):
          'id_prefixes': ['CHEBI']} })
     cas_id: Optional[str] = Field(default=None, description="""CAS identifier for the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     unrecognized_chemical_name: Optional[str] = Field(default=None, description="""Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
-    synonym: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
+    synonyms: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     manufacturer: Optional[ManufacturerEnum] = Field(default=None, description="""The manufacturer or supplier of the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     unrecognized_manufacturer_name: Optional[str] = Field(default=None, description="""Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     concentration: Optional[QuantityValue] = Field(default=None, description="""The dose or concentration of the chemical to which the subject was exposed to.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
@@ -1302,7 +1302,7 @@ class VehicleRead(ReadBaseModel):
          'id_prefixes': ['CHEBI']} })
     cas_id: Optional[str] = Field(default=None, description="""CAS identifier for the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     unrecognized_chemical_name: Optional[str] = Field(default=None, description="""Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
-    synonym: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
+    synonyms: Optional[list[str]] = Field(default=None, description="""Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
     manufacturer: Optional[ManufacturerEnum] = Field(default=None, description="""The manufacturer or supplier of the chemical.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     unrecognized_manufacturer_name: Optional[str] = Field(default=None, description="""Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle', 'ChemicalCabinetEntry']} })
     concentration: Optional[QuantityValueRead] = Field(default=None, description="""The dose or concentration of the chemical to which the subject was exposed to.""", json_schema_extra = { "linkml_meta": {'domain_of': ['StressorChemical', 'Vehicle']} })
@@ -1321,7 +1321,7 @@ class Image(ZappEntity):
     resolution: Optional[str] = Field(default=None, description="""The level of detail in the image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     scale_bar: Optional[str] = Field(default=None, description="""Scale bar information, including the physical length it represents and the unit of measurement.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     image_scope: Optional[ImageScopeEnum] = Field(default=None, description="""Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
-    has_control_image: Optional[list[int]] = Field(default=None, description="""An image of a control group selected for visual comparison with this image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
+    control_images: Optional[list[int]] = Field(default=None, description="""An image of a control group selected for visual comparison with this image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -1334,7 +1334,7 @@ class ImageInput(ConfiguredBaseModel):
     resolution: Optional[str] = Field(default=None, description="""The level of detail in the image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     scale_bar: Optional[str] = Field(default=None, description="""Scale bar information, including the physical length it represents and the unit of measurement.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     image_scope: Optional[ImageScopeEnum] = Field(default=None, description="""Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
-    has_control_image: Optional[list[int]] = Field(default=None, description="""An image of a control group selected for visual comparison with this image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
+    control_images: Optional[list[int]] = Field(default=None, description="""An image of a control group selected for visual comparison with this image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
 
 
 class ImageRead(ReadBaseModel):
@@ -1345,7 +1345,7 @@ class ImageRead(ReadBaseModel):
     resolution: Optional[str] = Field(default=None, description="""The level of detail in the image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     scale_bar: Optional[str] = Field(default=None, description="""Scale bar information, including the physical length it represents and the unit of measurement.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     image_scope: Optional[ImageScopeEnum] = Field(default=None, description="""Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
-    has_control_image: Annotated[Optional[list[int]], Field(validation_alias="has_control_image_id")] = Field(default=None, description="""An image of a control group selected for visual comparison with this image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
+    control_images: Annotated[Optional[list[int]], Field(validation_alias="control_images_id")] = Field(default=None, description="""An image of a control group selected for visual comparison with this image.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Image']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
 
@@ -1421,8 +1421,8 @@ class Fish(ZappEntity):
          'readonly': "Set by the server from ZFIN's registry when the fish is saved."} })
     background_zfin_id: Optional[str] = Field(default=None, description="""The wild-type line the fish is kept on, as ZFIN's genotype id for that line (ZDB-GENO-…). Picked from ZFIN's wild-type lines.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish'], 'examples': [{'value': 'ZFIN:ZDB-GENO-960809-7'}]} })
     background_name: Optional[str] = Field(default=None, description="""The wild-type line's name as ZFIN abbreviates it, e.g. AB, TU, TL.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish'], 'examples': [{'value': 'AB'}]} })
-    allele: Optional[list[Allele]] = Field(default=None, description="""The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
-    transient_reagent: Optional[list[TransientReagent]] = Field(default=None, description="""The reagents injected into the embryos.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
+    alleles: Optional[list[Allele]] = Field(default=None, description="""The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
+    transient_reagents: Optional[list[TransientReagent]] = Field(default=None, description="""The reagents injected into the embryos.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
     line_description: Optional[str] = Field(default=None, description="""Free text for what the structured description cannot say: a line ZFIN has not registered, or how the fish differs from the record it matched.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })
@@ -1473,8 +1473,8 @@ class FishInput(ConfiguredBaseModel):
     """
     background_zfin_id: Optional[str] = Field(default=None, description="""The wild-type line the fish is kept on, as ZFIN's genotype id for that line (ZDB-GENO-…). Picked from ZFIN's wild-type lines.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish'], 'examples': [{'value': 'ZFIN:ZDB-GENO-960809-7'}]} })
     background_name: Optional[str] = Field(default=None, description="""The wild-type line's name as ZFIN abbreviates it, e.g. AB, TU, TL.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish'], 'examples': [{'value': 'AB'}]} })
-    allele: Optional[list[AlleleInput]] = Field(default=None, description="""The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
-    transient_reagent: Optional[list[TransientReagentInput]] = Field(default=None, description="""The reagents injected into the embryos.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
+    alleles: Optional[list[AlleleInput]] = Field(default=None, description="""The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
+    transient_reagents: Optional[list[TransientReagentInput]] = Field(default=None, description="""The reagents injected into the embryos.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
     line_description: Optional[str] = Field(default=None, description="""Free text for what the structured description cannot say: a line ZFIN has not registered, or how the fish differs from the record it matched.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
 
     @field_validator('background_zfin_id')
@@ -1503,8 +1503,8 @@ class FishRead(ReadBaseModel):
          'readonly': "Set by the server from ZFIN's registry when the fish is saved."} })
     background_zfin_id: Optional[str] = Field(default=None, description="""The wild-type line the fish is kept on, as ZFIN's genotype id for that line (ZDB-GENO-…). Picked from ZFIN's wild-type lines.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish'], 'examples': [{'value': 'ZFIN:ZDB-GENO-960809-7'}]} })
     background_name: Optional[str] = Field(default=None, description="""The wild-type line's name as ZFIN abbreviates it, e.g. AB, TU, TL.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish'], 'examples': [{'value': 'AB'}]} })
-    allele: Optional[list[AlleleRead]] = Field(default=None, description="""The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
-    transient_reagent: Optional[list[TransientReagentRead]] = Field(default=None, description="""The reagents injected into the embryos.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
+    alleles: Optional[list[AlleleRead]] = Field(default=None, description="""The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
+    transient_reagents: Optional[list[TransientReagentRead]] = Field(default=None, description="""The reagents injected into the embryos.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
     line_description: Optional[str] = Field(default=None, description="""Free text for what the structured description cannot say: a line ZFIN has not registered, or how the fish differs from the record it matched.""", json_schema_extra = { "linkml_meta": {'domain_of': ['Fish']} })
     id: int = Field(default=..., description="""Auto-generated integer identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ZappEntity'],
          'readonly': 'Assigned by the server when the row is first stored.'} })

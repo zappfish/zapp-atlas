@@ -58,11 +58,11 @@ classes:
     slots:
       - research_group
       - status
-      - experiment
+      - experiments
       - publication
       - nickname
       - description
-      - annotator
+      - annotators
       - lab
     slot_usage:
       research_group:
@@ -100,7 +100,7 @@ classes:
       A researcher-defined collection of treatment groups within a study, including any associated controls.
     slots:
       - name
-      - treatment_group
+      - treatment_groups
 
   TreatmentGroup:
     is_a: ZappEntity
@@ -111,8 +111,8 @@ classes:
       - standard_rearing_condition
       - rearing_condition_comment
       - control_type
-      - exposure_event
-      - observation
+      - exposures
+      - observations
 
   Observation:
     is_a: ZappEntity
@@ -121,9 +121,9 @@ classes:
     slots:
       - time
       - stage
-      - phenotype
-      - image
-      - has_control
+      - phenotypes
+      - images
+      - controls
 
   Phenotype:
     is_a: ZappEntity
@@ -138,8 +138,8 @@ classes:
     description: >-
       An exposure of a treatment group to one or more stressors, a vehicle, or a combination of the two.
     slots:
-      - stressor
-      - vehicle
+      - stressors
+      - vehicles
       - route
       - regimen
       - exposure_start_time
@@ -169,7 +169,7 @@ classes:
       - chemical_id
       - cas_id
       - unrecognized_chemical_name
-      - synonym
+      - synonyms
       - manufacturer
       - unrecognized_manufacturer_name
       - concentration
@@ -215,7 +215,7 @@ classes:
       - chemical_id
       - cas_id
       - unrecognized_chemical_name
-      - synonym
+      - synonyms
       - manufacturer
       - unrecognized_manufacturer_name
       - concentration
@@ -254,7 +254,7 @@ classes:
       - resolution
       - scale_bar
       - image_scope
-      - has_control_image
+      - control_images
 
   # Ontology entities (string URI identifiers)
   PhenotypeTerm:
@@ -310,8 +310,8 @@ classes:
       - genotype_zfin_id
       - background_zfin_id
       - background_name
-      - allele
-      - transient_reagent
+      - alleles
+      - transient_reagents
       - line_description
 
   Allele:
@@ -534,7 +534,7 @@ slots:
   description:
     description: A free-text description of an entity.
     range: string
-  synonym:
+  synonyms:
     description: Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.
     range: string
     multivalued: true
@@ -551,19 +551,19 @@ slots:
     description: The numeric value of the quantity value.
     range: float
     minimum_value: 0
-  experiment:
+  experiments:
     description: The experiment in a study.
     range: Experiment
     multivalued: true
     inlined_as_list: true
     inlined: true
-  treatment_group:
+  treatment_groups:
     description: A group of fish participating in the experiment.
     range: TreatmentGroup
     multivalued: true
     inlined: true
     inlined_as_list: true
-  observation:
+  observations:
     description: What was observed in the treatment group at a particular time.
     range: Observation
     multivalued: true
@@ -609,7 +609,7 @@ slots:
     range: string
     examples:
       - value: AB
-  allele:
+  alleles:
     description: >-
       The alleles the fish carries, mutant and transgenic alike, in the order
       the curator gave them.
@@ -617,7 +617,7 @@ slots:
     multivalued: true
     inlined: true
     inlined_as_list: true
-  transient_reagent:
+  transient_reagents:
     description: The reagents injected into the embryos.
     range: TransientReagent
     multivalued: true
@@ -691,23 +691,23 @@ slots:
   reagent_type:
     description: What kind of reagent it is.
     range: ReagentTypeEnum
-  has_control:
+  controls:
     description: A treatment group used as a control for this observation.
     range: TreatmentGroup
     multivalued: true
     inlined: false
-  has_control_image:
+  control_images:
     description: An image of a control group selected for visual comparison with this image.
     range: Image
     multivalued: true
     inlined: false
-  image:
+  images:
     description: Images associated with this observation.
     range: Image
     multivalued: true
     inlined_as_list: true
     inlined: true
-  phenotype:
+  phenotypes:
     description: The phenotype observed.
     range: Phenotype
     inlined_as_list: true
@@ -748,7 +748,7 @@ slots:
     description: The type of vehicle used to deliver a stressor, drawn from a controlled vocabulary.
     range: VehicleEnum
     required: true
-  exposure_event:
+  exposures:
     description: An exposure event in the history of the treatment group.
     range: ExposureEvent
     multivalued: true
@@ -764,13 +764,13 @@ slots:
   rearing_condition_comment:
     description: Comments on rearing conditions, for example, about how conditions deviated from standard parameters.
     range: string
-  stressor:
+  stressors:
     description: A chemical administered to investigate its effects on the treatment group.
     range: StressorChemical
     multivalued: true
     inlined_as_list: true
     inlined: true
-  vehicle:
+  vehicles:
     description: The vehicle used in this exposure event.
     range: Vehicle
     multivalued: true
@@ -870,7 +870,7 @@ slots:
   scale_bar:
     description: Scale bar information, including the physical length it represents and the unit of measurement.
     range: string
-  annotator:
+  annotators:
     description: >-
       ORCID identifiers of the people who entered the study's data: everyone
       who has saved the study or anything in it.

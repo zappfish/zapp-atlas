@@ -77,7 +77,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="experiment",
+                name="experiments",
                 range="Experiment",
                 multivalued=True,
                 inlined=True,
@@ -121,7 +121,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="annotator",
+                name="annotators",
                 range="uriorcurie",
                 multivalued=True,
                 inlined=False,
@@ -183,7 +183,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="treatment_group",
+                name="treatment_groups",
                 range="TreatmentGroup",
                 multivalued=True,
                 inlined=True,
@@ -261,7 +261,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="exposure_event",
+                name="exposures",
                 range="ExposureEvent",
                 multivalued=True,
                 inlined=True,
@@ -272,7 +272,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="observation",
+                name="observations",
                 range="Observation",
                 multivalued=True,
                 inlined=True,
@@ -328,7 +328,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=("ZFS:0000035",),
             ),
             SchemaSlot(
-                name="phenotype",
+                name="phenotypes",
                 range="Phenotype",
                 multivalued=True,
                 inlined=True,
@@ -339,7 +339,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="image",
+                name="images",
                 range="Image",
                 multivalued=True,
                 inlined=True,
@@ -350,7 +350,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="has_control",
+                name="controls",
                 range="TreatmentGroup",
                 multivalued=True,
                 inlined=False,
@@ -440,7 +440,7 @@ CLASSES: dict[str, SchemaClass] = {
         id_prefixes=(),
         slots=(
             SchemaSlot(
-                name="stressor",
+                name="stressors",
                 range="StressorChemical",
                 multivalued=True,
                 inlined=True,
@@ -451,7 +451,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="vehicle",
+                name="vehicles",
                 range="Vehicle",
                 multivalued=True,
                 inlined=True,
@@ -695,7 +695,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="synonym",
+                name="synonyms",
                 range="string",
                 multivalued=True,
                 inlined=False,
@@ -833,7 +833,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="synonym",
+                name="synonyms",
                 range="string",
                 multivalued=True,
                 inlined=False,
@@ -966,7 +966,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="has_control_image",
+                name="control_images",
                 range="Image",
                 multivalued=True,
                 inlined=False,
@@ -1112,7 +1112,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=("AB",),
             ),
             SchemaSlot(
-                name="allele",
+                name="alleles",
                 range="Allele",
                 multivalued=True,
                 inlined=True,
@@ -1123,7 +1123,7 @@ CLASSES: dict[str, SchemaClass] = {
                 examples=(),
             ),
             SchemaSlot(
-                name="transient_reagent",
+                name="transient_reagents",
                 range="TransientReagent",
                 multivalued=True,
                 inlined=True,

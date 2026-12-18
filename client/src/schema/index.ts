@@ -317,7 +317,7 @@ export interface Study extends ZappEntity {
     /** Whether a study is still being worked on or is ready to be seen. A draft is visible only to the members of its research group. */
     status: string,
     /** The experiment in a study. */
-    experiment?: Experiment[],
+    experiments?: Experiment[],
     /** The persistent publication identifier (e.g., PMID, DOI) for the study. Absent while the study is unpublished, in which case its nickname identifies it instead. A PubMed id as PMID:22194820, or a DOI as DOI:10.1000/xyz123. */
     publication?: string,
     /** A short working name for the study, and what it is listed under when picking a study. Required while the study has no publication identifier; no two studies in a research group may share one. */
@@ -325,7 +325,7 @@ export interface Study extends ZappEntity {
     /** A free-text summary of what the study set out to do. */
     description?: string,
     /** ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it. */
-    annotator?: string[],
+    annotators?: string[],
     /** ZFIN lab identifier of the laboratory that produced the study data. */
     lab?: string,
 }
@@ -338,7 +338,7 @@ export interface Experiment extends ZappEntity {
     /** Name or label of an entity. */
     name?: string,
     /** A group of fish participating in the experiment. */
-    treatment_group?: TreatmentGroup[],
+    treatment_groups?: TreatmentGroup[],
 }
 
 
@@ -355,9 +355,9 @@ export interface TreatmentGroup extends ZappEntity {
     /** The control role of the treatment group, if any. */
     control_type?: string,
     /** An exposure event in the history of the treatment group. */
-    exposure_event?: ExposureEvent[],
+    exposures?: ExposureEvent[],
     /** What was observed in the treatment group at a particular time. */
-    observation?: Observation[],
+    observations?: Observation[],
 }
 
 
@@ -370,11 +370,11 @@ export interface Observation extends ZappEntity {
     /** The ZFIN developmental stage of the fish when the observation was made. */
     stage?: string,
     /** The phenotype observed. */
-    phenotype?: Phenotype[],
+    phenotypes?: Phenotype[],
     /** Images associated with this observation. */
-    image?: Image[],
+    images?: Image[],
     /** A treatment group used as a control for this observation. */
-    has_control?: TreatmentGroupId[],
+    controls?: TreatmentGroupId[],
 }
 
 
@@ -396,9 +396,9 @@ export interface Phenotype extends ZappEntity {
  */
 export interface ExposureEvent extends ZappEntity {
     /** A chemical administered to investigate its effects on the treatment group. */
-    stressor?: StressorChemical[],
+    stressors?: StressorChemical[],
     /** The vehicle used in this exposure event. */
-    vehicle?: Vehicle[],
+    vehicles?: Vehicle[],
     /** The route of exposure. */
     route?: string,
     /** The regimen for the exposure. */
@@ -448,7 +448,7 @@ export interface StressorChemical extends ZappEntity {
     /** Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier. */
     unrecognized_chemical_name?: string,
     /** Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id. */
-    synonym?: string[],
+    synonyms?: string[],
     /** The manufacturer or supplier of the chemical. */
     manufacturer?: string,
     /** Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list. */
@@ -473,7 +473,7 @@ export interface Vehicle extends ZappEntity {
     /** Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier. */
     unrecognized_chemical_name?: string,
     /** Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id. */
-    synonym?: string[],
+    synonyms?: string[],
     /** The manufacturer or supplier of the chemical. */
     manufacturer?: string,
     /** Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list. */
@@ -498,7 +498,7 @@ export interface Image extends ZappEntity {
     /** Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region. */
     image_scope?: string,
     /** An image of a control group selected for visual comparison with this image. */
-    has_control_image?: ImageId[],
+    control_images?: ImageId[],
 }
 
 
@@ -537,9 +537,9 @@ export interface Fish extends ZappEntity {
     /** The wild-type line's name as ZFIN abbreviates it, e.g. AB, TU, TL. */
     background_name?: string,
     /** The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them. */
-    allele?: Allele[],
+    alleles?: Allele[],
     /** The reagents injected into the embryos. */
-    transient_reagent?: TransientReagent[],
+    transient_reagents?: TransientReagent[],
     /** Free text for what the structured description cannot say: a line ZFIN has not registered, or how the fish differs from the record it matched. */
     line_description?: string,
 }

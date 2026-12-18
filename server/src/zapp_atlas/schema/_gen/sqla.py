@@ -68,74 +68,74 @@ class QuantityValue(Base):
         return f"QuantityValue(id={self.id},unit={self.unit},numeric_value={self.numeric_value},)"
 
 
-class StudyAnnotator(Base):
+class StudyAnnotators(Base):
     """
     None
     """
 
-    __tablename__ = "Study_annotator"
+    __tablename__ = "Study_annotators"
 
     Study_id: Mapped[int] = mapped_column(Integer(), ForeignKey("Study.id"), primary_key=True)
-    annotator: Mapped[str] = mapped_column(Text(), primary_key=True)
+    annotators: Mapped[str] = mapped_column(Text(), primary_key=True)
 
     def __repr__(self):
-        return f"Study_annotator(Study_id={self.Study_id},annotator={self.annotator},)"
+        return f"Study_annotators(Study_id={self.Study_id},annotators={self.annotators},)"
 
 
-class ObservationHasControl(Base):
+class ObservationControls(Base):
     """
     None
     """
 
-    __tablename__ = "Observation_has_control"
+    __tablename__ = "Observation_controls"
 
     Observation_id: Mapped[int] = mapped_column(Integer(), ForeignKey("Observation.id"), primary_key=True)
-    has_control_id: Mapped[int] = mapped_column(Integer(), ForeignKey("TreatmentGroup.id"), primary_key=True)
+    controls_id: Mapped[int] = mapped_column(Integer(), ForeignKey("TreatmentGroup.id"), primary_key=True)
 
     def __repr__(self):
-        return f"Observation_has_control(Observation_id={self.Observation_id},has_control_id={self.has_control_id},)"
+        return f"Observation_controls(Observation_id={self.Observation_id},controls_id={self.controls_id},)"
 
 
-class StressorChemicalSynonym(Base):
+class StressorChemicalSynonyms(Base):
     """
     None
     """
 
-    __tablename__ = "StressorChemical_synonym"
+    __tablename__ = "StressorChemical_synonyms"
 
     StressorChemical_id: Mapped[int] = mapped_column(Integer(), ForeignKey("StressorChemical.id"), primary_key=True)
-    synonym: Mapped[str] = mapped_column(Text(), primary_key=True)
+    synonyms: Mapped[str] = mapped_column(Text(), primary_key=True)
 
     def __repr__(self):
-        return f"StressorChemical_synonym(StressorChemical_id={self.StressorChemical_id},synonym={self.synonym},)"
+        return f"StressorChemical_synonyms(StressorChemical_id={self.StressorChemical_id},synonyms={self.synonyms},)"
 
 
-class VehicleSynonym(Base):
+class VehicleSynonyms(Base):
     """
     None
     """
 
-    __tablename__ = "Vehicle_synonym"
+    __tablename__ = "Vehicle_synonyms"
 
     Vehicle_id: Mapped[int] = mapped_column(Integer(), ForeignKey("Vehicle.id"), primary_key=True)
-    synonym: Mapped[str] = mapped_column(Text(), primary_key=True)
+    synonyms: Mapped[str] = mapped_column(Text(), primary_key=True)
 
     def __repr__(self):
-        return f"Vehicle_synonym(Vehicle_id={self.Vehicle_id},synonym={self.synonym},)"
+        return f"Vehicle_synonyms(Vehicle_id={self.Vehicle_id},synonyms={self.synonyms},)"
 
 
-class ImageHasControlImage(Base):
+class ImageControlImages(Base):
     """
     None
     """
 
-    __tablename__ = "Image_has_control_image"
+    __tablename__ = "Image_control_images"
 
     Image_id: Mapped[int] = mapped_column(Integer(), ForeignKey("Image.id"), primary_key=True)
-    has_control_image_id: Mapped[int] = mapped_column(Integer(), ForeignKey("Image.id"), primary_key=True)
+    control_images_id: Mapped[int] = mapped_column(Integer(), ForeignKey("Image.id"), primary_key=True)
 
     def __repr__(self):
-        return f"Image_has_control_image(Image_id={self.Image_id},has_control_image_id={self.has_control_image_id},)"
+        return f"Image_control_images(Image_id={self.Image_id},control_images_id={self.control_images_id},)"
 
 
 class Study(ZappEntity):
@@ -154,14 +154,14 @@ class Study(ZappEntity):
     research_group_id: Mapped[int] = mapped_column(Integer(), ForeignKey("ResearchGroup.id"))
     research_group: Mapped[ResearchGroup | None] = relationship(foreign_keys=[research_group_id])
 
-    # One-To-Many: OneToAnyMapping(source_class='Study', source_slot='experiment', mapping_type=None, target_class='Experiment', target_slot='Study_id', join_class=None, uses_join_table=None, multivalued=False)
-    experiment: Mapped[list[Experiment]] = relationship(foreign_keys="[Experiment.Study_id]")
+    # One-To-Many: OneToAnyMapping(source_class='Study', source_slot='experiments', mapping_type=None, target_class='Experiment', target_slot='Study_id', join_class=None, uses_join_table=None, multivalued=False)
+    experiments: Mapped[list[Experiment]] = relationship(foreign_keys="[Experiment.Study_id]")
 
-    annotator_rel: Mapped[list[StudyAnnotator]] = relationship()
-    annotator: AssociationProxy[list[str]] = association_proxy(
-        "annotator_rel",
-        "annotator",
-        creator=lambda x_: StudyAnnotator(annotator=x_),
+    annotators_rel: Mapped[list[StudyAnnotators]] = relationship()
+    annotators: AssociationProxy[list[str]] = association_proxy(
+        "annotators_rel",
+        "annotators",
+        creator=lambda x_: StudyAnnotators(annotators=x_),
     )
 
     def __repr__(self):
@@ -181,8 +181,8 @@ class Experiment(ZappEntity):
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
     Study_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Study.id"))
 
-    # One-To-Many: OneToAnyMapping(source_class='Experiment', source_slot='treatment_group', mapping_type=None, target_class='TreatmentGroup', target_slot='Experiment_id', join_class=None, uses_join_table=None, multivalued=False)
-    treatment_group: Mapped[list[TreatmentGroup]] = relationship(foreign_keys="[TreatmentGroup.Experiment_id]")
+    # One-To-Many: OneToAnyMapping(source_class='Experiment', source_slot='treatment_groups', mapping_type=None, target_class='TreatmentGroup', target_slot='Experiment_id', join_class=None, uses_join_table=None, multivalued=False)
+    treatment_groups: Mapped[list[TreatmentGroup]] = relationship(foreign_keys="[TreatmentGroup.Experiment_id]")
 
     def __repr__(self):
         return f"Experiment(name={self.name},id={self.id},Study_id={self.Study_id},)"
@@ -205,11 +205,11 @@ class TreatmentGroup(ZappEntity):
     fish_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Fish.id"))
     fish: Mapped[Fish | None] = relationship(foreign_keys=[fish_id])
 
-    # One-To-Many: OneToAnyMapping(source_class='TreatmentGroup', source_slot='exposure_event', mapping_type=None, target_class='ExposureEvent', target_slot='TreatmentGroup_id', join_class=None, uses_join_table=None, multivalued=False)
-    exposure_event: Mapped[list[ExposureEvent]] = relationship(foreign_keys="[ExposureEvent.TreatmentGroup_id]")
+    # One-To-Many: OneToAnyMapping(source_class='TreatmentGroup', source_slot='exposures', mapping_type=None, target_class='ExposureEvent', target_slot='TreatmentGroup_id', join_class=None, uses_join_table=None, multivalued=False)
+    exposures: Mapped[list[ExposureEvent]] = relationship(foreign_keys="[ExposureEvent.TreatmentGroup_id]")
 
-    # One-To-Many: OneToAnyMapping(source_class='TreatmentGroup', source_slot='observation', mapping_type=None, target_class='Observation', target_slot='TreatmentGroup_id', join_class=None, uses_join_table=None, multivalued=False)
-    observation: Mapped[list[Observation]] = relationship(foreign_keys="[Observation.TreatmentGroup_id]")
+    # One-To-Many: OneToAnyMapping(source_class='TreatmentGroup', source_slot='observations', mapping_type=None, target_class='Observation', target_slot='TreatmentGroup_id', join_class=None, uses_join_table=None, multivalued=False)
+    observations: Mapped[list[Observation]] = relationship(foreign_keys="[Observation.TreatmentGroup_id]")
 
     def __repr__(self):
         return f"TreatmentGroup(standard_rearing_condition={self.standard_rearing_condition},rearing_condition_comment={self.rearing_condition_comment},control_type={self.control_type},id={self.id},Experiment_id={self.Experiment_id},fish_id={self.fish_id},)"
@@ -230,14 +230,14 @@ class Observation(ZappEntity):
     time_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("DevelopmentalTime.id"))
     time: Mapped[DevelopmentalTime | None] = relationship(foreign_keys=[time_id])
 
-    # One-To-Many: OneToAnyMapping(source_class='Observation', source_slot='phenotype', mapping_type=None, target_class='Phenotype', target_slot='Observation_id', join_class=None, uses_join_table=None, multivalued=False)
-    phenotype: Mapped[list[Phenotype]] = relationship(foreign_keys="[Phenotype.Observation_id]")
+    # One-To-Many: OneToAnyMapping(source_class='Observation', source_slot='phenotypes', mapping_type=None, target_class='Phenotype', target_slot='Observation_id', join_class=None, uses_join_table=None, multivalued=False)
+    phenotypes: Mapped[list[Phenotype]] = relationship(foreign_keys="[Phenotype.Observation_id]")
 
-    # One-To-Many: OneToAnyMapping(source_class='Observation', source_slot='image', mapping_type=None, target_class='Image', target_slot='Observation_id', join_class=None, uses_join_table=None, multivalued=False)
-    image: Mapped[list[Image]] = relationship(foreign_keys="[Image.Observation_id]")
+    # One-To-Many: OneToAnyMapping(source_class='Observation', source_slot='images', mapping_type=None, target_class='Image', target_slot='Observation_id', join_class=None, uses_join_table=None, multivalued=False)
+    images: Mapped[list[Image]] = relationship(foreign_keys="[Image.Observation_id]")
 
     # ManyToMany
-    has_control: Mapped[list[TreatmentGroup]] = relationship(secondary="Observation_has_control")
+    controls: Mapped[list[TreatmentGroup]] = relationship(secondary="Observation_controls")
 
     def __repr__(self):
         return f"Observation(stage={self.stage},id={self.id},TreatmentGroup_id={self.TreatmentGroup_id},time_id={self.time_id},)"
@@ -288,11 +288,11 @@ class ExposureEvent(ZappEntity):
     exposure_type_term_uri: Mapped[str | None] = mapped_column(Text(), ForeignKey("ExposureType.term_uri"))
     exposure_type: Mapped[ExposureType | None] = relationship(foreign_keys=[exposure_type_term_uri])
 
-    # One-To-Many: OneToAnyMapping(source_class='ExposureEvent', source_slot='stressor', mapping_type=None, target_class='StressorChemical', target_slot='ExposureEvent_id', join_class=None, uses_join_table=None, multivalued=False)
-    stressor: Mapped[list[StressorChemical]] = relationship(foreign_keys="[StressorChemical.ExposureEvent_id]")
+    # One-To-Many: OneToAnyMapping(source_class='ExposureEvent', source_slot='stressors', mapping_type=None, target_class='StressorChemical', target_slot='ExposureEvent_id', join_class=None, uses_join_table=None, multivalued=False)
+    stressors: Mapped[list[StressorChemical]] = relationship(foreign_keys="[StressorChemical.ExposureEvent_id]")
 
-    # One-To-Many: OneToAnyMapping(source_class='ExposureEvent', source_slot='vehicle', mapping_type=None, target_class='Vehicle', target_slot='ExposureEvent_id', join_class=None, uses_join_table=None, multivalued=False)
-    vehicle: Mapped[list[Vehicle]] = relationship(foreign_keys="[Vehicle.ExposureEvent_id]")
+    # One-To-Many: OneToAnyMapping(source_class='ExposureEvent', source_slot='vehicles', mapping_type=None, target_class='Vehicle', target_slot='ExposureEvent_id', join_class=None, uses_join_table=None, multivalued=False)
+    vehicles: Mapped[list[Vehicle]] = relationship(foreign_keys="[Vehicle.ExposureEvent_id]")
 
     def __repr__(self):
         return f"ExposureEvent(route={self.route},exposure_start_stage={self.exposure_start_stage},exposure_end_stage={self.exposure_end_stage},comment={self.comment},additional_exposure_condition={self.additional_exposure_condition},id={self.id},TreatmentGroup_id={self.TreatmentGroup_id},regimen_id={self.regimen_id},exposure_start_time_id={self.exposure_start_time_id},exposure_end_time_id={self.exposure_end_time_id},exposure_type_term_uri={self.exposure_type_term_uri},)"
@@ -341,11 +341,11 @@ class StressorChemical(ZappEntity):
     concentration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
     concentration: Mapped[QuantityValue | None] = relationship(foreign_keys=[concentration_id])
 
-    synonym_rel: Mapped[list[StressorChemicalSynonym]] = relationship()
-    synonym: AssociationProxy[list[str]] = association_proxy(
-        "synonym_rel",
-        "synonym",
-        creator=lambda x_: StressorChemicalSynonym(synonym=x_),
+    synonyms_rel: Mapped[list[StressorChemicalSynonyms]] = relationship()
+    synonyms: AssociationProxy[list[str]] = association_proxy(
+        "synonyms_rel",
+        "synonyms",
+        creator=lambda x_: StressorChemicalSynonyms(synonyms=x_),
     )
 
     def __repr__(self):
@@ -373,11 +373,11 @@ class Vehicle(ZappEntity):
     concentration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
     concentration: Mapped[QuantityValue | None] = relationship(foreign_keys=[concentration_id])
 
-    synonym_rel: Mapped[list[VehicleSynonym]] = relationship()
-    synonym: AssociationProxy[list[str]] = association_proxy(
-        "synonym_rel",
-        "synonym",
-        creator=lambda x_: VehicleSynonym(synonym=x_),
+    synonyms_rel: Mapped[list[VehicleSynonyms]] = relationship()
+    synonyms: AssociationProxy[list[str]] = association_proxy(
+        "synonyms_rel",
+        "synonyms",
+        creator=lambda x_: VehicleSynonyms(synonyms=x_),
     )
 
     def __repr__(self):
@@ -401,7 +401,7 @@ class Image(ZappEntity):
     Observation_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Observation.id"))
 
     # ManyToMany
-    has_control_image: Mapped[list[Image]] = relationship(secondary="Image_has_control_image")
+    control_images: Mapped[list[Image]] = relationship(secondary="Image_control_images")
 
     def __repr__(self):
         return f"Image(magnification={self.magnification},resolution={self.resolution},scale_bar={self.scale_bar},image_scope={self.image_scope},id={self.id},Observation_id={self.Observation_id},)"
@@ -455,11 +455,11 @@ class Fish(ZappEntity):
     line_description: Mapped[str | None] = mapped_column(Text())
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
 
-    # One-To-Many: OneToAnyMapping(source_class='Fish', source_slot='allele', mapping_type=None, target_class='Allele', target_slot='Fish_id', join_class=None, uses_join_table=None, multivalued=False)
-    allele: Mapped[list[Allele]] = relationship(foreign_keys="[Allele.Fish_id]")
+    # One-To-Many: OneToAnyMapping(source_class='Fish', source_slot='alleles', mapping_type=None, target_class='Allele', target_slot='Fish_id', join_class=None, uses_join_table=None, multivalued=False)
+    alleles: Mapped[list[Allele]] = relationship(foreign_keys="[Allele.Fish_id]")
 
-    # One-To-Many: OneToAnyMapping(source_class='Fish', source_slot='transient_reagent', mapping_type=None, target_class='TransientReagent', target_slot='Fish_id', join_class=None, uses_join_table=None, multivalued=False)
-    transient_reagent: Mapped[list[TransientReagent]] = relationship(foreign_keys="[TransientReagent.Fish_id]")
+    # One-To-Many: OneToAnyMapping(source_class='Fish', source_slot='transient_reagents', mapping_type=None, target_class='TransientReagent', target_slot='Fish_id', join_class=None, uses_join_table=None, multivalued=False)
+    transient_reagents: Mapped[list[TransientReagent]] = relationship(foreign_keys="[TransientReagent.Fish_id]")
 
     def __repr__(self):
         return f"Fish(fish_zfin_id={self.fish_zfin_id},genotype_zfin_id={self.genotype_zfin_id},background_zfin_id={self.background_zfin_id},background_name={self.background_name},line_description={self.line_description},id={self.id},)"
