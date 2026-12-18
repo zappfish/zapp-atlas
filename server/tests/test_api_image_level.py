@@ -91,7 +91,7 @@ def test_an_unknown_field_is_refused(client: TestClient, tree: dict) -> None:
     assert _upload(client, tree["Observation"]["id"], colour="red").status_code == 422
 
 
-@pytest.mark.parametrize("value", [0, -1, True, 1.0, "1"])
+@pytest.mark.parametrize("value", [0, -1, True, 1.0, "1", 2**63])
 def test_a_control_image_is_named_by_the_id_of_a_saved_image(
     client: TestClient, image: dict, value: object
 ) -> None:

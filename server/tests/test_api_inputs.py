@@ -14,8 +14,9 @@ from zapp_atlas.schema import models
 # Every class a generated body is made of.
 IN_A_BODY = sorted({*BODIES, *(found for root in BODIES for found in layout().within(root))})
 
-# What is not the id of a row, though some of it could be read as one.
-NOT_AN_ID = [0, True, 1.0, "1"]
+# What is not the id of a row, though some of it could be read as one, and
+# the last is larger than any id the database can hold.
+NOT_AN_ID = [0, True, 1.0, "1", 2**63]
 
 
 def _model(class_name: str) -> type:
