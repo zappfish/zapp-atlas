@@ -36,10 +36,10 @@ from zapp_atlas.db import get_session_factory, init_db, is_busy
 from zapp_atlas.extdata import make_extdata_router
 from zapp_atlas.html.client_router import make_client_router
 from zapp_atlas.html.router import router as html_router
-from zapp_atlas.labels import Labels
+from zapp_atlas.reference import open_reference_data
 from zapp_atlas.seed import seed
 from zapp_atlas.settings import AppSettings
-from zapp_atlas.zfin import Zfin, ZfinUnavailable
+from zapp_atlas.zfin import ZfinUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +70,8 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
         init_db(engine)
-        write_session_factory = get_session_factory(engine, writes=True)
+        reference = open_reference_data(settings.extdata_dir)
+        write_session_factory = get_session_factory(engine, reference, writes=True)
         if not settings.skip_seed:
             with write_session_factory() as session:
                 seed(session)
@@ -78,10 +79,9 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
         # kept on the app itself.
         yield {
             "settings": settings,
-            "session_factory": get_session_factory(engine),
+            "session_factory": get_session_factory(engine, reference),
             "write_session_factory": write_session_factory,
-            "labels": Labels(settings.extdata_dir / "labels.db"),
-            "zfin": Zfin(settings.extdata_dir / "zfin.db"),
+            **reference,
         }
 
     app = FastAPI(

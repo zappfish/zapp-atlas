@@ -97,6 +97,8 @@ server/src/zapp_atlas/
 │   ├── image_storage.py  local-dir or S3-compatible image storage
 │   └── data/          SQLite db + uploads (gitignored)
 ├── schema/            LinkML schema + generated models (see below)
+├── reference.py       the term labels and ZFIN records a save is checked
+│                      against, as every session carries them
 └── seed.py            example data for the dev database
 ```
 
@@ -232,7 +234,8 @@ SQLite via SQLAlchemy 2.0. `create_app` is given its settings and engine, and
 its lifespan sets up the database and yields the settings, the session factory
 and the reference data as lifespan state (`AppState` in `api/deps.py`), which
 each request receives as `request.state`. Nothing is stored on the app itself.
-Request handlers get a session via the `get_session` dependency.
+Request handlers get a session via the `get_session` dependency. Every session
+carries the reference data as its `info`.
 
 A request that may change something (anything but a GET) gets a session whose
 transaction begins with SQLite's write lock (`BEGIN IMMEDIATE`), before the

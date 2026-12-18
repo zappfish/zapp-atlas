@@ -95,9 +95,7 @@ def load_experiment(client: TestClient, study_id: int, source: str) -> None:
     document = yaml.safe_load(source)
     ids = _ids(document)
     body = _body(document)
-    state = client.app_state
-    with state["write_session_factory"]() as session:
-        session.info |= {"zfin": state["zfin"], "labels": state["labels"]}
+    with client.app_state["write_session_factory"]() as session:
         _refuse_taken(session, ids)
         experiment = build(session, "Experiment", body)
         for (_, given), (_, row) in zip(ids, _numbered(experiment, getattr), strict=True):

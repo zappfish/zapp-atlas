@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from zapp_atlas.db import get_engine, get_session_factory, init_db
 from zapp_atlas.labels import Labels
 from zapp_atlas.main import create_app
+from zapp_atlas.reference import ReferenceData
 from zapp_atlas.settings import AppSettings
 from zapp_atlas.zfin import Zfin
 
@@ -144,10 +145,9 @@ def zfin_db(tmp_path_factory) -> Path:
 @pytest.fixture
 def session(new_engine: Callable[..., Engine], labels_db, zfin_db) -> Iterator[Session]:
     """A session that writes to an empty database, for tests below the HTTP layer."""
-    with get_session_factory(init_db(new_engine()), writes=True)() as session:
-        # As the app's sessions carry them.
-        session.info["zfin"] = Zfin(zfin_db)
-        session.info["labels"] = Labels(labels_db)
+    # As the app's sessions carry it.
+    reference: ReferenceData = {"zfin": Zfin(zfin_db), "labels": Labels(labels_db)}
+    with get_session_factory(init_db(new_engine()), reference, writes=True)() as session:
         yield session
 
 

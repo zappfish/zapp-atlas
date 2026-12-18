@@ -7,6 +7,7 @@ from sqlalchemy.orm import sessionmaker
 
 import zapp_atlas.auth.models
 import zapp_atlas.db.revisions  # noqa: F401
+from zapp_atlas.reference import ReferenceData
 from zapp_atlas.schema.sqla import Base
 
 # How long a connection waits for another's write to finish before it gives up.
@@ -33,14 +34,22 @@ def get_engine(db_path: Path, *, busy_timeout: float = BUSY_TIMEOUT_SECONDS) -> 
     return engine
 
 
-def get_session_factory(engine: Engine, *, writes: bool = False) -> sessionmaker:
+def get_session_factory(
+    engine: Engine, reference: ReferenceData | None = None, *, writes: bool = False
+) -> sessionmaker:
     """Sessions on a database.
 
     One that ``writes`` takes the write lock as its transaction begins,
     before it has read anything. What it reads cannot then change before it
     writes, and two writers take turns instead of one failing partway.
+
+    Each session carries ``reference`` as its ``info``, where saving a fish
+    (``api.fish``) or a term (``api.terms``) reads it.
     """
-    return sessionmaker(bind=engine.execution_options(**{WRITES: True}) if writes else engine)
+    return sessionmaker(
+        bind=engine.execution_options(**{WRITES: True}) if writes else engine,
+        info=dict(reference or {}),
+    )
 
 
 def is_busy(error: OperationalError) -> bool:

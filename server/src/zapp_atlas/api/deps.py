@@ -27,17 +27,10 @@ class AppState(TypedDict):
 
 @contextmanager
 def open_session(request: Request, *, writes: bool = False) -> Iterator[Session]:
-    """Provide a self-closing database session to code that runs outside a route.
-
-    The session carries the app's reference data: the ZFIN registry, which
-    saving a fish reads (``api.fish``), and the term labels, which saving a
-    term does (``api.terms``).
-    """
+    """Provide a self-closing database session to code that runs outside a route."""
 
     state = request.state
     session: Session = (state.write_session_factory if writes else state.session_factory)()
-    session.info["zfin"] = request.state.zfin
-    session.info["labels"] = request.state.labels
     try:
         yield session
     finally:
