@@ -1,8 +1,10 @@
 """Numbers are held to the types and ranges the schema gives them."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
-from support import add_experiment
+from support import add_experiment, collection_url, experiment_body
 
 
 @pytest.mark.parametrize(
@@ -61,3 +63,22 @@ def test_an_age_is_a_number_of_one_of_the_schemas_units(
 ) -> None:
     res = add_experiment(client, tree["Study"]["id"], observations=[{"time": time}])
     assert res.status_code == status, res.text
+
+
+@pytest.mark.parametrize("number", ['"Infinity"', '"-Infinity"', '"NaN"', "1e999", "-1e999"])
+def test_a_number_is_finite(client: TestClient, tree: dict, number: str) -> None:
+    """JSON has no infinity, but the word is read as one, and so is a number
+    too large to hold."""
+    quantity = {"unit": "hour", "numeric_value": "NUMBER"}
+    for made in (
+        experiment_body(exposures=[{"stressors": [{"concentration": quantity}]}]),
+        experiment_body(observations=[{"time": quantity}]),
+        experiment_body(observations=[{"phenotypes": [{"prevalence": "NUMBER"}]}]),
+    ):
+        res = client.post(
+            collection_url("Experiment", tree["Study"]["id"]),
+            content=json.dumps(made).replace('"NUMBER"', number),
+            headers={"Content-Type": "application/json"},
+        )
+        assert res.status_code == 422, res.text
+        assert res.json()["detail"][0]["loc"][-1] in ("numeric_value", "prevalence")

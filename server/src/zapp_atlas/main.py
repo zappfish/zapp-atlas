@@ -12,8 +12,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic_core import to_jsonable_python
 from sqlalchemy import Engine
 
 from zapp_atlas.api.deps import AppState
@@ -85,6 +87,16 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
+
+    @app.exception_handler(RequestValidationError)
+    def _invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # As FastAPI answers, except for an infinity in what was sent. A number
+        # too large to hold is read as one, and JSON cannot carry it back, so
+        # it goes back as null.
+        detail = to_jsonable_python(exc.errors(), inf_nan_mode="null", fallback=str)
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content={"detail": detail}
+        )
 
     @app.exception_handler(SchemaRuleViolation)
     def _schema_rule_violation(request: Request, exc: SchemaRuleViolation) -> JSONResponse:

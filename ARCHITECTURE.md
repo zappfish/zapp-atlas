@@ -255,7 +255,8 @@ out. Every concrete class has to be drawn or excluded there, so a new class
 fails `schema/tests/test_diagram_gen.py` until it is placed.
 
 The API returns LinkML's own model of a class, read from ORM rows; the same
-model is what a study's revisions are recorded as. The custom generator adds an
+model is what a study's revisions are recorded as. A number in it is finite,
+since JSON could not return any other. The custom generator adds an
 `Input` variant, which is what the API accepts, for each class whose body
 differs from that model. It has the slots the layout says a body carries, so
 no resource beneath and nothing the server sets. Two things in it are the

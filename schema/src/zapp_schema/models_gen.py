@@ -1,8 +1,10 @@
 """Pydantic models for the API.
 
 LinkML's own model of a class is what the API returns for it, read from ORM
-rows. This generator adds two things to LinkML's output:
+rows. This generator adds three things to LinkML's output:
 
+* A number is finite. JSON has no other kind, so an infinity that was stored
+  could not be returned.
 * A field holding the id of a row elsewhere is read from where a row keeps
   that id (``Slot.attribute``), since the row's attribute of the slot's own
   name is the other row itself.
@@ -38,6 +40,14 @@ def field_type(inner: str, attr: PydanticAttribute, *, required: bool) -> str:
     """A field's type as LinkML writes it, around another inner type."""
     held = f"list[{inner}]" if attr.multivalued else inner
     return held if required else f"Optional[{held}]"
+
+
+def _finite(cls: PydanticClass, lay: Layout) -> None:
+    for slot in lay.slots(cls.name):
+        if slot.range == "float":
+            attr = cls.attributes[slot.name]
+            finite = field_type("FiniteFloat", attr, required=attr.required)
+            cls.attributes[slot.name] = attr.model_copy(update={"range": finite})
 
 
 def _read_from_rows(cls: PydanticClass, lay: Layout) -> None:
@@ -111,6 +121,8 @@ class ModelGenerator(PydanticGenerator):
 
     def before_render_template(self, template: PydanticModule, sv: SchemaView) -> PydanticModule:
         lay = layout()
+        for cls in template.classes.values():
+            _finite(cls, lay)
         # Before the classes are made readable from rows: a body names a slot
         # by its own name only.
         inputs = _inputs(template.classes, lay)
@@ -118,6 +130,9 @@ class ModelGenerator(PydanticGenerator):
             _read_from_rows(cls, lay)
         template.classes = {**template.classes, **inputs}
         template.python_imports += Import(module="typing", objects=[ObjectImport(name="Annotated")])
+        template.python_imports += Import(
+            module="pydantic", objects=[ObjectImport(name="FiniteFloat")]
+        )
         template.python_imports += Import(
             module="zapp_atlas.schema.ids",
             objects=[ObjectImport(name="RowId"), ObjectImport(name="RowKey")],

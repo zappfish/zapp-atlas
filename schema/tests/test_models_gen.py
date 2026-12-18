@@ -44,7 +44,11 @@ def test_a_fields_type_is_written_as_linkml_writes_it() -> None:
             slot = CLASSES[class_name].slot(name)
             if slot.range in CLASSES:
                 inner = slot.range if slot.inlined else "int"
-                assert field_type(inner, attr, required=bool(attr.required)) == attr.range
-                checked += 1
+            elif slot.range == "float":
+                inner = "float"
+            else:
+                continue
+            assert field_type(inner, attr, required=bool(attr.required)) == attr.range
+            checked += 1
 
     assert checked
