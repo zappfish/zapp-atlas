@@ -40,14 +40,9 @@ import type { StudyBody } from "./types";
 import {
   createExperiment,
   deleteExperiment,
+  fetchExperiment,
   replaceExperiment,
 } from "./experiments";
-import { createExposure, deleteExposure, replaceExposure } from "./exposures";
-import {
-  createObservation,
-  deleteObservation,
-  replaceObservation,
-} from "./observations";
 import { deleteImage, replaceImage, uploadImage } from "./images";
 import type { Body } from "@/schema/bodies";
 import type { Suggestion } from "./chemicals";
@@ -60,6 +55,7 @@ export const keys = {
   chemicalByCurie: (curie: string) => ["chemicals", "by-curie", curie] as const,
   groups: ["groups"] as const,
   study: (id: number) => ["studies", id] as const,
+  experiment: (id: number) => ["experiments", id] as const,
   group: (id: number) => ["group", id] as const,
   members: (id: number) => ["group", id, "members"] as const,
   fishTank: (id: number) => ["group", id, "fish-tank"] as const,
@@ -461,74 +457,98 @@ export const useDeleteStudy = (groupId: number) => {
 };
 
 /**
- * Saving beneath a study. Its page and its experiments' pages all read the
- * one study, which the API returns whole, so every save refreshes that.
+ * One experiment, with the version a save of it is made from. Read again
+ * whenever a page opens it, so an editor starts from what is stored now.
  */
-const useStudyMutation = <Sent, Answer>(
+export const useExperiment = (experimentId: number | null) =>
+  useQuery({
+    queryKey: keys.experiment(experimentId ?? 0),
+    queryFn: ({ signal }) => fetchExperiment(experimentId!, signal),
+    enabled: experimentId !== null,
+  });
+
+/**
+ * One experiment read once, outside the cache: what a removal is confirmed
+ * against does not change while the dialog is open.
+ */
+export const useLookAtExperiment = () =>
+  useMutation({ mutationFn: (experimentId: number) => fetchExperiment(experimentId) });
+
+/**
+ * Creates the experiment, or replaces the one named as of the version it was
+ * read at. The study is read again and not waited for: the answer is already
+ * the experiment as it stands.
+ */
+export const useSaveExperiment = (studyId: number) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      body,
+      replaces,
+    }: {
+      body: Body<"Experiment">;
+      replaces: { id: number; version: number } | null;
+    }) =>
+      replaces === null
+        ? createExperiment(studyId, body)
+        : replaceExperiment(replaces.id, replaces.version, body),
+    onSuccess: (stored) => {
+      client.setQueryData(keys.experiment(stored.id), stored);
+      void client.invalidateQueries({ queryKey: keys.study(studyId) });
+    },
+  });
+};
+
+export const useDeleteExperiment = (studyId: number) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, version }: { id: number; version: number }) =>
+      deleteExperiment(id, version),
+    onSuccess: (_data, { id }) => {
+      client.removeQueries({ queryKey: keys.experiment(id) });
+      return client.invalidateQueries({ queryKey: keys.study(studyId) });
+    },
+  });
+};
+
+/**
+ * Saving an image. Its experiment's page reads images from the experiment,
+ * and its study's page counts them, so both are read again.
+ */
+const useImageMutation = <Sent, Answer>(
   studyId: number,
+  experimentId: number,
   mutationFn: (sent: Sent) => Promise<Answer>,
 ) => {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.study(studyId) }),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: keys.experiment(experimentId) }),
+        client.invalidateQueries({ queryKey: keys.study(studyId) }),
+      ]),
   });
 };
 
-/** Creates the experiment when it has no id yet, and replaces it otherwise. */
-export const useSaveExperiment = (studyId: number, experimentId: number | null) =>
-  useStudyMutation(studyId, (body: Body<"Experiment">) =>
-    experimentId === null
-      ? createExperiment(studyId, body)
-      : replaceExperiment(experimentId, body),
-  );
-
-export const useDeleteExperiment = (studyId: number) =>
-  useStudyMutation(studyId, deleteExperiment);
-
-/** Creates the exposure event when it has no id yet, and replaces it otherwise. */
-export const useSaveExposure = (
+/** A new image: its file, uploaded once, with what is said about it. */
+export const useUploadImage = (
   studyId: number,
   experimentId: number,
-  exposureId: number | null,
+  observationId: number,
 ) =>
-  useStudyMutation(studyId, (body: Body<"ExposureEvent">) =>
-    exposureId === null
-      ? createExposure(experimentId, body)
-      : replaceExposure(exposureId, body),
-  );
-
-export const useDeleteExposure = (studyId: number) =>
-  useStudyMutation(studyId, deleteExposure);
-
-/** Creates the observation when it has no id yet, and replaces it otherwise. */
-export const useSaveObservation = (
-  studyId: number,
-  exposureId: number,
-  observationId: number | null,
-) =>
-  useStudyMutation(studyId, (body: Body<"PhenotypeObservationSet">) =>
-    observationId === null
-      ? createObservation(exposureId, body)
-      : replaceObservation(observationId, body),
-  );
-
-export const useDeleteObservation = (studyId: number) =>
-  useStudyMutation(studyId, deleteObservation);
-
-/** A new image: its file, uploaded once, with what is said about it. */
-export const useUploadImage = (studyId: number, observationId: number) =>
-  useStudyMutation(
+  useImageMutation(
     studyId,
+    experimentId,
     ({ file, description }: { file: File; description: Body<"Image"> }) =>
       uploadImage(observationId, file, description),
   );
 
 /** What is said about an image. Its file stays as uploaded. */
-export const useReplaceImage = (studyId: number, imageId: number) =>
-  useStudyMutation(studyId, (description: Body<"Image">) =>
+export const useReplaceImage = (studyId: number, experimentId: number, imageId: number) =>
+  useImageMutation(studyId, experimentId, (description: Body<"Image">) =>
     replaceImage(imageId, description),
   );
 
-export const useDeleteImage = (studyId: number) =>
-  useStudyMutation(studyId, deleteImage);
+export const useDeleteImage = (studyId: number, experimentId: number) =>
+  useImageMutation(studyId, experimentId, deleteImage);

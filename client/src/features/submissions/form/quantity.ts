@@ -2,6 +2,10 @@ import { useState } from "react";
 import { useController } from "react-hook-form";
 import type { components } from "@/api/openapi";
 
+/** The units offered, with the saved one if it is none of them. */
+export const withSaved = (units: string[], saved: string) =>
+  units.includes(saved) ? units : [...units, saved];
+
 type Quantity = components["schemas"]["QuantityValue"];
 
 const DECIMAL = /^\d+(\.\d+)?$/;

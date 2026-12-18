@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FormProvider, useForm, useFormContext } from "react-hook-form";
+import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 import { ApiError } from "@/api/client";
 import { useDeleteImage, useReplaceImage, useUploadImage } from "@/api/hooks";
 import { imageUrl } from "@/api/images";
@@ -23,6 +23,7 @@ import {
   Upload,
   UploadChosen,
 } from "@/styles/elements";
+import { useEditor, usePending } from "./editor";
 import Field from "./Field";
 import { ImageUpload, Measure } from "./imageEntry";
 import { MEASURES } from "./measures";
@@ -67,17 +68,16 @@ const Description = () => {
 /**
  * One image of an observation, saved on its own. A new one is a file and
  * what is said about it, uploaded together; a saved one's file stays as it
- * was uploaded, and what is said about it can be changed.
+ * was uploaded, and what is said about it can be changed. It is a form apart
+ * from the experiment's, and neither save sends the other.
  */
 const ImageCard = ({
   n,
-  studyId,
   observationId,
   saved,
   onLeave,
 }: {
   n: number;
-  studyId: number;
   observationId: number;
   /** Absent for an image that has not been uploaded yet. */
   saved?: Image;
@@ -88,16 +88,21 @@ const ImageCard = ({
   const [missing, setMissing] = useState(false);
   const [removing, setRemoving] = useState(false);
 
-  const upload = useUploadImage(studyId, observationId);
-  const replace = useReplaceImage(studyId, saved?.id ?? 0);
-  const remove = useDeleteImage(studyId);
+  const { studyId, experimentId } = useEditor();
+  const upload = useUploadImage(studyId, experimentId!, observationId);
+  const replace = useReplaceImage(studyId, experimentId!, saved?.id ?? 0);
+  const remove = useDeleteImage(studyId, experimentId!);
   const save = saved ? replace : upload;
 
   const form = useForm<Values>({
-    values: saved ? toBody("Image", saved) : {},
+    // Once, and not again when the image is next read: that would go over
+    // what is typed here and not saved.
+    defaultValues: saved ? toBody("Image", saved) : {},
     resolver: bodyResolver("Image"),
   });
-  const isSaved = saved && sameBody("Image", form.watch(), saved);
+  const entered = useWatch({ control: form.control });
+  const isSaved = saved && sameBody("Image", entered, saved);
+  usePending(saved ? !isSaved : file !== null);
 
   // Anything the server found that the schema could not say.
   const refused = (error: Error) => {

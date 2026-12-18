@@ -15,7 +15,9 @@ export const uploadImage = (
   const form = new FormData();
   form.set("file", file);
   for (const [field, value] of Object.entries(description)) {
-    if (value != null) form.set(field, value);
+    if (value == null) continue;
+    // A list is a field for each of its values.
+    for (const each of [value].flat()) form.append(field, String(each));
   }
   return upload<Image>(`/observations/${observationId}/images`, form);
 };

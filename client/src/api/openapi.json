@@ -2,9 +2,9 @@
   "x-generated": "GENERATED FILE. DO NOT EDIT. Regenerate with `just api-types`.",
   "components": {
     "schemas": {
-      "AlleleInput": {
+      "Allele": {
         "additionalProperties": false,
-        "description": "What the API accepts for Allele.",
+        "description": "An allele the fish carries, mutant or transgenic: the gene it alters or the construct it holds, and its zygosity in the fish and, when known, the parents. ``alteration_type`` says which kind it is.",
         "properties": {
           "affected_gene_symbol": {
             "anyOf": [
@@ -195,214 +195,7 @@
           "allele_symbol",
           "zygosity"
         ],
-        "title": "AlleleInput",
-        "type": "object"
-      },
-      "AlleleRead": {
-        "description": "What the API returns for Allele, with everything beneath it.",
-        "properties": {
-          "affected_gene_symbol": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The symbol of the gene the allele affects, e.g. fgf8a.",
-            "linkml_meta": {
-              "domain_of": [
-                "Allele",
-                "TransientReagent"
-              ],
-              "examples": [
-                {
-                  "value": "fgf8a"
-                }
-              ]
-            },
-            "title": "Affected Gene Symbol"
-          },
-          "affected_gene_zfin_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ZFIN's id for the gene the allele affects (ZDB-GENE-\u2026); for a transgenic insertion, the construct's driver or reporter gene when ZFIN records one.",
-            "linkml_meta": {
-              "domain_of": [
-                "Allele",
-                "TransientReagent"
-              ],
-              "examples": [
-                {
-                  "value": "ZFIN:ZDB-GENE-990415-72"
-                }
-              ]
-            },
-            "title": "Affected Gene Zfin Id"
-          },
-          "allele_symbol": {
-            "description": "The allele's designation as ZFIN writes it, e.g. ti282a, fh111, w200Tg.",
-            "linkml_meta": {
-              "domain_of": [
-                "Allele"
-              ],
-              "examples": [
-                {
-                  "value": "ti282a"
-                }
-              ]
-            },
-            "title": "Allele Symbol",
-            "type": "string"
-          },
-          "allele_zfin_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ZFIN's id for the allele (ZDB-ALT-\u2026).",
-            "linkml_meta": {
-              "domain_of": [
-                "Allele"
-              ],
-              "examples": [
-                {
-                  "value": "ZFIN:ZDB-ALT-980203-1091"
-                }
-              ]
-            },
-            "title": "Allele Zfin Id"
-          },
-          "alteration_type": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SequenceAlterationTypeEnum"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The kind of sequence alteration the allele is.",
-            "linkml_meta": {
-              "domain_of": [
-                "Allele"
-              ]
-            }
-          },
-          "construct_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The construct's name as ZFIN writes it, e.g. Tg(mpeg1:YFP).",
-            "linkml_meta": {
-              "domain_of": [
-                "Allele"
-              ],
-              "examples": [
-                {
-                  "value": "Tg(mpeg1:YFP)"
-                }
-              ]
-            },
-            "title": "Construct Name"
-          },
-          "construct_zfin_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ZFIN's id for the construct a transgenic insertion holds (ZDB-TGCONSTRCT-\u2026). Absent for a mutant allele.",
-            "linkml_meta": {
-              "domain_of": [
-                "Allele"
-              ],
-              "examples": [
-                {
-                  "value": "ZFIN:ZDB-TGCONSTRCT-130130-3"
-                }
-              ]
-            },
-            "title": "Construct Zfin Id"
-          },
-          "father_zygosity": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ParentZygosityEnum"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The allele's zygosity in the father. Absent when not recorded.",
-            "linkml_meta": {
-              "domain_of": [
-                "Allele"
-              ]
-            }
-          },
-          "id": {
-            "description": "Auto-generated integer identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "ZappEntity"
-              ],
-              "readonly": "Assigned by the server when the row is first stored."
-            },
-            "title": "Id",
-            "type": "integer"
-          },
-          "mother_zygosity": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ParentZygosityEnum"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The allele's zygosity in the mother. Absent when not recorded.",
-            "linkml_meta": {
-              "domain_of": [
-                "Allele"
-              ]
-            }
-          },
-          "zygosity": {
-            "$ref": "#/components/schemas/ZygosityEnum",
-            "description": "The allele's zygosity in the fish. ZFIN records unknown zygosity as a value, and so does this.",
-            "linkml_meta": {
-              "domain_of": [
-                "Allele"
-              ]
-            }
-          }
-        },
-        "required": [
-          "allele_symbol",
-          "zygosity",
-          "id"
-        ],
-        "title": "AlleleRead",
+        "title": "Allele",
         "type": "object"
       },
       "Body_dev_login_auth_dev_login_post": {
@@ -629,387 +422,59 @@
         "title": "CabinetEntryPatch",
         "type": "object"
       },
-      "ControlImageInput": {
-        "additionalProperties": false,
-        "description": "What the API accepts for ControlImage.",
-        "properties": {
-          "magnification": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The factor by which a microscope enlarges the apparent size of a subject compared to its actual size.",
-            "linkml_meta": {
-              "domain_of": [
-                "Image",
-                "ControlImage"
-              ]
-            },
-            "title": "Magnification"
-          },
-          "phenotype_comments": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Comments about the phenotype in the control image.",
-            "linkml_meta": {
-              "domain_of": [
-                "ControlImage"
-              ]
-            },
-            "title": "Phenotype Comments"
-          },
-          "phenotype_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Foreign key reference to the PhenotypeObservationSet uuid (for database representation).",
-            "linkml_meta": {
-              "domain_of": [
-                "ControlImage"
-              ]
-            },
-            "title": "Phenotype Id"
-          },
-          "resolution": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The level of detail in the image.",
-            "linkml_meta": {
-              "domain_of": [
-                "Image",
-                "ControlImage"
-              ]
-            },
-            "title": "Resolution"
-          },
-          "scale_bar": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Scale bar information, including the physical length it represents and the unit of measurement.",
-            "linkml_meta": {
-              "domain_of": [
-                "Image",
-                "ControlImage"
-              ]
-            },
-            "title": "Scale Bar"
-          }
-        },
-        "title": "ControlImageInput",
-        "type": "object"
-      },
-      "ControlImageRead": {
-        "description": "What the API returns for ControlImage, with everything beneath it.",
-        "properties": {
-          "id": {
-            "description": "Auto-generated integer identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "ZappEntity"
-              ],
-              "readonly": "Assigned by the server when the row is first stored."
-            },
-            "title": "Id",
-            "type": "integer"
-          },
-          "magnification": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The factor by which a microscope enlarges the apparent size of a subject compared to its actual size.",
-            "linkml_meta": {
-              "domain_of": [
-                "Image",
-                "ControlImage"
-              ]
-            },
-            "title": "Magnification"
-          },
-          "phenotype_comments": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Comments about the phenotype in the control image.",
-            "linkml_meta": {
-              "domain_of": [
-                "ControlImage"
-              ]
-            },
-            "title": "Phenotype Comments"
-          },
-          "phenotype_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Foreign key reference to the PhenotypeObservationSet uuid (for database representation).",
-            "linkml_meta": {
-              "domain_of": [
-                "ControlImage"
-              ]
-            },
-            "title": "Phenotype Id"
-          },
-          "resolution": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The level of detail in the image.",
-            "linkml_meta": {
-              "domain_of": [
-                "Image",
-                "ControlImage"
-              ]
-            },
-            "title": "Resolution"
-          },
-          "scale_bar": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Scale bar information, including the physical length it represents and the unit of measurement.",
-            "linkml_meta": {
-              "domain_of": [
-                "Image",
-                "ControlImage"
-              ]
-            },
-            "title": "Scale Bar"
-          }
-        },
-        "required": [
-          "id"
+      "ControlTypeEnum": {
+        "description": "The control roles supported for a treatment group.",
+        "enum": [
+          "negative_control",
+          "vehicle_control"
         ],
-        "title": "ControlImageRead",
-        "type": "object"
+        "title": "ControlTypeEnum",
+        "type": "string"
       },
-      "ControlInput": {
+      "DevelopmentalTime": {
         "additionalProperties": false,
-        "description": "What the API accepts for Control.",
+        "description": "The reported age of the fish since fertilization, expressed in the original unit.",
         "properties": {
-          "comment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Additional comments.",
+          "numeric_value": {
+            "description": "The numeric value of the quantity value.",
             "linkml_meta": {
               "domain_of": [
-                "Control",
-                "ExposureEvent",
-                "StressorChemical",
-                "VehicleOfTransmission"
+                "QuantityValue"
               ]
             },
-            "title": "Comment"
+            "minimum": 0.0,
+            "title": "Numeric Value",
+            "type": "number"
           },
-          "control_image": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ControlImageInput"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Image associated with this control.",
+          "unit": {
+            "$ref": "#/components/schemas/DevelopmentalTimeUnitEnum",
+            "description": "The unit of the quantity value.",
             "linkml_meta": {
               "domain_of": [
-                "PhenotypeObservationSet",
-                "Control"
-              ]
-            },
-            "title": "Control Image"
-          },
-          "control_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Type of control (e.g., wildtype vs mutant, treated vs untreated).",
-            "linkml_meta": {
-              "domain_of": [
-                "Control"
-              ]
-            },
-            "title": "Control Type"
-          },
-          "vehicle_if_treated": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VehicleOfTransmissionInput"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The vehicle used in a control.",
-            "linkml_meta": {
-              "domain_of": [
-                "Control"
-              ]
-            }
-          }
-        },
-        "title": "ControlInput",
-        "type": "object"
-      },
-      "ControlRead": {
-        "description": "What the API returns for Control, with everything beneath it.",
-        "properties": {
-          "comment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Additional comments.",
-            "linkml_meta": {
-              "domain_of": [
-                "Control",
-                "ExposureEvent",
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Comment"
-          },
-          "control_image": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ControlImageRead"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Image associated with this control.",
-            "linkml_meta": {
-              "domain_of": [
-                "PhenotypeObservationSet",
-                "Control"
-              ]
-            },
-            "title": "Control Image"
-          },
-          "control_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Type of control (e.g., wildtype vs mutant, treated vs untreated).",
-            "linkml_meta": {
-              "domain_of": [
-                "Control"
-              ]
-            },
-            "title": "Control Type"
-          },
-          "id": {
-            "description": "Auto-generated integer identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "ZappEntity"
-              ],
-              "readonly": "Assigned by the server when the row is first stored."
-            },
-            "title": "Id",
-            "type": "integer"
-          },
-          "vehicle_if_treated": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VehicleOfTransmissionRead"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The vehicle used in a control.",
-            "linkml_meta": {
-              "domain_of": [
-                "Control"
+                "QuantityValue"
               ]
             }
           }
         },
         "required": [
-          "id"
+          "unit",
+          "numeric_value"
         ],
-        "title": "ControlRead",
+        "title": "DevelopmentalTime",
         "type": "object"
+      },
+      "DevelopmentalTimeUnitEnum": {
+        "description": "Units for reporting the age of fish since fertilization.",
+        "enum": [
+          "minute",
+          "hour",
+          "day",
+          "week",
+          "month",
+          "year"
+        ],
+        "title": "DevelopmentalTimeUnitEnum",
+        "type": "string"
       },
       "EquivalentIdentifier": {
         "properties": {
@@ -1053,48 +518,22 @@
         "title": "EquivalentIdentifier",
         "type": "object"
       },
-      "ExperimentInput": {
+      "Experiment": {
         "additionalProperties": false,
-        "description": "What the API accepts for Experiment.",
+        "description": "A researcher-defined collection of treatment groups within a study, including any associated controls.",
         "properties": {
-          "control": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ControlInput"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "An observation that serves as the reference for assessing phenotypic outcome.",
+          "id": {
+            "description": "Auto-generated integer identifier.",
             "linkml_meta": {
               "domain_of": [
-                "Experiment"
-              ]
+                "ZappEntity"
+              ],
+              "readonly": "Assigned by the server when the row is first stored."
             },
-            "title": "Control"
+            "title": "Id",
+            "type": "integer"
           },
-          "fish": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/FishInput"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The fish subject of the experiment.",
-            "linkml_meta": {
-              "domain_of": [
-                "Experiment",
-                "FishTankEntry"
-              ]
-            }
-          },
-          "rearing_condition_comment": {
+          "name": {
             "anyOf": [
               {
                 "type": "string"
@@ -1103,92 +542,286 @@
                 "type": "null"
               }
             ],
-            "description": "Comments on rearing conditions, for example, about how conditions deviated from standard parameters.",
-            "linkml_meta": {
-              "domain_of": [
-                "Experiment"
-              ]
-            },
-            "title": "Rearing Condition Comment"
-          },
-          "standard_rearing_condition": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.",
-            "linkml_meta": {
-              "domain_of": [
-                "Experiment"
-              ]
-            },
-            "title": "Standard Rearing Condition"
-          }
-        },
-        "title": "ExperimentInput",
-        "type": "object"
-      },
-      "ExperimentRead": {
-        "description": "What the API returns for Experiment, with everything beneath it.",
-        "properties": {
-          "control": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ControlRead"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "An observation that serves as the reference for assessing phenotypic outcome.",
-            "linkml_meta": {
-              "domain_of": [
-                "Experiment"
-              ]
-            },
-            "title": "Control"
-          },
-          "exposure_event": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ExposureEventRead"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The exposure event in an experiment.",
-            "linkml_meta": {
-              "domain_of": [
-                "Experiment"
-              ]
-            },
-            "title": "Exposure Event"
-          },
-          "fish": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/FishRead"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The fish subject of the experiment.",
+            "description": "Name or label of an entity.",
             "linkml_meta": {
               "domain_of": [
                 "Experiment",
-                "FishTankEntry"
+                "ResearchGroup"
+              ]
+            },
+            "title": "Name"
+          },
+          "treatment_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TreatmentGroup"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A group of fish participating in the experiment.",
+            "linkml_meta": {
+              "domain_of": [
+                "Experiment"
+              ]
+            },
+            "title": "Treatment Groups"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Experiment",
+        "type": "object"
+      },
+      "ExperimentInput": {
+        "additionalProperties": false,
+        "description": "What the API accepts for Experiment.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name or label of an entity.",
+            "linkml_meta": {
+              "domain_of": [
+                "Experiment",
+                "ResearchGroup"
+              ]
+            },
+            "title": "Name"
+          },
+          "treatment_groups": {
+            "description": "A group of fish participating in the experiment.",
+            "items": {
+              "$ref": "#/components/schemas/TreatmentGroupInput"
+            },
+            "linkml_meta": {
+              "domain_of": [
+                "Experiment"
+              ]
+            },
+            "title": "Treatment Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "treatment_groups"
+        ],
+        "title": "ExperimentInput",
+        "type": "object"
+      },
+      "ExperimentOut": {
+        "additionalProperties": false,
+        "description": "An experiment as its own routes return it. Within a study it is the\nschema's ``Experiment``.",
+        "properties": {
+          "edit_version": {
+            "description": "How many saves have been made to the experiment, counting the first.",
+            "exclusiveMinimum": 0.0,
+            "title": "Edit Version",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Auto-generated integer identifier.",
+            "linkml_meta": {
+              "domain_of": [
+                "ZappEntity"
+              ],
+              "readonly": "Assigned by the server when the row is first stored."
+            },
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name or label of an entity.",
+            "linkml_meta": {
+              "domain_of": [
+                "Experiment",
+                "ResearchGroup"
+              ]
+            },
+            "title": "Name"
+          },
+          "treatment_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TreatmentGroup"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A group of fish participating in the experiment.",
+            "linkml_meta": {
+              "domain_of": [
+                "Experiment"
+              ]
+            },
+            "title": "Treatment Groups"
+          }
+        },
+        "required": [
+          "id",
+          "edit_version"
+        ],
+        "title": "ExperimentOut",
+        "type": "object"
+      },
+      "ExposureEvent": {
+        "additionalProperties": false,
+        "description": "An exposure of a treatment group to one or more stressors, a vehicle, or a combination of the two.",
+        "properties": {
+          "additional_exposure_condition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Additional information about the conditions under which exposure event occurred.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent"
+              ]
+            },
+            "title": "Additional Exposure Condition"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Additional comments.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent",
+                "StressorChemical",
+                "Vehicle"
+              ]
+            },
+            "title": "Comment"
+          },
+          "exposure_end_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent"
+              ],
+              "examples": [
+                {
+                  "value": "ZFS:0000037"
+                }
+              ],
+              "id_prefixes": [
+                "ZFS"
+              ]
+            },
+            "title": "Exposure End Stage"
+          },
+          "exposure_end_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DevelopmentalTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The age of the fish when exposure ended. Not one earlier than the age it started at.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent"
+              ]
+            }
+          },
+          "exposure_start_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The developmental stage of fish when exposure started, as one of ZFIN's stages.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent"
+              ],
+              "examples": [
+                {
+                  "value": "ZFS:0000019"
+                }
+              ],
+              "id_prefixes": [
+                "ZFS"
+              ]
+            },
+            "title": "Exposure Start Stage"
+          },
+          "exposure_start_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DevelopmentalTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The age of the fish when exposure started.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent"
+              ]
+            }
+          },
+          "exposure_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExposureType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An instance of exposure specifying the type of stressor a subject was exposed to.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent"
               ]
             }
           },
@@ -1203,45 +836,83 @@
             "title": "Id",
             "type": "integer"
           },
-          "rearing_condition_comment": {
+          "regimen": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/Regimen"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Comments on rearing conditions, for example, about how conditions deviated from standard parameters.",
+            "description": "The regimen for the exposure.",
             "linkml_meta": {
               "domain_of": [
-                "Experiment"
+                "ExposureEvent"
               ]
-            },
-            "title": "Rearing Condition Comment"
+            }
           },
-          "standard_rearing_condition": {
+          "route": {
             "anyOf": [
               {
-                "type": "boolean"
+                "$ref": "#/components/schemas/ExposureRouteEnum"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.",
+            "description": "The route of exposure.",
             "linkml_meta": {
               "domain_of": [
-                "Experiment"
+                "ExposureEvent"
+              ]
+            }
+          },
+          "stressors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StressorChemical"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A chemical administered to investigate its effects on the treatment group.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent"
               ]
             },
-            "title": "Standard Rearing Condition"
+            "title": "Stressors"
+          },
+          "vehicles": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Vehicle"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The vehicle used in this exposure event.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent"
+              ]
+            },
+            "title": "Vehicles"
           }
         },
         "required": [
           "id"
         ],
-        "title": "ExperimentRead",
+        "title": "ExposureEvent",
         "type": "object"
       },
       "ExposureEventInput": {
@@ -1277,10 +948,9 @@
             "description": "Additional comments.",
             "linkml_meta": {
               "domain_of": [
-                "Control",
                 "ExposureEvent",
                 "StressorChemical",
-                "VehicleOfTransmission"
+                "Vehicle"
               ]
             },
             "title": "Comment"
@@ -1310,6 +980,22 @@
             },
             "title": "Exposure End Stage"
           },
+          "exposure_end_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DevelopmentalTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The age of the fish when exposure ended. Not one earlier than the age it started at.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent"
+              ]
+            }
+          },
           "exposure_start_stage": {
             "anyOf": [
               {
@@ -1334,6 +1020,22 @@
               ]
             },
             "title": "Exposure Start Stage"
+          },
+          "exposure_start_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DevelopmentalTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The age of the fish when exposure started.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent"
+              ]
+            }
           },
           "exposure_type": {
             "anyOf": [
@@ -1351,223 +1053,30 @@
               ]
             }
           },
-          "regimen": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RegimenInput"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The regimen for the exposure.",
-            "linkml_meta": {
-              "domain_of": [
-                "ExposureEvent"
-              ]
-            }
-          },
-          "route": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ExposureRouteEnum"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The route of exposure.",
-            "linkml_meta": {
-              "domain_of": [
-                "ExposureEvent"
-              ]
-            }
-          },
-          "stressor": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/StressorChemicalInput"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Substance, chemical or toxicant that elicits a response (a phenotype) in a subject when encountered through exposure.",
-            "linkml_meta": {
-              "domain_of": [
-                "ExposureEvent"
-              ]
-            },
-            "title": "Stressor"
-          },
-          "vehicle": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/VehicleOfTransmissionInput"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The substance or medium used to deliver a stressor.",
-            "linkml_meta": {
-              "domain_of": [
-                "ExposureEvent"
-              ]
-            },
-            "title": "Vehicle"
-          }
-        },
-        "title": "ExposureEventInput",
-        "type": "object"
-      },
-      "ExposureEventRead": {
-        "description": "What the API returns for ExposureEvent, with everything beneath it.",
-        "properties": {
-          "additional_exposure_condition": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Additional information about the conditions under which exposure event occurred.",
-            "linkml_meta": {
-              "domain_of": [
-                "ExposureEvent"
-              ]
-            },
-            "title": "Additional Exposure Condition"
-          },
-          "comment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Additional comments.",
-            "linkml_meta": {
-              "domain_of": [
-                "Control",
-                "ExposureEvent",
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Comment"
-          },
-          "exposure_end_stage": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at.",
-            "linkml_meta": {
-              "domain_of": [
-                "ExposureEvent"
-              ],
-              "examples": [
-                {
-                  "value": "ZFS:0000037"
-                }
-              ],
-              "id_prefixes": [
-                "ZFS"
-              ]
-            },
-            "title": "Exposure End Stage"
-          },
-          "exposure_start_stage": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The developmental stage of fish when exposure started, as one of ZFIN's stages.",
-            "linkml_meta": {
-              "domain_of": [
-                "ExposureEvent"
-              ],
-              "examples": [
-                {
-                  "value": "ZFS:0000019"
-                }
-              ],
-              "id_prefixes": [
-                "ZFS"
-              ]
-            },
-            "title": "Exposure Start Stage"
-          },
-          "exposure_type": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ExposureTypeRead"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "An instance of exposure specifying the type of stressor a subject was exposed to.",
-            "linkml_meta": {
-              "domain_of": [
-                "ExposureEvent"
-              ]
-            }
-          },
           "id": {
-            "description": "Auto-generated integer identifier.",
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 9.223372036854776e+18,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved row this entry is. Left out, a new row is created.",
             "linkml_meta": {
               "domain_of": [
                 "ZappEntity"
               ],
               "readonly": "Assigned by the server when the row is first stored."
             },
-            "title": "Id",
-            "type": "integer"
-          },
-          "phenotype_observation": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/PhenotypeObservationSetRead"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The phenotype observation resulting from an exposure event.",
-            "linkml_meta": {
-              "domain_of": [
-                "ExposureEvent"
-              ]
-            },
-            "title": "Phenotype Observation"
+            "title": "Id"
           },
           "regimen": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/RegimenRead"
+                "$ref": "#/components/schemas/Regimen"
               },
               {
                 "type": "null"
@@ -1596,11 +1105,11 @@
               ]
             }
           },
-          "stressor": {
+          "stressors": {
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/StressorChemicalRead"
+                  "$ref": "#/components/schemas/StressorChemical"
                 },
                 "type": "array"
               },
@@ -1608,19 +1117,19 @@
                 "type": "null"
               }
             ],
-            "description": "Substance, chemical or toxicant that elicits a response (a phenotype) in a subject when encountered through exposure.",
+            "description": "A chemical administered to investigate its effects on the treatment group.",
             "linkml_meta": {
               "domain_of": [
                 "ExposureEvent"
               ]
             },
-            "title": "Stressor"
+            "title": "Stressors"
           },
-          "vehicle": {
+          "vehicles": {
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/VehicleOfTransmissionRead"
+                  "$ref": "#/components/schemas/Vehicle"
                 },
                 "type": "array"
               },
@@ -1628,19 +1137,16 @@
                 "type": "null"
               }
             ],
-            "description": "The substance or medium used to deliver a stressor.",
+            "description": "The vehicle used in this exposure event.",
             "linkml_meta": {
               "domain_of": [
                 "ExposureEvent"
               ]
             },
-            "title": "Vehicle"
+            "title": "Vehicles"
           }
         },
-        "required": [
-          "id"
-        ],
-        "title": "ExposureEventRead",
+        "title": "ExposureEventInput",
         "type": "object"
       },
       "ExposureRegimenTypeEnum": {
@@ -1714,64 +1220,15 @@
         "title": "ExposureType",
         "type": "object"
       },
-      "ExposureTypeRead": {
-        "description": "What the API returns for ExposureType, with everything beneath it.",
-        "properties": {
-          "term_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The human-readable label of the ontology term.",
-            "linkml_meta": {
-              "domain_of": [
-                "PhenotypeTerm",
-                "ExposureType"
-              ],
-              "examples": [
-                {
-                  "value": "exposure to bisphenol A"
-                }
-              ]
-            },
-            "title": "Term Label"
-          },
-          "term_uri": {
-            "description": "The URI of the phenotype ontology term.",
-            "linkml_meta": {
-              "domain_of": [
-                "PhenotypeTerm",
-                "ExposureType"
-              ],
-              "examples": [
-                {
-                  "value": "ECTO:9000057"
-                }
-              ]
-            },
-            "title": "Term Uri",
-            "type": "string"
-          }
-        },
-        "required": [
-          "term_uri"
-        ],
-        "title": "ExposureTypeRead",
-        "type": "object"
-      },
-      "FishInput": {
+      "Fish": {
         "additionalProperties": false,
-        "description": "What the API accepts for Fish.",
+        "description": "A zebrafish line as the curator describes it: alleles on a wild-type background, plus any transient reagents injected into the embryos. The server sets fish_zfin_id and genotype_zfin_id when the fish is saved, by matching the description against ZFIN's registered records; they are absent when ZFIN has no such record.",
         "properties": {
-          "allele": {
+          "alleles": {
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/AlleleInput"
+                  "$ref": "#/components/schemas/Allele"
                 },
                 "type": "array"
               },
@@ -1785,115 +1242,7 @@
                 "Fish"
               ]
             },
-            "title": "Allele"
-          },
-          "background_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The wild-type line's name as ZFIN abbreviates it, e.g. AB, TU, TL.",
-            "linkml_meta": {
-              "domain_of": [
-                "Fish"
-              ],
-              "examples": [
-                {
-                  "value": "AB"
-                }
-              ]
-            },
-            "title": "Background Name"
-          },
-          "background_zfin_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The wild-type line the fish is kept on, as ZFIN's genotype id for that line (ZDB-GENO-\u2026). Picked from ZFIN's wild-type lines.",
-            "linkml_meta": {
-              "domain_of": [
-                "Fish"
-              ],
-              "examples": [
-                {
-                  "value": "ZFIN:ZDB-GENO-960809-7"
-                }
-              ]
-            },
-            "title": "Background Zfin Id"
-          },
-          "line_description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Free text for what the structured description cannot say: a line ZFIN has not registered, or how the fish differs from the record it matched.",
-            "linkml_meta": {
-              "domain_of": [
-                "Fish"
-              ]
-            },
-            "title": "Line Description"
-          },
-          "transient_reagent": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/TransientReagentInput"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The reagents injected into the embryos.",
-            "linkml_meta": {
-              "domain_of": [
-                "Fish"
-              ]
-            },
-            "title": "Transient Reagent"
-          }
-        },
-        "title": "FishInput",
-        "type": "object"
-      },
-      "FishRead": {
-        "description": "What the API returns for Fish, with everything beneath it.",
-        "properties": {
-          "allele": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/AlleleRead"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.",
-            "linkml_meta": {
-              "domain_of": [
-                "Fish"
-              ]
-            },
-            "title": "Allele"
+            "title": "Alleles"
           },
           "background_name": {
             "anyOf": [
@@ -1985,16 +1334,114 @@
             },
             "title": "Genotype Zfin Id"
           },
-          "id": {
-            "description": "Auto-generated integer identifier.",
+          "line_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Free text for what the structured description cannot say: a line ZFIN has not registered, or how the fish differs from the record it matched.",
             "linkml_meta": {
               "domain_of": [
-                "ZappEntity"
-              ],
-              "readonly": "Assigned by the server when the row is first stored."
+                "Fish"
+              ]
             },
-            "title": "Id",
-            "type": "integer"
+            "title": "Line Description"
+          },
+          "transient_reagents": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TransientReagent"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reagents injected into the embryos.",
+            "linkml_meta": {
+              "domain_of": [
+                "Fish"
+              ]
+            },
+            "title": "Transient Reagents"
+          }
+        },
+        "title": "Fish",
+        "type": "object"
+      },
+      "FishInput": {
+        "additionalProperties": false,
+        "description": "What the API accepts for Fish.",
+        "properties": {
+          "alleles": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Allele"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.",
+            "linkml_meta": {
+              "domain_of": [
+                "Fish"
+              ]
+            },
+            "title": "Alleles"
+          },
+          "background_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The wild-type line's name as ZFIN abbreviates it, e.g. AB, TU, TL.",
+            "linkml_meta": {
+              "domain_of": [
+                "Fish"
+              ],
+              "examples": [
+                {
+                  "value": "AB"
+                }
+              ]
+            },
+            "title": "Background Name"
+          },
+          "background_zfin_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The wild-type line the fish is kept on, as ZFIN's genotype id for that line (ZDB-GENO-\u2026). Picked from ZFIN's wild-type lines.",
+            "linkml_meta": {
+              "domain_of": [
+                "Fish"
+              ],
+              "examples": [
+                {
+                  "value": "ZFIN:ZDB-GENO-960809-7"
+                }
+              ]
+            },
+            "title": "Background Zfin Id"
           },
           "line_description": {
             "anyOf": [
@@ -2013,11 +1460,11 @@
             },
             "title": "Line Description"
           },
-          "transient_reagent": {
+          "transient_reagents": {
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/TransientReagentRead"
+                  "$ref": "#/components/schemas/TransientReagent"
                 },
                 "type": "array"
               },
@@ -2031,13 +1478,10 @@
                 "Fish"
               ]
             },
-            "title": "Transient Reagent"
+            "title": "Transient Reagents"
           }
         },
-        "required": [
-          "id"
-        ],
-        "title": "FishRead",
+        "title": "FishInput",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -2053,87 +1497,30 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
-      "ImageInput": {
+      "Image": {
         "additionalProperties": false,
-        "description": "What the API accepts for Image.",
+        "description": "An image recorded during an observation.",
         "properties": {
-          "image_scope": {
+          "control_images": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ImageScopeEnum"
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region.",
+            "description": "An image of a control group selected for visual comparison with this image.",
             "linkml_meta": {
               "domain_of": [
                 "Image"
               ]
-            }
-          },
-          "magnification": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The factor by which a microscope enlarges the apparent size of a subject compared to its actual size.",
-            "linkml_meta": {
-              "domain_of": [
-                "Image",
-                "ControlImage"
-              ]
             },
-            "title": "Magnification"
+            "title": "Control Images"
           },
-          "resolution": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The level of detail in the image.",
-            "linkml_meta": {
-              "domain_of": [
-                "Image",
-                "ControlImage"
-              ]
-            },
-            "title": "Resolution"
-          },
-          "scale_bar": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Scale bar information, including the physical length it represents and the unit of measurement.",
-            "linkml_meta": {
-              "domain_of": [
-                "Image",
-                "ControlImage"
-              ]
-            },
-            "title": "Scale Bar"
-          }
-        },
-        "title": "ImageInput",
-        "type": "object"
-      },
-      "ImageRead": {
-        "description": "What the API returns for Image, with everything beneath it.",
-        "properties": {
           "id": {
             "description": "Auto-generated integer identifier.",
             "linkml_meta": {
@@ -2173,8 +1560,7 @@
             "description": "The factor by which a microscope enlarges the apparent size of a subject compared to its actual size.",
             "linkml_meta": {
               "domain_of": [
-                "Image",
-                "ControlImage"
+                "Image"
               ]
             },
             "title": "Magnification"
@@ -2191,8 +1577,7 @@
             "description": "The level of detail in the image.",
             "linkml_meta": {
               "domain_of": [
-                "Image",
-                "ControlImage"
+                "Image"
               ]
             },
             "title": "Resolution"
@@ -2209,8 +1594,7 @@
             "description": "Scale bar information, including the physical length it represents and the unit of measurement.",
             "linkml_meta": {
               "domain_of": [
-                "Image",
-                "ControlImage"
+                "Image"
               ]
             },
             "title": "Scale Bar"
@@ -2219,7 +1603,104 @@
         "required": [
           "id"
         ],
-        "title": "ImageRead",
+        "title": "Image",
+        "type": "object"
+      },
+      "ImageInput": {
+        "additionalProperties": false,
+        "description": "What the API accepts for Image.",
+        "properties": {
+          "control_images": {
+            "anyOf": [
+              {
+                "items": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 9.223372036854776e+18,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An image of a control group selected for visual comparison with this image.",
+            "linkml_meta": {
+              "domain_of": [
+                "Image"
+              ]
+            },
+            "title": "Control Images"
+          },
+          "image_scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageScopeEnum"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region.",
+            "linkml_meta": {
+              "domain_of": [
+                "Image"
+              ]
+            }
+          },
+          "magnification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The factor by which a microscope enlarges the apparent size of a subject compared to its actual size.",
+            "linkml_meta": {
+              "domain_of": [
+                "Image"
+              ]
+            },
+            "title": "Magnification"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level of detail in the image.",
+            "linkml_meta": {
+              "domain_of": [
+                "Image"
+              ]
+            },
+            "title": "Resolution"
+          },
+          "scale_bar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Scale bar information, including the physical length it represents and the unit of measurement.",
+            "linkml_meta": {
+              "domain_of": [
+                "Image"
+              ]
+            },
+            "title": "Scale Bar"
+          }
+        },
+        "title": "ImageInput",
         "type": "object"
       },
       "ImageScopeEnum": {
@@ -2233,8 +1714,24 @@
       },
       "ImageUpload": {
         "additionalProperties": false,
-        "description": "An image's description, sent as form fields alongside its file.",
+        "description": "An image's description, sent as form fields alongside its file.\n\n``control_images`` is sent as a field for each image named.",
         "properties": {
+          "control_images": {
+            "anyOf": [
+              {
+                "items": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 9.223372036854776e+18,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Images"
+          },
           "file": {
             "contentMediaType": "application/octet-stream",
             "title": "File",
@@ -2268,8 +1765,7 @@
             "description": "The factor by which a microscope enlarges the apparent size of a subject compared to its actual size.",
             "linkml_meta": {
               "domain_of": [
-                "Image",
-                "ControlImage"
+                "Image"
               ]
             },
             "title": "Magnification"
@@ -2286,8 +1782,7 @@
             "description": "The level of detail in the image.",
             "linkml_meta": {
               "domain_of": [
-                "Image",
-                "ControlImage"
+                "Image"
               ]
             },
             "title": "Resolution"
@@ -2304,8 +1799,7 @@
             "description": "Scale bar information, including the physical length it represents and the unit of measurement.",
             "linkml_meta": {
               "domain_of": [
-                "Image",
-                "ControlImage"
+                "Image"
               ]
             },
             "title": "Scale Bar"
@@ -2603,6 +2097,242 @@
         "title": "NormalizeResponse",
         "type": "object"
       },
+      "Observation": {
+        "additionalProperties": false,
+        "description": "What was observed in a treatment group at a particular time: phenotypes, images or both. Its timing places it within the group's exposure history without implying a causal relationship.",
+        "properties": {
+          "controls": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A treatment group used as a control for this observation.",
+            "linkml_meta": {
+              "domain_of": [
+                "Observation"
+              ]
+            },
+            "title": "Controls"
+          },
+          "id": {
+            "description": "Auto-generated integer identifier.",
+            "linkml_meta": {
+              "domain_of": [
+                "ZappEntity"
+              ],
+              "readonly": "Assigned by the server when the row is first stored."
+            },
+            "title": "Id",
+            "type": "integer"
+          },
+          "images": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Image"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Images associated with this observation.",
+            "linkml_meta": {
+              "domain_of": [
+                "Observation"
+              ]
+            },
+            "title": "Images"
+          },
+          "phenotypes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Phenotype"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The phenotype observed.",
+            "linkml_meta": {
+              "domain_of": [
+                "Observation"
+              ]
+            },
+            "title": "Phenotypes"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ZFIN developmental stage of the fish when the observation was made.",
+            "linkml_meta": {
+              "domain_of": [
+                "Observation"
+              ],
+              "examples": [
+                {
+                  "value": "ZFS:0000035"
+                }
+              ],
+              "id_prefixes": [
+                "ZFS"
+              ]
+            },
+            "title": "Stage"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DevelopmentalTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The age of the fish when the observation was made.",
+            "linkml_meta": {
+              "domain_of": [
+                "Observation"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Observation",
+        "type": "object"
+      },
+      "ObservationInput": {
+        "additionalProperties": false,
+        "description": "What the API accepts for Observation.",
+        "properties": {
+          "controls": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 9.223372036854776e+18,
+                  "not": {
+                    "const": 0
+                  },
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A treatment group used as a control for this observation.",
+            "linkml_meta": {
+              "domain_of": [
+                "Observation"
+              ]
+            },
+            "title": "Controls"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 9.223372036854776e+18,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved row this entry is. Left out, a new row is created.",
+            "linkml_meta": {
+              "domain_of": [
+                "ZappEntity"
+              ],
+              "readonly": "Assigned by the server when the row is first stored."
+            },
+            "title": "Id"
+          },
+          "phenotypes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Phenotype"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The phenotype observed.",
+            "linkml_meta": {
+              "domain_of": [
+                "Observation"
+              ]
+            },
+            "title": "Phenotypes"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ZFIN developmental stage of the fish when the observation was made.",
+            "linkml_meta": {
+              "domain_of": [
+                "Observation"
+              ],
+              "examples": [
+                {
+                  "value": "ZFS:0000035"
+                }
+              ],
+              "id_prefixes": [
+                "ZFS"
+              ]
+            },
+            "title": "Stage"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DevelopmentalTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The age of the fish when the observation was made.",
+            "linkml_meta": {
+              "domain_of": [
+                "Observation"
+              ]
+            }
+          }
+        },
+        "title": "ObservationInput",
+        "type": "object"
+      },
       "ParentZygosityEnum": {
         "description": "An allele's zygosity in one of the fish's parents. As ZygosityEnum, plus wild type: a parent, unlike the fish being described, may not carry the allele at all.",
         "enum": [
@@ -2615,9 +2345,9 @@
         "title": "ParentZygosityEnum",
         "type": "string"
       },
-      "PhenotypeInput": {
+      "Phenotype": {
         "additionalProperties": false,
-        "description": "What the API accepts for Phenotype.",
+        "description": "A measurable or visible trait observed in the fish.",
         "properties": {
           "phenotype_term_id": {
             "anyOf": [
@@ -2669,262 +2399,9 @@
                 "Phenotype"
               ]
             }
-          },
-          "stage": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The developmental stage of fish when the phenotype was observed, as one of ZFIN's stages.",
-            "linkml_meta": {
-              "domain_of": [
-                "Phenotype"
-              ],
-              "examples": [
-                {
-                  "value": "ZFS:0000035"
-                }
-              ],
-              "id_prefixes": [
-                "ZFS"
-              ]
-            },
-            "title": "Stage"
           }
         },
-        "title": "PhenotypeInput",
-        "type": "object"
-      },
-      "PhenotypeObservationSetInput": {
-        "additionalProperties": false,
-        "description": "What the API accepts for PhenotypeObservationSet.",
-        "properties": {
-          "control_image": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ControlImageInput"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Image associated with this control.",
-            "linkml_meta": {
-              "domain_of": [
-                "PhenotypeObservationSet",
-                "Control"
-              ]
-            },
-            "title": "Control Image"
-          },
-          "phenotype": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/PhenotypeInput"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The phenotype observed.",
-            "linkml_meta": {
-              "domain_of": [
-                "PhenotypeObservationSet"
-              ]
-            },
-            "title": "Phenotype"
-          }
-        },
-        "title": "PhenotypeObservationSetInput",
-        "type": "object"
-      },
-      "PhenotypeObservationSetRead": {
-        "description": "What the API returns for PhenotypeObservationSet, with everything beneath it.",
-        "properties": {
-          "control_image": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ControlImageRead"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Image associated with this control.",
-            "linkml_meta": {
-              "domain_of": [
-                "PhenotypeObservationSet",
-                "Control"
-              ]
-            },
-            "title": "Control Image"
-          },
-          "id": {
-            "description": "Auto-generated integer identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "ZappEntity"
-              ],
-              "readonly": "Assigned by the server when the row is first stored."
-            },
-            "title": "Id",
-            "type": "integer"
-          },
-          "image": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ImageRead"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Images associated with this observation.",
-            "linkml_meta": {
-              "domain_of": [
-                "PhenotypeObservationSet"
-              ]
-            },
-            "title": "Image"
-          },
-          "phenotype": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/PhenotypeRead"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The phenotype observed.",
-            "linkml_meta": {
-              "domain_of": [
-                "PhenotypeObservationSet"
-              ]
-            },
-            "title": "Phenotype"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "title": "PhenotypeObservationSetRead",
-        "type": "object"
-      },
-      "PhenotypeRead": {
-        "description": "What the API returns for Phenotype, with everything beneath it.",
-        "properties": {
-          "id": {
-            "description": "Auto-generated integer identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "ZappEntity"
-              ],
-              "readonly": "Assigned by the server when the row is first stored."
-            },
-            "title": "Id",
-            "type": "integer"
-          },
-          "phenotype_term_id": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PhenotypeTermRead"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The phenotype ontology term.",
-            "linkml_meta": {
-              "domain_of": [
-                "Phenotype"
-              ]
-            }
-          },
-          "prevalence": {
-            "anyOf": [
-              {
-                "maximum": 100.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The percentage of subjects exhibiting this phenotype, from 0 to 100.",
-            "linkml_meta": {
-              "domain_of": [
-                "Phenotype"
-              ]
-            },
-            "title": "Prevalence"
-          },
-          "severity": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SeverityEnum"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The intensity of the observed phenotype.",
-            "linkml_meta": {
-              "domain_of": [
-                "Phenotype"
-              ]
-            }
-          },
-          "stage": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The developmental stage of fish when the phenotype was observed, as one of ZFIN's stages.",
-            "linkml_meta": {
-              "domain_of": [
-                "Phenotype"
-              ],
-              "examples": [
-                {
-                  "value": "ZFS:0000035"
-                }
-              ],
-              "id_prefixes": [
-                "ZFS"
-              ]
-            },
-            "title": "Stage"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "title": "PhenotypeRead",
+        "title": "Phenotype",
         "type": "object"
       },
       "PhenotypeTerm": {
@@ -2977,55 +2454,6 @@
         "title": "PhenotypeTerm",
         "type": "object"
       },
-      "PhenotypeTermRead": {
-        "description": "What the API returns for PhenotypeTerm, with everything beneath it.",
-        "properties": {
-          "term_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The human-readable label of the ontology term.",
-            "linkml_meta": {
-              "domain_of": [
-                "PhenotypeTerm",
-                "ExposureType"
-              ],
-              "examples": [
-                {
-                  "value": "edematous pericardial region"
-                }
-              ]
-            },
-            "title": "Term Label"
-          },
-          "term_uri": {
-            "description": "The URI of the phenotype ontology term.",
-            "linkml_meta": {
-              "domain_of": [
-                "PhenotypeTerm",
-                "ExposureType"
-              ],
-              "examples": [
-                {
-                  "value": "ZP:0105827"
-                }
-              ]
-            },
-            "title": "Term Uri",
-            "type": "string"
-          }
-        },
-        "required": [
-          "term_uri"
-        ],
-        "title": "PhenotypeTermRead",
-        "type": "object"
-      },
       "QuantityValue": {
         "additionalProperties": false,
         "description": "A value of an attribute that is quantitative and measurable, expressed as a combination of a unit and a numeric value",
@@ -3065,44 +2493,6 @@
         "title": "QuantityValue",
         "type": "object"
       },
-      "QuantityValueRead": {
-        "description": "What the API returns for QuantityValue, with everything beneath it.",
-        "properties": {
-          "numeric_value": {
-            "description": "The numeric value of the quantity value.",
-            "linkml_meta": {
-              "domain_of": [
-                "QuantityValue"
-              ]
-            },
-            "minimum": 0.0,
-            "title": "Numeric Value",
-            "type": "number"
-          },
-          "unit": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The unit of the quantity value.",
-            "linkml_meta": {
-              "domain_of": [
-                "QuantityValue"
-              ]
-            },
-            "title": "Unit"
-          }
-        },
-        "required": [
-          "numeric_value"
-        ],
-        "title": "QuantityValueRead",
-        "type": "object"
-      },
       "ReagentTypeEnum": {
         "description": "The kinds of transient, sequence-targeting reagent ZFIN registers.",
         "enum": [
@@ -3113,9 +2503,9 @@
         "title": "ReagentTypeEnum",
         "type": "string"
       },
-      "RegimenInput": {
+      "Regimen": {
         "additionalProperties": false,
-        "description": "What the API accepts for Regimen.",
+        "description": "The schedule and pattern of an exposure event.",
         "properties": {
           "exposure_regimen_type": {
             "anyOf": [
@@ -3200,28 +2590,13 @@
             }
           }
         },
-        "title": "RegimenInput",
+        "title": "Regimen",
         "type": "object"
       },
-      "RegimenRead": {
-        "description": "What the API returns for Regimen, with everything beneath it.",
+      "ResearchGroup": {
+        "additionalProperties": false,
+        "description": "A named collection of users that have shared editing access.",
         "properties": {
-          "exposure_regimen_type": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ExposureRegimenTypeEnum"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The type of exposure regimen (e.g., continuous or repeated).",
-            "linkml_meta": {
-              "domain_of": [
-                "Regimen"
-              ]
-            }
-          },
           "id": {
             "description": "Auto-generated integer identifier.",
             "linkml_meta": {
@@ -3233,77 +2608,23 @@
             "title": "Id",
             "type": "integer"
           },
-          "individual_exposure_duration": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QuantityValueRead"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Individual exposure duration.",
+          "name": {
+            "description": "Name or label of an entity.",
             "linkml_meta": {
               "domain_of": [
-                "Regimen"
-              ]
-            }
-          },
-          "interval_between_individual_exposures": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QuantityValueRead"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Interval between individual exposures.",
-            "linkml_meta": {
-              "domain_of": [
-                "Regimen"
-              ]
-            }
-          },
-          "number_of_individual_exposure": {
-            "anyOf": [
-              {
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Total number of individual exposures.",
-            "linkml_meta": {
-              "domain_of": [
-                "Regimen"
+                "Experiment",
+                "ResearchGroup"
               ]
             },
-            "title": "Number Of Individual Exposure"
-          },
-          "total_exposure_duration": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QuantityValueRead"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Time between first and last individual exposure.",
-            "linkml_meta": {
-              "domain_of": [
-                "Regimen"
-              ]
-            }
+            "title": "Name",
+            "type": "string"
           }
         },
         "required": [
-          "id"
+          "id",
+          "name"
         ],
-        "title": "RegimenRead",
+        "title": "ResearchGroup",
         "type": "object"
       },
       "ResearchGroupInput": {
@@ -3314,6 +2635,7 @@
             "description": "Name or label of an entity.",
             "linkml_meta": {
               "domain_of": [
+                "Experiment",
                 "ResearchGroup"
               ]
             },
@@ -3327,38 +2649,6 @@
         "title": "ResearchGroupInput",
         "type": "object"
       },
-      "ResearchGroupRead": {
-        "description": "What the API returns for ResearchGroup, with everything beneath it.",
-        "properties": {
-          "id": {
-            "description": "Auto-generated integer identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "ZappEntity"
-              ],
-              "readonly": "Assigned by the server when the row is first stored."
-            },
-            "title": "Id",
-            "type": "integer"
-          },
-          "name": {
-            "description": "Name or label of an entity.",
-            "linkml_meta": {
-              "domain_of": [
-                "ResearchGroup"
-              ]
-            },
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "id"
-        ],
-        "title": "ResearchGroupRead",
-        "type": "object"
-      },
       "ResearchGroupRoleEnum": {
         "description": "An enumeration of permission levels within a research group.",
         "enum": [
@@ -3369,7 +2659,7 @@
         "type": "string"
       },
       "Revision": {
-        "description": "A study as it stood after one save.\n\nThe document is returned as it was stored. It was a ``StudyRead`` when it\nwas written, and may not match today's if the schema has changed since.",
+        "description": "A study as it stood after one save.\n\nThe document is returned as it was stored. It was a ``Study`` when it was\nwritten, and may not match today's if the schema has changed since.",
         "properties": {
           "created_at": {
             "format": "date-time",
@@ -3455,9 +2745,9 @@
         "title": "SeverityEnum",
         "type": "string"
       },
-      "StressorChemicalInput": {
+      "StressorChemical": {
         "additionalProperties": false,
-        "description": "What the API accepts for StressorChemical.",
+        "description": "A chemical whose effects on the subject are being investigated.",
         "properties": {
           "cas_id": {
             "anyOf": [
@@ -3472,7 +2762,7 @@
             "linkml_meta": {
               "domain_of": [
                 "StressorChemical",
-                "VehicleOfTransmission"
+                "Vehicle"
               ]
             },
             "title": "Cas Id"
@@ -3490,7 +2780,7 @@
             "linkml_meta": {
               "domain_of": [
                 "StressorChemical",
-                "VehicleOfTransmission",
+                "Vehicle",
                 "ChemicalCabinetEntry"
               ],
               "examples": [
@@ -3516,10 +2806,9 @@
             "description": "Additional comments.",
             "linkml_meta": {
               "domain_of": [
-                "Control",
                 "ExposureEvent",
                 "StressorChemical",
-                "VehicleOfTransmission"
+                "Vehicle"
               ]
             },
             "title": "Comment"
@@ -3537,7 +2826,7 @@
             "linkml_meta": {
               "domain_of": [
                 "StressorChemical",
-                "VehicleOfTransmission"
+                "Vehicle"
               ]
             }
           },
@@ -3554,12 +2843,12 @@
             "linkml_meta": {
               "domain_of": [
                 "StressorChemical",
-                "VehicleOfTransmission",
+                "Vehicle",
                 "ChemicalCabinetEntry"
               ]
             }
           },
-          "synonym": {
+          "synonyms": {
             "anyOf": [
               {
                 "items": {
@@ -3575,10 +2864,10 @@
             "linkml_meta": {
               "domain_of": [
                 "StressorChemical",
-                "VehicleOfTransmission"
+                "Vehicle"
               ]
             },
-            "title": "Synonym"
+            "title": "Synonyms"
           },
           "unrecognized_chemical_name": {
             "anyOf": [
@@ -3593,7 +2882,7 @@
             "linkml_meta": {
               "domain_of": [
                 "StressorChemical",
-                "VehicleOfTransmission"
+                "Vehicle"
               ]
             },
             "title": "Unrecognized Chemical Name"
@@ -3611,65 +2900,47 @@
             "linkml_meta": {
               "domain_of": [
                 "StressorChemical",
-                "VehicleOfTransmission",
+                "Vehicle",
                 "ChemicalCabinetEntry"
               ]
             },
             "title": "Unrecognized Manufacturer Name"
           }
         },
-        "title": "StressorChemicalInput",
+        "title": "StressorChemical",
         "type": "object"
       },
-      "StressorChemicalRead": {
-        "description": "What the API returns for StressorChemical, with everything beneath it.",
+      "Study": {
+        "additionalProperties": false,
+        "description": "A toxicological investigation, including the experimental conditions and phenotypic outcomes, with information provenance.",
         "properties": {
-          "cas_id": {
+          "annotators": {
             "anyOf": [
               {
-                "type": "string"
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "CAS identifier for the chemical.",
+            "description": "ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.",
             "linkml_meta": {
               "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Cas Id"
-          },
-          "chemical_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The chemical's ChEBI identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
+                "Study"
               ],
               "examples": [
                 {
-                  "value": "CHEBI:16236"
+                  "value": "ORCID:0000-0002-1825-0097"
                 }
               ],
-              "id_prefixes": [
-                "CHEBI"
-              ]
+              "readonly": "Set by the server from whoever is signed in when a save is made."
             },
-            "title": "Chemical Id"
+            "title": "Annotators"
           },
-          "comment": {
+          "description": {
             "anyOf": [
               {
                 "type": "string"
@@ -3678,33 +2949,33 @@
                 "type": "null"
               }
             ],
-            "description": "Additional comments.",
+            "description": "A free-text summary of what the study set out to do.",
             "linkml_meta": {
               "domain_of": [
-                "Control",
-                "ExposureEvent",
-                "StressorChemical",
-                "VehicleOfTransmission"
+                "Study"
               ]
             },
-            "title": "Comment"
+            "title": "Description"
           },
-          "concentration": {
+          "experiments": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/QuantityValueRead"
+                "items": {
+                  "$ref": "#/components/schemas/Experiment"
+                },
+                "type": "array"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The dose or concentration of the chemical to which the subject was exposed to.",
+            "description": "The experiment in a study.",
             "linkml_meta": {
               "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
+                "Study"
               ]
-            }
+            },
+            "title": "Experiments"
           },
           "id": {
             "description": "Auto-generated integer identifier.",
@@ -3717,87 +2988,98 @@
             "title": "Id",
             "type": "integer"
           },
-          "manufacturer": {
+          "lab": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ManufacturerEnum"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The manufacturer or supplier of the chemical.",
+            "description": "ZFIN lab identifier of the laboratory that produced the study data.",
             "linkml_meta": {
               "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
+                "Study"
+              ],
+              "examples": [
+                {
+                  "value": "ZFIN:ZDB-LAB-970408-1"
+                }
+              ]
+            },
+            "title": "Lab"
+          },
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A short working name for the study, and what it is listed under when picking a study. Required while the study has no publication identifier; no two studies in a research group may share one.",
+            "linkml_meta": {
+              "domain_of": [
+                "Study",
+                "ChemicalCabinetEntry",
+                "FishTankEntry"
+              ]
+            },
+            "title": "Nickname"
+          },
+          "publication": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The persistent publication identifier (e.g., PMID, DOI) for the study. Absent while the study is unpublished, in which case its nickname identifies it instead. A PubMed id as PMID:22194820, or a DOI as DOI:10.1000/xyz123.",
+            "linkml_meta": {
+              "domain_of": [
+                "Study"
+              ],
+              "examples": [
+                {
+                  "value": "PMID:22194820"
+                }
+              ]
+            },
+            "title": "Publication"
+          },
+          "research_group": {
+            "description": "The research group the study belongs to, whose members may edit it.",
+            "linkml_meta": {
+              "domain_of": [
+                "Study",
+                "ResearchGroupMember",
+                "ChemicalCabinetEntry",
+                "FishTankEntry"
+              ]
+            },
+            "title": "Research Group",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StudyStatusEnum",
+            "description": "Whether a study is still being worked on or is ready to be seen. A draft is visible only to the members of its research group.",
+            "linkml_meta": {
+              "domain_of": [
+                "Study"
               ]
             }
-          },
-          "synonym": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Synonym"
-          },
-          "unrecognized_chemical_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Unrecognized Chemical Name"
-          },
-          "unrecognized_manufacturer_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
-              ]
-            },
-            "title": "Unrecognized Manufacturer Name"
           }
         },
         "required": [
-          "id"
+          "id",
+          "research_group",
+          "status"
         ],
-        "title": "StressorChemicalRead",
+        "title": "Study",
         "type": "object"
       },
       "StudyInput": {
@@ -3886,6 +3168,7 @@
           },
           "research_group": {
             "description": "The research group the study belongs to, whose members may edit it.",
+            "exclusiveMinimum": 0.0,
             "linkml_meta": {
               "domain_of": [
                 "Study",
@@ -3894,6 +3177,7 @@
                 "FishTankEntry"
               ]
             },
+            "maximum": 9.223372036854776e+18,
             "title": "Research Group",
             "type": "integer"
           },
@@ -3914,177 +3198,6 @@
         "title": "StudyInput",
         "type": "object"
       },
-      "StudyRead": {
-        "description": "What the API returns for Study, with everything beneath it.",
-        "properties": {
-          "annotator": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.",
-            "linkml_meta": {
-              "domain_of": [
-                "Study"
-              ],
-              "examples": [
-                {
-                  "value": "ORCID:0000-0002-1825-0097"
-                }
-              ],
-              "readonly": "Set by the server from whoever is signed in when a save is made."
-            },
-            "title": "Annotator"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "A free-text summary of what the study set out to do.",
-            "linkml_meta": {
-              "domain_of": [
-                "Study"
-              ]
-            },
-            "title": "Description"
-          },
-          "experiment": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ExperimentRead"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The experiment in a study.",
-            "linkml_meta": {
-              "domain_of": [
-                "Study"
-              ]
-            },
-            "title": "Experiment"
-          },
-          "id": {
-            "description": "Auto-generated integer identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "ZappEntity"
-              ],
-              "readonly": "Assigned by the server when the row is first stored."
-            },
-            "title": "Id",
-            "type": "integer"
-          },
-          "lab": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ZFIN lab identifier of the laboratory that produced the study data.",
-            "linkml_meta": {
-              "domain_of": [
-                "Study"
-              ],
-              "examples": [
-                {
-                  "value": "ZFIN:ZDB-LAB-970408-1"
-                }
-              ]
-            },
-            "title": "Lab"
-          },
-          "nickname": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "A short working name for the study, and what it is listed under when picking a study. Required while the study has no publication identifier; no two studies in a research group may share one.",
-            "linkml_meta": {
-              "domain_of": [
-                "Study",
-                "ChemicalCabinetEntry",
-                "FishTankEntry"
-              ]
-            },
-            "title": "Nickname"
-          },
-          "publication": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The persistent publication identifier (e.g., PMID, DOI) for the study. Absent while the study is unpublished, in which case its nickname identifies it instead. A PubMed id as PMID:22194820, or a DOI as DOI:10.1000/xyz123.",
-            "linkml_meta": {
-              "domain_of": [
-                "Study"
-              ],
-              "examples": [
-                {
-                  "value": "PMID:22194820"
-                }
-              ]
-            },
-            "title": "Publication"
-          },
-          "research_group": {
-            "description": "The research group the study belongs to, whose members may edit it.",
-            "linkml_meta": {
-              "domain_of": [
-                "Study",
-                "ResearchGroupMember",
-                "ChemicalCabinetEntry",
-                "FishTankEntry"
-              ]
-            },
-            "title": "Research Group",
-            "type": "integer"
-          },
-          "status": {
-            "$ref": "#/components/schemas/StudyStatusEnum",
-            "description": "Whether a study is still being worked on or is ready to be seen. A draft is visible only to the members of its research group.",
-            "linkml_meta": {
-              "domain_of": [
-                "Study"
-              ]
-            }
-          }
-        },
-        "required": [
-          "research_group",
-          "status",
-          "id"
-        ],
-        "title": "StudyRead",
-        "type": "object"
-      },
       "StudyStatusEnum": {
         "description": "An enumeration of how far along a study is.",
         "enum": [
@@ -4095,9 +3208,9 @@
         "type": "string"
       },
       "StudySummary": {
-        "description": "What the API returns for Study alone, without the next level.",
+        "additionalProperties": false,
         "properties": {
-          "annotator": {
+          "annotators": {
             "anyOf": [
               {
                 "items": {
@@ -4121,7 +3234,7 @@
               ],
               "readonly": "Set by the server from whoever is signed in when a save is made."
             },
-            "title": "Annotator"
+            "title": "Annotators"
           },
           "description": {
             "anyOf": [
@@ -4238,9 +3351,9 @@
           }
         },
         "required": [
+          "id",
           "research_group",
-          "status",
-          "id"
+          "status"
         ],
         "title": "StudySummary",
         "type": "object"
@@ -4317,7 +3430,7 @@
             "title": "Created At"
           },
           "fish": {
-            "$ref": "#/components/schemas/FishRead"
+            "$ref": "#/components/schemas/Fish"
           },
           "id": {
             "title": "Id",
@@ -4357,9 +3470,9 @@
         "title": "TankEntryOut",
         "type": "object"
       },
-      "TransientReagentInput": {
+      "TransientReagent": {
         "additionalProperties": false,
-        "description": "What the API accepts for TransientReagent.",
+        "description": "A sequence-targeting reagent injected into the embryos (a morpholino, CRISPR or TALEN). Transient and not heritable, so part of the fish and not of its genotype. Dose and injection stage belong to the experiment.",
         "properties": {
           "affected_gene_symbol": {
             "anyOf": [
@@ -4464,57 +3577,65 @@
         "required": [
           "reagent_symbol"
         ],
-        "title": "TransientReagentInput",
+        "title": "TransientReagent",
         "type": "object"
       },
-      "TransientReagentRead": {
-        "description": "What the API returns for TransientReagent, with everything beneath it.",
+      "TreatmentGroup": {
+        "additionalProperties": false,
+        "description": "A group of fish studied together under the same experimental conditions. A treatment group may serve as a control and may receive no exposure.",
         "properties": {
-          "affected_gene_symbol": {
+          "control_type": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/ControlTypeEnum"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The symbol of the gene the allele affects, e.g. fgf8a.",
+            "description": "The control role of the treatment group, if any.",
             "linkml_meta": {
               "domain_of": [
-                "Allele",
-                "TransientReagent"
-              ],
-              "examples": [
-                {
-                  "value": "fgf8a"
-                }
+                "TreatmentGroup"
               ]
-            },
-            "title": "Affected Gene Symbol"
+            }
           },
-          "affected_gene_zfin_id": {
+          "exposures": {
             "anyOf": [
               {
-                "type": "string"
+                "items": {
+                  "$ref": "#/components/schemas/ExposureEvent"
+                },
+                "type": "array"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "ZFIN's id for the gene the allele affects (ZDB-GENE-\u2026); for a transgenic insertion, the construct's driver or reporter gene when ZFIN records one.",
+            "description": "An exposure event in the history of the treatment group.",
             "linkml_meta": {
               "domain_of": [
-                "Allele",
-                "TransientReagent"
-              ],
-              "examples": [
-                {
-                  "value": "ZFIN:ZDB-GENE-990415-72"
-                }
+                "TreatmentGroup"
               ]
             },
-            "title": "Affected Gene Zfin Id"
+            "title": "Exposures"
+          },
+          "fish": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fish"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fish line or genotype.",
+            "linkml_meta": {
+              "domain_of": [
+                "TreatmentGroup",
+                "FishTankEntry"
+              ]
+            }
           },
           "id": {
             "description": "Auto-generated integer identifier.",
@@ -4527,38 +3648,27 @@
             "title": "Id",
             "type": "integer"
           },
-          "reagent_symbol": {
-            "description": "The reagent's name as ZFIN writes it, e.g. MO1-fgf8a.",
-            "linkml_meta": {
-              "domain_of": [
-                "TransientReagent"
-              ],
-              "examples": [
-                {
-                  "value": "MO1-fgf8a"
-                }
-              ]
-            },
-            "title": "Reagent Symbol",
-            "type": "string"
-          },
-          "reagent_type": {
+          "observations": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ReagentTypeEnum"
+                "items": {
+                  "$ref": "#/components/schemas/Observation"
+                },
+                "type": "array"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "What kind of reagent it is.",
+            "description": "What was observed in the treatment group at a particular time.",
             "linkml_meta": {
               "domain_of": [
-                "TransientReagent"
+                "TreatmentGroup"
               ]
-            }
+            },
+            "title": "Observations"
           },
-          "reagent_zfin_id": {
+          "rearing_condition_comment": {
             "anyOf": [
               {
                 "type": "string"
@@ -4567,25 +3677,163 @@
                 "type": "null"
               }
             ],
-            "description": "ZFIN's id for the reagent (ZDB-MRPHLNO-, ZDB-CRISPR- or ZDB-TALEN-\u2026).",
+            "description": "Comments on rearing conditions, for example, about how conditions deviated from standard parameters.",
             "linkml_meta": {
               "domain_of": [
-                "TransientReagent"
-              ],
-              "examples": [
-                {
-                  "value": "ZFIN:ZDB-MRPHLNO-040101-1"
-                }
+                "TreatmentGroup"
               ]
             },
-            "title": "Reagent Zfin Id"
+            "title": "Rearing Condition Comment"
+          },
+          "standard_rearing_condition": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.",
+            "linkml_meta": {
+              "domain_of": [
+                "TreatmentGroup"
+              ]
+            },
+            "title": "Standard Rearing Condition"
           }
         },
         "required": [
-          "reagent_symbol",
           "id"
         ],
-        "title": "TransientReagentRead",
+        "title": "TreatmentGroup",
+        "type": "object"
+      },
+      "TreatmentGroupInput": {
+        "additionalProperties": false,
+        "description": "What the API accepts for TreatmentGroup.",
+        "properties": {
+          "control_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlTypeEnum"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The control role of the treatment group, if any.",
+            "linkml_meta": {
+              "domain_of": [
+                "TreatmentGroup"
+              ]
+            }
+          },
+          "exposures": {
+            "description": "An exposure event in the history of the treatment group.",
+            "items": {
+              "$ref": "#/components/schemas/ExposureEventInput"
+            },
+            "linkml_meta": {
+              "domain_of": [
+                "TreatmentGroup"
+              ]
+            },
+            "title": "Exposures",
+            "type": "array"
+          },
+          "fish": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FishInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fish line or genotype.",
+            "linkml_meta": {
+              "domain_of": [
+                "TreatmentGroup",
+                "FishTankEntry"
+              ]
+            }
+          },
+          "id": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "not": {
+                  "const": 0
+                },
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved row this entry is. Left out or below zero, a new row is created; below zero, it is a key the rest of the request can refer to the row by.",
+            "linkml_meta": {
+              "domain_of": [
+                "ZappEntity"
+              ],
+              "readonly": "Assigned by the server when the row is first stored."
+            },
+            "title": "Id"
+          },
+          "observations": {
+            "description": "What was observed in the treatment group at a particular time.",
+            "items": {
+              "$ref": "#/components/schemas/ObservationInput"
+            },
+            "linkml_meta": {
+              "domain_of": [
+                "TreatmentGroup"
+              ]
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "rearing_condition_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Comments on rearing conditions, for example, about how conditions deviated from standard parameters.",
+            "linkml_meta": {
+              "domain_of": [
+                "TreatmentGroup"
+              ]
+            },
+            "title": "Rearing Condition Comment"
+          },
+          "standard_rearing_condition": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.",
+            "linkml_meta": {
+              "domain_of": [
+                "TreatmentGroup"
+              ]
+            },
+            "title": "Standard Rearing Condition"
+          }
+        },
+        "required": [
+          "exposures",
+          "observations"
+        ],
+        "title": "TreatmentGroupInput",
         "type": "object"
       },
       "ValidationError": {
@@ -4626,6 +3874,184 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "Vehicle": {
+        "additionalProperties": false,
+        "description": "A substance or medium used to deliver a stressor or administered on its own.",
+        "properties": {
+          "cas_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CAS identifier for the chemical.",
+            "linkml_meta": {
+              "domain_of": [
+                "StressorChemical",
+                "Vehicle"
+              ]
+            },
+            "title": "Cas Id"
+          },
+          "chemical_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chemical's ChEBI identifier.",
+            "linkml_meta": {
+              "domain_of": [
+                "StressorChemical",
+                "Vehicle",
+                "ChemicalCabinetEntry"
+              ],
+              "examples": [
+                {
+                  "value": "CHEBI:16236"
+                }
+              ],
+              "id_prefixes": [
+                "CHEBI"
+              ]
+            },
+            "title": "Chemical Id"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Additional comments.",
+            "linkml_meta": {
+              "domain_of": [
+                "ExposureEvent",
+                "StressorChemical",
+                "Vehicle"
+              ]
+            },
+            "title": "Comment"
+          },
+          "concentration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuantityValue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The dose or concentration of the chemical to which the subject was exposed to.",
+            "linkml_meta": {
+              "domain_of": [
+                "StressorChemical",
+                "Vehicle"
+              ]
+            }
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManufacturerEnum"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The manufacturer or supplier of the chemical.",
+            "linkml_meta": {
+              "domain_of": [
+                "StressorChemical",
+                "Vehicle",
+                "ChemicalCabinetEntry"
+              ]
+            }
+          },
+          "synonyms": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.",
+            "linkml_meta": {
+              "domain_of": [
+                "StressorChemical",
+                "Vehicle"
+              ]
+            },
+            "title": "Synonyms"
+          },
+          "unrecognized_chemical_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.",
+            "linkml_meta": {
+              "domain_of": [
+                "StressorChemical",
+                "Vehicle"
+              ]
+            },
+            "title": "Unrecognized Chemical Name"
+          },
+          "unrecognized_manufacturer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.",
+            "linkml_meta": {
+              "domain_of": [
+                "StressorChemical",
+                "Vehicle",
+                "ChemicalCabinetEntry"
+              ]
+            },
+            "title": "Unrecognized Manufacturer Name"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleEnum",
+            "description": "The type of vehicle used to deliver a stressor, drawn from a controlled vocabulary.",
+            "linkml_meta": {
+              "domain_of": [
+                "Vehicle",
+                "ChemicalCabinetEntry"
+              ]
+            }
+          }
+        },
+        "required": [
+          "vehicle_type"
+        ],
+        "title": "Vehicle",
         "type": "object"
       },
       "VehicleEnum": {
@@ -4675,375 +4101,6 @@
           "found"
         ],
         "title": "VehicleInfo",
-        "type": "object"
-      },
-      "VehicleOfTransmissionInput": {
-        "additionalProperties": false,
-        "description": "What the API accepts for VehicleOfTransmission.",
-        "properties": {
-          "cas_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "CAS identifier for the chemical.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Cas Id"
-          },
-          "chemical_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The chemical's ChEBI identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
-              ],
-              "examples": [
-                {
-                  "value": "CHEBI:16236"
-                }
-              ],
-              "id_prefixes": [
-                "CHEBI"
-              ]
-            },
-            "title": "Chemical Id"
-          },
-          "comment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Additional comments.",
-            "linkml_meta": {
-              "domain_of": [
-                "Control",
-                "ExposureEvent",
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Comment"
-          },
-          "concentration": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QuantityValue"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The dose or concentration of the chemical to which the subject was exposed to.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            }
-          },
-          "manufacturer": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ManufacturerEnum"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The manufacturer or supplier of the chemical.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
-              ]
-            }
-          },
-          "synonym": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Synonym"
-          },
-          "unrecognized_chemical_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Unrecognized Chemical Name"
-          },
-          "unrecognized_manufacturer_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
-              ]
-            },
-            "title": "Unrecognized Manufacturer Name"
-          },
-          "vehicle_type": {
-            "$ref": "#/components/schemas/VehicleEnum",
-            "description": "The type of vehicle used to deliver a stressor, drawn from a controlled vocabulary.",
-            "linkml_meta": {
-              "domain_of": [
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
-              ]
-            }
-          }
-        },
-        "required": [
-          "vehicle_type"
-        ],
-        "title": "VehicleOfTransmissionInput",
-        "type": "object"
-      },
-      "VehicleOfTransmissionRead": {
-        "description": "What the API returns for VehicleOfTransmission, with everything beneath it.",
-        "properties": {
-          "cas_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "CAS identifier for the chemical.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Cas Id"
-          },
-          "chemical_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The chemical's ChEBI identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
-              ],
-              "examples": [
-                {
-                  "value": "CHEBI:16236"
-                }
-              ],
-              "id_prefixes": [
-                "CHEBI"
-              ]
-            },
-            "title": "Chemical Id"
-          },
-          "comment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Additional comments.",
-            "linkml_meta": {
-              "domain_of": [
-                "Control",
-                "ExposureEvent",
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Comment"
-          },
-          "concentration": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QuantityValueRead"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The dose or concentration of the chemical to which the subject was exposed to.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            }
-          },
-          "id": {
-            "description": "Auto-generated integer identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "ZappEntity"
-              ],
-              "readonly": "Assigned by the server when the row is first stored."
-            },
-            "title": "Id",
-            "type": "integer"
-          },
-          "manufacturer": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ManufacturerEnum"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The manufacturer or supplier of the chemical.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
-              ]
-            }
-          },
-          "synonym": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Synonym"
-          },
-          "unrecognized_chemical_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission"
-              ]
-            },
-            "title": "Unrecognized Chemical Name"
-          },
-          "unrecognized_manufacturer_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.",
-            "linkml_meta": {
-              "domain_of": [
-                "StressorChemical",
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
-              ]
-            },
-            "title": "Unrecognized Manufacturer Name"
-          },
-          "vehicle_type": {
-            "$ref": "#/components/schemas/VehicleEnum",
-            "description": "The type of vehicle used to deliver a stressor, drawn from a controlled vocabulary.",
-            "linkml_meta": {
-              "domain_of": [
-                "VehicleOfTransmission",
-                "ChemicalCabinetEntry"
-              ]
-            }
-          }
-        },
-        "required": [
-          "vehicle_type",
-          "id"
-        ],
-        "title": "VehicleOfTransmissionRead",
         "type": "object"
       },
       "ZfinAlleleOut": {
@@ -5862,6 +4919,18 @@
             }
           },
           {
+            "description": "The `edit_version` the experiment was last read with.",
+            "in": "header",
+            "name": "If-Experiment-Version",
+            "required": true,
+            "schema": {
+              "description": "The `edit_version` the experiment was last read with.",
+              "exclusiveMinimum": 0,
+              "title": "If-Experiment-Version",
+              "type": "integer"
+            }
+          },
+          {
             "in": "cookie",
             "name": "zapp_orcid_auth",
             "required": false,
@@ -5882,6 +4951,9 @@
           "204": {
             "description": "Successful Response"
           },
+          "412": {
+            "description": "The experiment has been saved since that version was read."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -5891,6 +4963,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "428": {
+            "description": "The request has no `If-Experiment-Version` header."
           }
         },
         "summary": "Delete Experiment",
@@ -5932,7 +5007,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExperimentRead"
+                  "$ref": "#/components/schemas/ExperimentOut"
                 }
               }
             },
@@ -5963,6 +5038,18 @@
             "required": true,
             "schema": {
               "title": "Experiment Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The `edit_version` the experiment was last read with.",
+            "in": "header",
+            "name": "If-Experiment-Version",
+            "required": true,
+            "schema": {
+              "description": "The `edit_version` the experiment was last read with.",
+              "exclusiveMinimum": 0,
+              "title": "If-Experiment-Version",
               "type": "integer"
             }
           },
@@ -5998,11 +5085,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExperimentRead"
+                  "$ref": "#/components/schemas/ExperimentOut"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "409": {
+            "description": "The save would delete an image (`images_would_be_deleted`) or leave one paired with an image it may not be compared against (`control_pairing_invalid`)."
+          },
+          "412": {
+            "description": "The experiment has been saved since that version was read."
           },
           "422": {
             "content": {
@@ -6013,6 +5106,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "428": {
+            "description": "The request has no `If-Experiment-Version` header."
           }
         },
         "summary": "Replace Experiment",
@@ -6021,317 +5117,9 @@
         ]
       }
     },
-    "/api/experiments/{experiment_id}/exposures": {
-      "post": {
-        "operationId": "create_exposure_api_experiments__experiment_id__exposures_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "experiment_id",
-            "required": true,
-            "schema": {
-              "title": "Experiment Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "cookie",
-            "name": "zapp_orcid_auth",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Zapp Orcid Auth"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExposureEventInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExposureEventRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create Exposure",
-        "tags": [
-          "exposures"
-        ]
-      }
-    },
-    "/api/exposures/{exposure_id}": {
-      "delete": {
-        "operationId": "delete_exposure_api_exposures__exposure_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "exposure_id",
-            "required": true,
-            "schema": {
-              "title": "Exposure Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "cookie",
-            "name": "zapp_orcid_auth",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Zapp Orcid Auth"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete Exposure",
-        "tags": [
-          "exposures"
-        ]
-      },
-      "get": {
-        "operationId": "read_exposure_api_exposures__exposure_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "exposure_id",
-            "required": true,
-            "schema": {
-              "title": "Exposure Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "cookie",
-            "name": "zapp_orcid_auth",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Zapp Orcid Auth"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExposureEventRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Read Exposure",
-        "tags": [
-          "exposures"
-        ]
-      },
-      "put": {
-        "operationId": "replace_exposure_api_exposures__exposure_id__put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "exposure_id",
-            "required": true,
-            "schema": {
-              "title": "Exposure Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "cookie",
-            "name": "zapp_orcid_auth",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Zapp Orcid Auth"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExposureEventInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExposureEventRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Replace Exposure",
-        "tags": [
-          "exposures"
-        ]
-      }
-    },
-    "/api/exposures/{exposure_id}/observations": {
-      "post": {
-        "operationId": "create_observation_api_exposures__exposure_id__observations_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "exposure_id",
-            "required": true,
-            "schema": {
-              "title": "Exposure Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "cookie",
-            "name": "zapp_orcid_auth",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Zapp Orcid Auth"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PhenotypeObservationSetInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PhenotypeObservationSetRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create Observation",
-        "tags": [
-          "observations"
-        ]
-      }
-    },
     "/api/images/{image_id}": {
       "delete": {
+        "description": "Delete an image and its file.\n\nAn image others are shown beside is deleted only when the request says to\nunpair them: whichever are paired with it by then, not those an earlier\nrefusal listed.",
         "operationId": "delete_image_api_images__image_id__delete",
         "parameters": [
           {
@@ -6344,6 +5132,18 @@
             }
           },
           {
+            "description": "Unpair the images shown beside this one, and delete it.",
+            "in": "query",
+            "name": "remove_references",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Unpair the images shown beside this one, and delete it.",
+              "title": "Remove References",
+              "type": "boolean"
+            }
+          },
+          {
             "in": "cookie",
             "name": "zapp_orcid_auth",
             "required": false,
@@ -6363,6 +5163,9 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "409": {
+            "description": "Other images are paired with this one (`image_referenced`)."
           },
           "422": {
             "content": {
@@ -6478,7 +5281,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImageRead"
+                  "$ref": "#/components/schemas/Image"
                 }
               }
             },
@@ -6498,179 +5301,6 @@
         "summary": "Replace Image",
         "tags": [
           "images"
-        ]
-      }
-    },
-    "/api/observations/{observation_id}": {
-      "delete": {
-        "operationId": "delete_observation_api_observations__observation_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "observation_id",
-            "required": true,
-            "schema": {
-              "title": "Observation Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "cookie",
-            "name": "zapp_orcid_auth",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Zapp Orcid Auth"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete Observation",
-        "tags": [
-          "observations"
-        ]
-      },
-      "get": {
-        "operationId": "read_observation_api_observations__observation_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "observation_id",
-            "required": true,
-            "schema": {
-              "title": "Observation Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "cookie",
-            "name": "zapp_orcid_auth",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Zapp Orcid Auth"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PhenotypeObservationSetRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Read Observation",
-        "tags": [
-          "observations"
-        ]
-      },
-      "put": {
-        "operationId": "replace_observation_api_observations__observation_id__put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "observation_id",
-            "required": true,
-            "schema": {
-              "title": "Observation Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "cookie",
-            "name": "zapp_orcid_auth",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Zapp Orcid Auth"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PhenotypeObservationSetInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PhenotypeObservationSetRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Replace Observation",
-        "tags": [
-          "observations"
         ]
       }
     },
@@ -6719,7 +5349,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImageRead"
+                  "$ref": "#/components/schemas/Image"
                 }
               }
             },
@@ -6769,7 +5399,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ResearchGroupRead"
+                    "$ref": "#/components/schemas/ResearchGroup"
                   },
                   "title": "Response List My Groups Endpoint Api Research Groups Get",
                   "type": "array"
@@ -6829,7 +5459,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResearchGroupRead"
+                  "$ref": "#/components/schemas/ResearchGroup"
                 }
               }
             },
@@ -6887,7 +5517,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResearchGroupRead"
+                  "$ref": "#/components/schemas/ResearchGroup"
                 }
               }
             },
@@ -7918,7 +6548,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StudyRead"
+                  "$ref": "#/components/schemas/Study"
                 }
               }
             },
@@ -8025,7 +6655,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StudyRead"
+                  "$ref": "#/components/schemas/Study"
                 }
               }
             },
@@ -8091,7 +6721,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StudyRead"
+                  "$ref": "#/components/schemas/Study"
                 }
               }
             },
@@ -8159,7 +6789,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExperimentRead"
+                  "$ref": "#/components/schemas/ExperimentOut"
                 }
               }
             },
@@ -8184,7 +6814,7 @@
     },
     "/api/studies/{study_id}/revisions": {
       "get": {
-        "description": "Every save made to a study or anything beneath it, oldest first.",
+        "description": "Every save made to a study or anything beneath it, oldest first.\n\nFor the study's research group alone. A revision made while the study was\na draft may hold what was taken out before it was published.",
         "operationId": "list_revisions_api_studies__study_id__revisions_get",
         "parameters": [
           {

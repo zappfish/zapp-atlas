@@ -1,44 +1,26 @@
-import type { FieldErrors } from "react-hook-form";
-import type { Body } from "@/schema/bodies";
+import type { Group, Values } from "./draft";
 import type { SectionSlug, SectionStatus } from "./sections";
 
-const filled = (text: string | null | undefined) =>
-  text != null && text.trim() !== "";
+/** A group that says which fish, and what was done to them or seen in them. */
+const isDescribed = (group: Group) =>
+  Boolean(group.fish) && group.exposures.length + group.observations.length > 0;
 
-/**
- * Where each section of the experiment page stands, from what the setup form
- * holds and how many exposure events have been saved.
- */
-export const sectionStatuses = (
-  experiment: Body<"Experiment">,
-  exposureEvents: number,
-): Record<SectionSlug, SectionStatus> => ({
-  fish: experiment.fish ? "complete" : "not-started",
-  experiment:
-    experiment.standard_rearing_condition == null
-      ? "not-started"
-      : // Only asked for when the rearing was not standard.
-        experiment.standard_rearing_condition ||
-          filled(experiment.rearing_condition_comment)
+const isStarted = (group: Group) =>
+  Boolean(group.fish) || group.exposures.length + group.observations.length > 0;
+
+/** Where each section of the experiment's page stands, from what has been entered. */
+export const sectionStatuses = (values: Values): Record<SectionSlug, SectionStatus> => {
+  const treated = values.treatment_groups.filter((group) => !group.control_type);
+  const controls = values.treatment_groups.filter((group) => group.control_type);
+  return {
+    experiment: values.name?.trim() ? "complete" : "not-started",
+    groups:
+      treated.length > 0 && treated.every(isDescribed)
         ? "complete"
-        : "in-progress",
-  control: (experiment.control ?? []).some((control) =>
-    filled(control.control_type),
-  )
-    ? "complete"
-    : "not-started",
-  exposures: exposureEvents > 0 ? "complete" : "not-started",
-});
-
-/** Which sections hold a problem, by the same fields as their statuses. */
-export const sectionProblems = (
-  errors: FieldErrors<Body<"Experiment">>,
-): Record<SectionSlug, boolean> => ({
-  fish: Boolean(errors.fish),
-  experiment: Boolean(
-    errors.standard_rearing_condition || errors.rearing_condition_comment,
-  ),
-  control: Boolean(errors.control),
-  // Each exposure event is a form of its own.
-  exposures: false,
-});
+        : treated.some(isStarted)
+          ? "in-progress"
+          : "not-started",
+    // Which control it was is all that is asked of one.
+    controls: controls.length > 0 ? "complete" : "not-started",
+  };
+};

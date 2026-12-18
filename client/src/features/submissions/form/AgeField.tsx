@@ -1,69 +1,86 @@
 import { useState } from "react";
-import { useController } from "react-hook-form";
+import { get, useController, useFormState } from "react-hook-form";
 import { useStages } from "@/api/hooks";
 import type { Stage } from "@/api/types";
 import { MeasureRow, ShortSelect, TextInput } from "@/styles/elements";
+import type { Age } from "./draft";
 import Field from "./Field";
-import { STAGE_UNITS, stageAt, stageSpan } from "./stages";
+import { messageUnder } from "./fold";
+import { asNumber } from "./quantity";
+import { AGE_UNITS, stageAt, stageSpan } from "./stages";
 
 /** ZFIN names a stage "Period:Stage", or by its period alone. */
 const describe = (stage: Stage) =>
   `ZFS stage: ${stage.name.replace(":", ": ")} (${stage.stage_id})`;
 
 /**
- * A time, as a number and its unit, for a slot that holds a ZFS stage.
+ * The age of the fish, as a number and its unit, and the ZFS stage it falls
+ * in. Both are stored. Typing an age fills in the stage; a stage saved with no
+ * age is shown as its name and the hours it covers, and no age is made up for
+ * it. Clearing the age clears both.
  *
- * The form's value is the stage the time falls in, which is what the schema
- * stores. What was typed is held here and not kept: a saved stage comes back
- * as its name and the hours it covers. Text that falls in no stage is given
- * to the form as typed, for the schema to refuse: given as nothing, it would
- * be saved as no stage, over the one stored.
+ * Text that is not a number is given to the form as typed, for the schema to
+ * refuse: given as nothing, it would be saved as no age, over the one stored.
  */
-const StageField = ({
+const AgeField = ({
   label,
-  name,
-  required = false,
+  time,
+  stage,
+  reminder,
 }: {
   label: string;
+  /** The slot the age is stored in. */
+  time: string;
   /** The slot the stage is stored in. */
-  name: string;
-  required?: boolean;
+  stage: string;
+  /** Said while neither is given. */
+  reminder?: string;
 }) => {
   const stages = useStages();
-  const { field } = useController({ name });
-  const [text, setText] = useState("");
-  const [unit, setUnit] = useState(STAGE_UNITS[0]!);
+  const { field: age } = useController({ name: time });
+  const { field: named } = useController({ name: stage });
+  const { errors } = useFormState({ name: [time, stage] });
+  const saved = age.value as Age | null | undefined;
+  const [text, setText] = useState(
+    saved?.numeric_value == null ? "" : String(saved.numeric_value),
+  );
+  const [unit, setUnit] = useState<Age["unit"]>(saved?.unit ?? "hour");
 
-  const hold = (nextText: string, nextUnit: string) => {
+  const hold = (nextText: string, nextUnit: Age["unit"]) => {
+    // Choosing a unit before the number is no reason to drop a saved stage.
+    if (nextText !== text || nextText.trim() !== "") {
+      const value = asNumber(nextText);
+      age.onChange(value == null ? undefined : { numeric_value: value, unit: nextUnit });
+      named.onChange(
+        typeof value === "number"
+          ? stageAt(stages, { numeric_value: value, unit: nextUnit })?.stage_id
+          : undefined,
+      );
+    }
     setText(nextText);
     setUnit(nextUnit);
-    field.onChange(
-      stageAt(stages, nextText, nextUnit)?.stage_id ??
-        (nextText.trim() || undefined),
-    );
   };
 
   const typed = text.trim() !== "";
-  const saved = stages.find((stage) => stage.stage_id === field.value);
-  const error = !typed
-    ? undefined
-    : !/^\d+(\.\d+)?$/.test(text.trim())
-      ? "Enter a number, e.g. 72."
-      : saved === undefined
-        ? "No ZFS stage covers that time."
-        : undefined;
+  const found = stages.find((each) => each.stage_id === named.value);
 
   return (
     <Field
       label={label}
-      name={name}
-      error={error}
-      required={required}
+      error={
+        typeof get(errors, `${time}.numeric_value`)?.message === "string" ||
+        (typed && typeof asNumber(text) !== "number")
+          ? "Enter a number, e.g. 72."
+          : (messageUnder(errors, time) ?? messageUnder(errors, stage))
+      }
       hint={
-        saved &&
-        (typed
-          ? describe(saved)
-          : `${describe(saved)}, ${stageSpan(saved)}`)
+        found
+          ? typed
+            ? describe(found)
+            : `${describe(found)}, ${stageSpan(found)}`
+          : typed
+            ? undefined
+            : reminder
       }
     >
       {(id, _labelId, errorProps) => (
@@ -74,16 +91,18 @@ const StageField = ({
             placeholder="e.g. 72"
             value={text}
             onChange={(event) => hold(event.target.value, unit)}
-            onBlur={field.onBlur}
+            onBlur={age.onBlur}
             {...errorProps}
           />
           <ShortSelect
             aria-label={`${label} unit`}
             value={unit}
-            onChange={(event) => hold(text, event.target.value)}
+            onChange={(event) => hold(text, event.target.value as Age["unit"])}
           >
-            {STAGE_UNITS.map((each) => (
-              <option key={each}>{each}</option>
+            {AGE_UNITS.map(({ unit: each, label: name }) => (
+              <option key={each} value={each}>
+                {name}
+              </option>
             ))}
           </ShortSelect>
         </MeasureRow>
@@ -92,4 +111,4 @@ const StageField = ({
   );
 };
 
-export default StageField;
+export default AgeField;

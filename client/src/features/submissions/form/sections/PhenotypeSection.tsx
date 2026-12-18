@@ -33,19 +33,17 @@ import {
   PhenotypeChoose,
   TextInput,
 } from "@/styles/elements";
-import { useFieldArray, useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import { curieOf } from "../curie";
 import Field from "../Field";
-import type { Body } from "@/schema/bodies";
+import type { ObservationPath, Phenotype as PhenotypeRow, Values } from "../draft";
 import { asNumber } from "../quantity";
-import StageField from "../StageField";
+import { useRows } from "../rows";
 import { PHENOTYPE_INFO } from "../explanations";
 
 // Loaded the first time the picker opens, like the ontologies it shows: it
 // brings frogpot and its search indexes, which no other page needs.
 const PhenotypePicker = lazy(() => import("../PhenotypePicker"));
-
-type Values = Body<"PhenotypeObservationSet">;
 
 const SEVERITIES = [
   { value: "mild", label: "Mild" },
@@ -54,21 +52,22 @@ const SEVERITIES = [
 ] as const;
 
 /**
- * A phenotype seen in the exposed fish, and how strongly. Always open: it
+ * A phenotype seen in the fish, and how strongly. Always open: it
  * sits inside an observation, which is the card that folds.
  */
 const Phenotype = ({
   n,
-  index,
+  at,
   onRemove,
 }: {
   n: number;
-  index: number;
-  onRemove?: () => void;
+  at: `${ObservationPath}.phenotypes.${number}`;
+  onRemove: () => void;
 }) => {
-  const { register, setValue, watch } = useFormContext<Values>();
-  const at = `phenotype.${index}` as const;
-  const term = watch(`${at}.phenotype_term_id`);
+  const { register, setValue } = useFormContext<Values>();
+  const term = useWatch<Values, `${typeof at}.phenotype_term_id`>({
+    name: `${at}.phenotype_term_id`,
+  });
   const phenotypeId = term?.term_uri;
   const phenotype = term?.term_label ?? phenotypeId;
 
@@ -96,17 +95,16 @@ const Phenotype = ({
     <EntryCard>
       <EntryHead>
         <EntryTitle>Phenotype {n}</EntryTitle>
-        {onRemove && (
-          <EntryRemove type="button" onClick={onRemove}>
-            Remove
-          </EntryRemove>
-        )}
+        <EntryRemove type="button" onClick={onRemove}>
+          Remove
+        </EntryRemove>
       </EntryHead>
 
           <FieldGrid>
             <Field
               wide
               label="Observed phenotype"
+              name={`${at}.phenotype_term_id`}
               labels="value"
               info={<p>{PHENOTYPE_INFO}</p>}
             >
@@ -146,12 +144,6 @@ const Phenotype = ({
             </Field>
 
             <MeasureGrid>
-              <StageField
-                label="Fish stage at observation"
-                name={`${at}.stage`}
-                required
-              />
-
               <Field label="Prevalence" name={`${at}.prevalence`}>
                 {(id, _labelId, errorProps) => (
                   <MeasureInput>
@@ -227,28 +219,27 @@ const Phenotype = ({
   );
 };
 
-/** The phenotypes seen at one observation, in the order they were entered. */
-const PhenotypeFields = () => {
-  const { control } = useFormContext<Values>();
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "phenotype",
-  });
+/**
+ * The phenotypes seen at one observation, in the order they were entered.
+ * There may be none: an observation can be there for its images alone.
+ */
+const PhenotypeFields = ({ at }: { at: ObservationPath }) => {
+  const { keys, append, remove } = useRows<PhenotypeRow>(`${at}.phenotypes`);
   return (
     <>
-      {fields.map((field, i) => (
+      {keys.map((key, i) => (
         <Phenotype
-          key={field.id}
+          key={key}
           n={i + 1}
-          index={i}
-          onRemove={fields.length > 1 ? () => remove(i) : undefined}
+          at={`${at}.phenotypes.${i}`}
+          onRemove={() => remove(i)}
         />
       ))}
 
       <AddRow>
         {/* A row with nothing filled in is not saved. */}
         <AddButton type="button" onClick={() => append({})}>
-          + Add another phenotype
+          {keys.length > 0 ? "+ Add another phenotype" : "+ Add a phenotype"}
         </AddButton>
       </AddRow>
     </>
