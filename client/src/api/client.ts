@@ -2,12 +2,35 @@
 
 import type { Problem } from "@/problems";
 
+/**
+ * A refusal that the page can do something about: a code, and what the code
+ * says of the rows involved. The fields are those of the codes in `SENTENCES`.
+ */
+export interface Coded {
+  code: string;
+  /** With `images_would_be_deleted`. */
+  observation_ids?: number[];
+}
+
+/** What to tell a person of each refusal the server gives by code. */
+const SENTENCES: Record<string, string> = {
+  database_busy: "The server is busy. Try again in a moment.",
+  edit_version_required: "The save did not say which version it changes.",
+  edit_version_stale: "Someone else has saved this experiment since you opened it.",
+  images_would_be_deleted: "This would delete images. Remove the images first.",
+  control_pairing_invalid:
+    "This would break a comparison between an image and an image of a control.",
+  image_referenced: "Other images are compared with this one, so it was not removed.",
+};
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
     /** What the server found wrong with the body, field by field, on a 422. */
     readonly problems: Problem[] = [],
+    /** Which refusal it is, with the ids it is about, where the server says. */
+    readonly detail: Coded | undefined = undefined,
   ) {
     super(message);
     this.name = "ApiError";
@@ -43,7 +66,8 @@ interface Refusal {
 
 /**
  * FastAPI puts the reason in `detail`: a sentence (a 409 names what already
- * exists), or for a body it could not accept, a list of what is wrong.
+ * exists), a code the page can act on, or for a body it could not accept, a
+ * list of what is wrong.
  */
 const refused = async (res: Response, fallback: string) => {
   const detail: unknown = await res
@@ -52,6 +76,9 @@ const refused = async (res: Response, fallback: string) => {
     .catch(() => undefined);
 
   if (typeof detail === "string") return new ApiError(res.status, detail);
+  if (isCoded(detail)) {
+    return new ApiError(res.status, SENTENCES[detail.code] ?? fallback, [], detail);
+  }
   if (!Array.isArray(detail)) return new ApiError(res.status, fallback);
 
   const problems = (detail as Refusal[]).map(({ loc = [], msg }) => ({
@@ -66,6 +93,9 @@ const refused = async (res: Response, fallback: string) => {
     problems,
   );
 };
+
+const isCoded = (detail: unknown): detail is Coded =>
+  typeof detail === "object" && detail !== null && "code" in detail;
 
 type Method = "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -91,9 +121,11 @@ export const send = <T,>(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
+  headers: Record<string, string> = {},
 ): Promise<T | null> =>
   request<T>(method, path, {
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    headers:
+      body === undefined ? headers : { "Content-Type": "application/json", ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
   });

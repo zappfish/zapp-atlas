@@ -9,7 +9,7 @@ import type { components } from "./openapi";
 
 type Schemas = components["schemas"];
 
-export type Group = Schemas["ResearchGroupRead"];
+export type Group = Schemas["ResearchGroup"];
 
 export type Member = Schemas["MemberOut"];
 
@@ -18,7 +18,7 @@ export type ResearchGroupRole = Schemas["ResearchGroupRoleEnum"];
 export type FishTankEntry = Schemas["TankEntryOut"];
 
 /** A fish as the curator described it, with the ZFIN ids that description resolved to. */
-export type Fish = Schemas["FishRead"];
+export type Fish = Schemas["Fish"];
 
 /** What `POST` accepts for a tank entry: the described fish and an optional nickname. */
 export type FishTankEntryBody = Schemas["TankEntryIn"];
@@ -26,7 +26,7 @@ export type FishTankEntryBody = Schemas["TankEntryIn"];
 /** A fish as `POST` accepts it, inside a tank entry or an experiment. */
 export type FishBody = Schemas["FishInput"];
 
-export type AlleleBody = Schemas["AlleleInput"];
+export type AlleleBody = Schemas["Allele"];
 export type Zygosity = Schemas["ZygosityEnum"];
 export type ParentZygosity = Schemas["ParentZygosityEnum"];
 
@@ -47,7 +47,7 @@ export type FishResolution = Schemas["ZfinResolveOut"];
 export type CabinetEntry = Schemas["CabinetEntryOut"];
 
 /** A study with everything beneath it, as `GET /api/studies/{id}` returns it. */
-export type Study = Schemas["StudyRead"];
+export type Study = Schemas["Study"];
 
 /** A study's own fields, without its experiments: one row of a list. */
 export type StudySummary = Schemas["StudySummary"];
@@ -56,10 +56,12 @@ export type StudySummary = Schemas["StudySummary"];
 export type StudyBody = Schemas["StudyInput"];
 
 /**
- * The levels beneath a study, each as the API returns it with everything
- * beneath it. What the API accepts for one is `Body<Class>` in `@/schema/bodies`.
+ * An experiment inside its study, with everything it owns. What the API
+ * accepts for one is `Body<"Experiment">` in `@/schema/bodies`.
  */
-export type Experiment = Schemas["ExperimentRead"];
-export type ExposureEvent = Schemas["ExposureEventRead"];
-export type Observation = Schemas["PhenotypeObservationSetRead"];
-export type Image = Schemas["ImageRead"];
+export type Experiment = Schemas["Experiment"];
+
+/** An experiment from its own routes, which also count its saves. */
+export type ExperimentOut = Schemas["ExperimentOut"];
+
+export type Image = Schemas["Image"];

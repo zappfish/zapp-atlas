@@ -27,8 +27,8 @@ const alleleLabel = (symbol: string, zygosity: string) => {
  */
 export const describeFish = (fish: Fish | FishBody): string => {
   const parts = [
-    ...(fish.allele ?? []).map((a) => alleleLabel(a.allele_symbol, a.zygosity)),
-    ...(fish.transient_reagent ?? []).map((r) => r.reagent_symbol),
+    ...(fish.alleles ?? []).map((a) => alleleLabel(a.allele_symbol, a.zygosity)),
+    ...(fish.transient_reagents ?? []).map((r) => r.reagent_symbol),
   ];
   if (parts.length === 0) return fish.background_name ?? "Fish";
   const alleles = parts.join("; ");
@@ -142,21 +142,21 @@ export const toFishBody = (
 ): FishBody => ({
   background_zfin_id: background?.genotype_id ?? null,
   background_name: background?.abbreviation ?? null,
-  allele: alleles.map(alleleBody),
-  transient_reagent: [],
+  alleles: alleles.map(alleleBody),
+  transient_reagents: [],
   line_description: lineDescription.trim() || null,
 });
 
 /** The resolve request for a fish body. */
 export const toDescription = (fish: FishBody): FishDescription => ({
   background_id: fish.background_zfin_id ?? null,
-  alleles: (fish.allele ?? [])
+  alleles: (fish.alleles ?? [])
     .filter((a) => a.allele_zfin_id)
     .map((a) => ({
       allele_id: a.allele_zfin_id as string,
       zygosity: a.zygosity as "unknown" | "heterozygous" | "homozygous" | "complex",
     })),
-  reagents: (fish.transient_reagent ?? [])
+  reagents: (fish.transient_reagents ?? [])
     .map((r) => r.reagent_zfin_id)
     .filter((id): id is string => !!id),
 });

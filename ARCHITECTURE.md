@@ -451,26 +451,39 @@ SPA sit inside the shared shell. Consequences:
 
 ### The editing pages
 
-The pages follow the API's levels, so each save is one request:
+Each save is one request:
 
 | Page | Saves | Lists |
 |---|---|---|
 | A research group | its tank, cabinet and members, each through a dialog | its studies |
 | A study (`features/groups/StudyDetail.tsx`) | the study's own fields, in a dialog | its experiments |
-| An experiment (`features/submissions/form/ExperimentForm.tsx`) | the experiment: fish, rearing, controls | its exposure events |
+| An experiment (`features/submissions/form/ExperimentForm.tsx`) | the experiment, with its treatment groups and everything in them | |
 
-Beneath the experiment, on the same page, each level is a card that saves on
-its own, set in under the one it belongs to:
+The experiment's page is one form with one Save button. Its treatment groups
+are cards (`TreatmentGroupCard.tsx`), the controls among them in a section of
+their own, and each holds its fish, its rearing, and cards for its exposure
+events and its observations. Adding or removing one changes the form, and
+nothing is stored until the experiment is saved.
 
-| Card | Saves | Beneath it |
-|---|---|---|
-| An exposure event (`ExposureEventCard.tsx`) | the stressor, vehicle, route, regimen and stages | its observations |
-| An observation (`ObservationCard.tsx`) | the phenotypes seen at one look | its images |
-| An image (`ImageCard.tsx`) | a new image's file with its description; a saved one's description | |
+An image is the exception. `ImageCard.tsx` is a form of its own inside an
+observation's card, since a file is uploaded by itself, and to an observation
+that has an id. Neither save sends what the other form holds.
 
-A record is saved before anything can be added beneath it, since the level
-beneath is created under its id. Opening a saved record loads what was stored,
-and saving replaces it.
+`ExperimentForm.tsx` reads the experiment, and `ExperimentEditor.tsx` edits
+what was read:
+
+- A save replaces the version the form was opened from or last saved as, and
+  sends that version's number. A later read of the experiment, such as the one
+  that follows an upload, changes neither the form nor that number. A save over
+  someone else's is refused (412), and the page offers to read the experiment
+  again.
+- A save does not reset the form, which would make every card anew and drop a
+  chosen file. `givenBySave` (`draft.ts`) writes the ids of new rows into the
+  values in place.
+- A new treatment group has a negative number for an id until it is saved, so
+  that an observation can name a new control in `controls`.
+- `useRows` (`rows.ts`) lists the rows of a list, with keys that stay with
+  them when a row above is removed.
 
 A form's values are the body it sends. Fields are registered under the
 schema's slot names, so three generic pieces do the rest, with no code per
@@ -478,8 +491,10 @@ class:
 
 - `toBody` (`schema/bodies.ts`) makes the body from the form's values, or
   from a record as it was read. It leaves out what the schema marks
-  `readOnly`, which is every id and every slot the server sets, and whatever
-  is blank.
+  `readOnly`, which is every slot the server sets, and whatever is blank. The
+  ids of treatment groups, exposure events and observations are kept, as are
+  blank ones of these and empty lists of them: leaving one out of a save
+  deletes it.
 - `bodyResolver` (`problems.ts`) checks that body against the JSON Schema as
   the form is filled in, and puts each problem on its field. A check the
   schema cannot make, such as an end stage preceding a start stage, is passed
@@ -488,8 +503,8 @@ class:
   what is accepted; the client's check is for early feedback.
 
 Where a control takes more than the schema stores, it keeps the rest in its
-own state and gives the form the schema's value: `StageField` takes a time and
-holds the stage it falls in, by the table the server serves, `useQuantity`
+own state and gives the form the schema's value: `AgeField` takes an age and
+fills in the stage it falls in, by the table the server serves, `useQuantity`
 takes a number and a unit and holds a quantity, and an image's `Measure` holds
 the two as the one text its slot stores. Text one of them cannot read is given
 to the form as typed, so the schema refuses it and the save stops. An image's

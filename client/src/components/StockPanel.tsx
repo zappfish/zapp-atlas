@@ -119,6 +119,7 @@ export const StockChosen = ({
   actions,
   onChange,
   isDisabled = false,
+  error,
 }: {
   icon?: ReactNode;
   name: string;
@@ -128,6 +129,8 @@ export const StockChosen = ({
   actions?: ReactNode;
   onChange: () => void;
   isDisabled?: boolean;
+  /** What is wrong with what was chosen. */
+  error?: string;
 }) => (
   <SubstanceCard>
     <SubstanceChosen>
@@ -141,6 +144,7 @@ export const StockChosen = ({
         Change
       </SubstanceChange>
     </SubstanceChosen>
+    {error && <FieldError>{error}</FieldError>}
   </SubstanceCard>
 );
 

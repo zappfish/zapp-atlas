@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   ActionsHint,
   ActionsPrompt,
@@ -11,6 +12,7 @@ const FormActions = ({
   hint,
   label,
   isPending,
+  action,
 }: {
   title: string;
   /** What happened last, or what saving does. */
@@ -18,12 +20,15 @@ const FormActions = ({
   /** The button's own words. */
   label: string;
   isPending: boolean;
+  /** Something to do about what the hint says, beside the button. */
+  action?: ReactNode;
 }) => (
   <FormActionBar>
     <ActionsPrompt>
       <ActionsTitle>{title}</ActionsTitle>
       <ActionsHint role="status">{hint}</ActionsHint>
     </ActionsPrompt>
+    {action}
     <button className="btn btn--primary" type="submit" disabled={isPending}>
       {isPending ? "Saving…" : label}
     </button>

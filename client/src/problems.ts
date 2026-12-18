@@ -129,15 +129,21 @@ export const bodyResolver =
     return { values: {}, errors };
   };
 
-/** Show a refused request's problems on the fields they are about. */
+/**
+ * Show a refused request's problems on the fields they are about. `sent` is
+ * the form as it was when sent, whose blank rows the body left out. A form whose
+ * body is not made by `toBody` goes without.
+ */
 export function showProblems<Values extends FieldValues>(
   setError: UseFormSetError<Values>,
-  problems: Problem[],
+  problems: readonly Problem[],
+  sent?: { name: Stored; values: object },
 ): void {
-  for (const problem of problems) {
-    setError(fieldName(problem) as FieldPath<Values>, {
+  for (const { path, message } of problems) {
+    const place = sent ? placeIn(sent.name, sent.values, path) : path;
+    setError(fieldName({ path: place, message }) as FieldPath<Values>, {
       type: "server",
-      message: problem.message,
+      message,
     });
   }
 }

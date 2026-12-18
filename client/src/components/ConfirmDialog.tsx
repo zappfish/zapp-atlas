@@ -15,6 +15,7 @@ const ConfirmDialog = ({
   pendingLabel = "Removing…",
   danger = true,
   isPending = false,
+  isReady = true,
   error,
   onConfirm,
   onClose,
@@ -26,6 +27,8 @@ const ConfirmDialog = ({
   pendingLabel?: string;
   danger?: boolean;
   isPending?: boolean;
+  /** Whether there is enough to go on yet, for a dialog that reads it first. */
+  isReady?: boolean;
   error?: string;
   onConfirm: () => void;
   onClose: () => void;
@@ -47,7 +50,7 @@ const ConfirmDialog = ({
           className={danger ? "btn btn--danger" : "btn btn--primary"}
           type="button"
           onClick={onConfirm}
-          disabled={isPending}
+          disabled={isPending || !isReady}
         >
           {isPending ? pendingLabel : confirmLabel}
         </button>

@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   FormSectionBody,
   FormSectionBox,
@@ -9,6 +9,7 @@ import {
   SectionEyebrow,
   VisuallyHidden,
 } from "@/styles/elements";
+import { useFold } from "./fold";
 
 /**
  * One section of the form. Collapsible, so a curator can fold away
@@ -32,10 +33,7 @@ const FormSection = ({
   hasProblem?: boolean;
   children?: ReactNode;
 }) => {
-  const [isFolded, setIsFolded] = useState(false);
-  const toggle = useCallback(() => setIsFolded((was) => !was), []);
-  // A problem is not folded away: the section opens on it, and stays open.
-  const open = hasProblem || !isFolded;
+  const { isOpen: open, toggle } = useFold(true, hasProblem);
 
   return (
     <FormSectionBox id={slug} isOpen={open} isActive={isActive}>

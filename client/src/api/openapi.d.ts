@@ -91,59 +91,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/experiments/{experiment_id}/exposures": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Exposure */
-        post: operations["create_exposure_api_experiments__experiment_id__exposures_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/exposures/{exposure_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Exposure */
-        get: operations["read_exposure_api_exposures__exposure_id__get"];
-        /** Replace Exposure */
-        put: operations["replace_exposure_api_exposures__exposure_id__put"];
-        post?: never;
-        /** Delete Exposure */
-        delete: operations["delete_exposure_api_exposures__exposure_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/exposures/{exposure_id}/observations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Observation */
-        post: operations["create_observation_api_exposures__exposure_id__observations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/images/{image_id}": {
         parameters: {
             query?: never;
@@ -156,27 +103,15 @@ export interface paths {
         /** Replace Image */
         put: operations["replace_image_api_images__image_id__put"];
         post?: never;
-        /** Delete Image */
+        /**
+         * Delete Image
+         * @description Delete an image and its file.
+         *
+         *     An image others are shown beside is deleted only when the request says to
+         *     unpair them: whichever are paired with it by then, not those an earlier
+         *     refusal listed.
+         */
         delete: operations["delete_image_api_images__image_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/observations/{observation_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Observation */
-        get: operations["read_observation_api_observations__observation_id__get"];
-        /** Replace Observation */
-        put: operations["replace_observation_api_observations__observation_id__put"];
-        post?: never;
-        /** Delete Observation */
-        delete: operations["delete_observation_api_observations__observation_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -410,6 +345,9 @@ export interface paths {
         /**
          * List Revisions
          * @description Every save made to a study or anything beneath it, oldest first.
+         *
+         *     For the study's research group alone. A revision made while the study was
+         *     a draft may hold what was taken out before it was published.
          */
         get: operations["list_revisions_api_studies__study_id__revisions_get"];
         put?: never;
@@ -943,10 +881,10 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * AlleleInput
-         * @description What the API accepts for Allele.
+         * Allele
+         * @description An allele the fish carries, mutant or transgenic: the gene it alters or the construct it holds, and its zygosity in the fish and, when known, the parents. ``alteration_type`` says which kind it is.
          */
-        AlleleInput: {
+        Allele: {
             /**
              * Affected Gene Symbol
              * @description The symbol of the gene the allele affects, e.g. fgf8a.
@@ -981,55 +919,6 @@ export interface components {
             construct_zfin_id?: string | null;
             /** @description The allele's zygosity in the father. Absent when not recorded. */
             father_zygosity?: components["schemas"]["ParentZygosityEnum"] | null;
-            /** @description The allele's zygosity in the mother. Absent when not recorded. */
-            mother_zygosity?: components["schemas"]["ParentZygosityEnum"] | null;
-            /** @description The allele's zygosity in the fish. ZFIN records unknown zygosity as a value, and so does this. */
-            zygosity: components["schemas"]["ZygosityEnum"];
-        };
-        /**
-         * AlleleRead
-         * @description What the API returns for Allele, with everything beneath it.
-         */
-        AlleleRead: {
-            /**
-             * Affected Gene Symbol
-             * @description The symbol of the gene the allele affects, e.g. fgf8a.
-             */
-            affected_gene_symbol?: string | null;
-            /**
-             * Affected Gene Zfin Id
-             * @description ZFIN's id for the gene the allele affects (ZDB-GENE-…); for a transgenic insertion, the construct's driver or reporter gene when ZFIN records one.
-             */
-            affected_gene_zfin_id?: string | null;
-            /**
-             * Allele Symbol
-             * @description The allele's designation as ZFIN writes it, e.g. ti282a, fh111, w200Tg.
-             */
-            allele_symbol: string;
-            /**
-             * Allele Zfin Id
-             * @description ZFIN's id for the allele (ZDB-ALT-…).
-             */
-            allele_zfin_id?: string | null;
-            /** @description The kind of sequence alteration the allele is. */
-            alteration_type?: components["schemas"]["SequenceAlterationTypeEnum"] | null;
-            /**
-             * Construct Name
-             * @description The construct's name as ZFIN writes it, e.g. Tg(mpeg1:YFP).
-             */
-            construct_name?: string | null;
-            /**
-             * Construct Zfin Id
-             * @description ZFIN's id for the construct a transgenic insertion holds (ZDB-TGCONSTRCT-…). Absent for a mutant allele.
-             */
-            construct_zfin_id?: string | null;
-            /** @description The allele's zygosity in the father. Absent when not recorded. */
-            father_zygosity?: components["schemas"]["ParentZygosityEnum"] | null;
-            /**
-             * Id
-             * @description Auto-generated integer identifier.
-             */
-            id: number;
             /** @description The allele's zygosity in the mother. Absent when not recorded. */
             mother_zygosity?: components["schemas"]["ParentZygosityEnum"] | null;
             /** @description The allele's zygosity in the fish. ZFIN records unknown zygosity as a value, and so does this. */
@@ -1095,123 +984,30 @@ export interface components {
             vehicle_type?: components["schemas"]["VehicleEnum"] | null;
         };
         /**
-         * ControlImageInput
-         * @description What the API accepts for ControlImage.
+         * ControlTypeEnum
+         * @description The control roles supported for a treatment group.
+         * @enum {string}
          */
-        ControlImageInput: {
+        ControlTypeEnum: "negative_control" | "vehicle_control";
+        /**
+         * DevelopmentalTime
+         * @description The reported age of the fish since fertilization, expressed in the original unit.
+         */
+        DevelopmentalTime: {
             /**
-             * Magnification
-             * @description The factor by which a microscope enlarges the apparent size of a subject compared to its actual size.
+             * Numeric Value
+             * @description The numeric value of the quantity value.
              */
-            magnification?: string | null;
-            /**
-             * Phenotype Comments
-             * @description Comments about the phenotype in the control image.
-             */
-            phenotype_comments?: string | null;
-            /**
-             * Phenotype Id
-             * @description Foreign key reference to the PhenotypeObservationSet uuid (for database representation).
-             */
-            phenotype_id?: string | null;
-            /**
-             * Resolution
-             * @description The level of detail in the image.
-             */
-            resolution?: string | null;
-            /**
-             * Scale Bar
-             * @description Scale bar information, including the physical length it represents and the unit of measurement.
-             */
-            scale_bar?: string | null;
+            numeric_value: number;
+            /** @description The unit of the quantity value. */
+            unit: components["schemas"]["DevelopmentalTimeUnitEnum"];
         };
         /**
-         * ControlImageRead
-         * @description What the API returns for ControlImage, with everything beneath it.
+         * DevelopmentalTimeUnitEnum
+         * @description Units for reporting the age of fish since fertilization.
+         * @enum {string}
          */
-        ControlImageRead: {
-            /**
-             * Id
-             * @description Auto-generated integer identifier.
-             */
-            id: number;
-            /**
-             * Magnification
-             * @description The factor by which a microscope enlarges the apparent size of a subject compared to its actual size.
-             */
-            magnification?: string | null;
-            /**
-             * Phenotype Comments
-             * @description Comments about the phenotype in the control image.
-             */
-            phenotype_comments?: string | null;
-            /**
-             * Phenotype Id
-             * @description Foreign key reference to the PhenotypeObservationSet uuid (for database representation).
-             */
-            phenotype_id?: string | null;
-            /**
-             * Resolution
-             * @description The level of detail in the image.
-             */
-            resolution?: string | null;
-            /**
-             * Scale Bar
-             * @description Scale bar information, including the physical length it represents and the unit of measurement.
-             */
-            scale_bar?: string | null;
-        };
-        /**
-         * ControlInput
-         * @description What the API accepts for Control.
-         */
-        ControlInput: {
-            /**
-             * Comment
-             * @description Additional comments.
-             */
-            comment?: string | null;
-            /**
-             * Control Image
-             * @description Image associated with this control.
-             */
-            control_image?: components["schemas"]["ControlImageInput"][] | null;
-            /**
-             * Control Type
-             * @description Type of control (e.g., wildtype vs mutant, treated vs untreated).
-             */
-            control_type?: string | null;
-            /** @description The vehicle used in a control. */
-            vehicle_if_treated?: components["schemas"]["VehicleOfTransmissionInput"] | null;
-        };
-        /**
-         * ControlRead
-         * @description What the API returns for Control, with everything beneath it.
-         */
-        ControlRead: {
-            /**
-             * Comment
-             * @description Additional comments.
-             */
-            comment?: string | null;
-            /**
-             * Control Image
-             * @description Image associated with this control.
-             */
-            control_image?: components["schemas"]["ControlImageRead"][] | null;
-            /**
-             * Control Type
-             * @description Type of control (e.g., wildtype vs mutant, treated vs untreated).
-             */
-            control_type?: string | null;
-            /**
-             * Id
-             * @description Auto-generated integer identifier.
-             */
-            id: number;
-            /** @description The vehicle used in a control. */
-            vehicle_if_treated?: components["schemas"]["VehicleOfTransmissionRead"] | null;
-        };
+        DevelopmentalTimeUnitEnum: "minute" | "hour" | "day" | "week" | "month" | "year";
         /** EquivalentIdentifier */
         EquivalentIdentifier: {
             /** Description */
@@ -1222,60 +1018,119 @@ export interface components {
             label?: string | null;
         };
         /**
-         * ExperimentInput
-         * @description What the API accepts for Experiment.
+         * Experiment
+         * @description A researcher-defined collection of treatment groups within a study, including any associated controls.
          */
-        ExperimentInput: {
-            /**
-             * Control
-             * @description An observation that serves as the reference for assessing phenotypic outcome.
-             */
-            control?: components["schemas"]["ControlInput"][] | null;
-            /** @description The fish subject of the experiment. */
-            fish?: components["schemas"]["FishInput"] | null;
-            /**
-             * Rearing Condition Comment
-             * @description Comments on rearing conditions, for example, about how conditions deviated from standard parameters.
-             */
-            rearing_condition_comment?: string | null;
-            /**
-             * Standard Rearing Condition
-             * @description An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.
-             */
-            standard_rearing_condition?: boolean | null;
-        };
-        /**
-         * ExperimentRead
-         * @description What the API returns for Experiment, with everything beneath it.
-         */
-        ExperimentRead: {
-            /**
-             * Control
-             * @description An observation that serves as the reference for assessing phenotypic outcome.
-             */
-            control?: components["schemas"]["ControlRead"][] | null;
-            /**
-             * Exposure Event
-             * @description The exposure event in an experiment.
-             */
-            exposure_event?: components["schemas"]["ExposureEventRead"][] | null;
-            /** @description The fish subject of the experiment. */
-            fish?: components["schemas"]["FishRead"] | null;
+        Experiment: {
             /**
              * Id
              * @description Auto-generated integer identifier.
              */
             id: number;
             /**
-             * Rearing Condition Comment
-             * @description Comments on rearing conditions, for example, about how conditions deviated from standard parameters.
+             * Name
+             * @description Name or label of an entity.
              */
-            rearing_condition_comment?: string | null;
+            name?: string | null;
             /**
-             * Standard Rearing Condition
-             * @description An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.
+             * Treatment Groups
+             * @description A group of fish participating in the experiment.
              */
-            standard_rearing_condition?: boolean | null;
+            treatment_groups?: components["schemas"]["TreatmentGroup"][] | null;
+        };
+        /**
+         * ExperimentInput
+         * @description What the API accepts for Experiment.
+         */
+        ExperimentInput: {
+            /**
+             * Name
+             * @description Name or label of an entity.
+             */
+            name?: string | null;
+            /**
+             * Treatment Groups
+             * @description A group of fish participating in the experiment.
+             */
+            treatment_groups: components["schemas"]["TreatmentGroupInput"][];
+        };
+        /**
+         * ExperimentOut
+         * @description An experiment as its own routes return it. Within a study it is the
+         *     schema's ``Experiment``.
+         */
+        ExperimentOut: {
+            /**
+             * Edit Version
+             * @description How many saves have been made to the experiment, counting the first.
+             */
+            edit_version: number;
+            /**
+             * Id
+             * @description Auto-generated integer identifier.
+             */
+            id: number;
+            /**
+             * Name
+             * @description Name or label of an entity.
+             */
+            name?: string | null;
+            /**
+             * Treatment Groups
+             * @description A group of fish participating in the experiment.
+             */
+            treatment_groups?: components["schemas"]["TreatmentGroup"][] | null;
+        };
+        /**
+         * ExposureEvent
+         * @description An exposure of a treatment group to one or more stressors, a vehicle, or a combination of the two.
+         */
+        ExposureEvent: {
+            /**
+             * Additional Exposure Condition
+             * @description Additional information about the conditions under which exposure event occurred.
+             */
+            additional_exposure_condition?: string | null;
+            /**
+             * Comment
+             * @description Additional comments.
+             */
+            comment?: string | null;
+            /**
+             * Exposure End Stage
+             * @description The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at.
+             */
+            exposure_end_stage?: string | null;
+            /** @description The age of the fish when exposure ended. Not one earlier than the age it started at. */
+            exposure_end_time?: components["schemas"]["DevelopmentalTime"] | null;
+            /**
+             * Exposure Start Stage
+             * @description The developmental stage of fish when exposure started, as one of ZFIN's stages.
+             */
+            exposure_start_stage?: string | null;
+            /** @description The age of the fish when exposure started. */
+            exposure_start_time?: components["schemas"]["DevelopmentalTime"] | null;
+            /** @description An instance of exposure specifying the type of stressor a subject was exposed to. */
+            exposure_type?: components["schemas"]["ExposureType"] | null;
+            /**
+             * Id
+             * @description Auto-generated integer identifier.
+             */
+            id: number;
+            /** @description The regimen for the exposure. */
+            regimen?: components["schemas"]["Regimen"] | null;
+            /** @description The route of exposure. */
+            route?: components["schemas"]["ExposureRouteEnum"] | null;
+            /**
+             * Stressors
+             * @description A chemical administered to investigate its effects on the treatment group.
+             */
+            stressors?: components["schemas"]["StressorChemical"][] | null;
+            /**
+             * Vehicles
+             * @description The vehicle used in this exposure event.
+             */
+            vehicles?: components["schemas"]["Vehicle"][] | null;
         };
         /**
          * ExposureEventInput
@@ -1297,79 +1152,36 @@ export interface components {
              * @description The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at.
              */
             exposure_end_stage?: string | null;
+            /** @description The age of the fish when exposure ended. Not one earlier than the age it started at. */
+            exposure_end_time?: components["schemas"]["DevelopmentalTime"] | null;
             /**
              * Exposure Start Stage
              * @description The developmental stage of fish when exposure started, as one of ZFIN's stages.
              */
             exposure_start_stage?: string | null;
+            /** @description The age of the fish when exposure started. */
+            exposure_start_time?: components["schemas"]["DevelopmentalTime"] | null;
             /** @description An instance of exposure specifying the type of stressor a subject was exposed to. */
             exposure_type?: components["schemas"]["ExposureType"] | null;
-            /** @description The regimen for the exposure. */
-            regimen?: components["schemas"]["RegimenInput"] | null;
-            /** @description The route of exposure. */
-            route?: components["schemas"]["ExposureRouteEnum"] | null;
-            /**
-             * Stressor
-             * @description Substance, chemical or toxicant that elicits a response (a phenotype) in a subject when encountered through exposure.
-             */
-            stressor?: components["schemas"]["StressorChemicalInput"][] | null;
-            /**
-             * Vehicle
-             * @description The substance or medium used to deliver a stressor.
-             */
-            vehicle?: components["schemas"]["VehicleOfTransmissionInput"][] | null;
-        };
-        /**
-         * ExposureEventRead
-         * @description What the API returns for ExposureEvent, with everything beneath it.
-         */
-        ExposureEventRead: {
-            /**
-             * Additional Exposure Condition
-             * @description Additional information about the conditions under which exposure event occurred.
-             */
-            additional_exposure_condition?: string | null;
-            /**
-             * Comment
-             * @description Additional comments.
-             */
-            comment?: string | null;
-            /**
-             * Exposure End Stage
-             * @description The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at.
-             */
-            exposure_end_stage?: string | null;
-            /**
-             * Exposure Start Stage
-             * @description The developmental stage of fish when exposure started, as one of ZFIN's stages.
-             */
-            exposure_start_stage?: string | null;
-            /** @description An instance of exposure specifying the type of stressor a subject was exposed to. */
-            exposure_type?: components["schemas"]["ExposureTypeRead"] | null;
             /**
              * Id
-             * @description Auto-generated integer identifier.
+             * @description The saved row this entry is. Left out, a new row is created.
              */
-            id: number;
-            /**
-             * Phenotype Observation
-             * @description The phenotype observation resulting from an exposure event.
-             */
-            phenotype_observation?: components["schemas"]["PhenotypeObservationSetRead"][] | null;
+            id?: number | null;
             /** @description The regimen for the exposure. */
-            regimen?: components["schemas"]["RegimenRead"] | null;
+            regimen?: components["schemas"]["Regimen"] | null;
             /** @description The route of exposure. */
             route?: components["schemas"]["ExposureRouteEnum"] | null;
             /**
-             * Stressor
-             * @description Substance, chemical or toxicant that elicits a response (a phenotype) in a subject when encountered through exposure.
+             * Stressors
+             * @description A chemical administered to investigate its effects on the treatment group.
              */
-            stressor?: components["schemas"]["StressorChemicalRead"][] | null;
+            stressors?: components["schemas"]["StressorChemical"][] | null;
             /**
-             * Vehicle
-             * @description The substance or medium used to deliver a stressor.
+             * Vehicles
+             * @description The vehicle used in this exposure event.
              */
-            vehicle?: components["schemas"]["VehicleOfTransmissionRead"][] | null;
+            vehicles?: components["schemas"]["Vehicle"][] | null;
         };
         /**
          * ExposureRegimenTypeEnum
@@ -1400,62 +1212,15 @@ export interface components {
             term_uri: string;
         };
         /**
-         * ExposureTypeRead
-         * @description What the API returns for ExposureType, with everything beneath it.
+         * Fish
+         * @description A zebrafish line as the curator describes it: alleles on a wild-type background, plus any transient reagents injected into the embryos. The server sets fish_zfin_id and genotype_zfin_id when the fish is saved, by matching the description against ZFIN's registered records; they are absent when ZFIN has no such record.
          */
-        ExposureTypeRead: {
+        Fish: {
             /**
-             * Term Label
-             * @description The human-readable label of the ontology term.
-             */
-            term_label?: string | null;
-            /**
-             * Term Uri
-             * @description The URI of the phenotype ontology term.
-             */
-            term_uri: string;
-        };
-        /**
-         * FishInput
-         * @description What the API accepts for Fish.
-         */
-        FishInput: {
-            /**
-             * Allele
+             * Alleles
              * @description The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.
              */
-            allele?: components["schemas"]["AlleleInput"][] | null;
-            /**
-             * Background Name
-             * @description The wild-type line's name as ZFIN abbreviates it, e.g. AB, TU, TL.
-             */
-            background_name?: string | null;
-            /**
-             * Background Zfin Id
-             * @description The wild-type line the fish is kept on, as ZFIN's genotype id for that line (ZDB-GENO-…). Picked from ZFIN's wild-type lines.
-             */
-            background_zfin_id?: string | null;
-            /**
-             * Line Description
-             * @description Free text for what the structured description cannot say: a line ZFIN has not registered, or how the fish differs from the record it matched.
-             */
-            line_description?: string | null;
-            /**
-             * Transient Reagent
-             * @description The reagents injected into the embryos.
-             */
-            transient_reagent?: components["schemas"]["TransientReagentInput"][] | null;
-        };
-        /**
-         * FishRead
-         * @description What the API returns for Fish, with everything beneath it.
-         */
-        FishRead: {
-            /**
-             * Allele
-             * @description The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.
-             */
-            allele?: components["schemas"]["AlleleRead"][] | null;
+            alleles?: components["schemas"]["Allele"][] | null;
             /**
              * Background Name
              * @description The wild-type line's name as ZFIN abbreviates it, e.g. AB, TU, TL.
@@ -1477,20 +1242,46 @@ export interface components {
              */
             genotype_zfin_id?: string | null;
             /**
-             * Id
-             * @description Auto-generated integer identifier.
+             * Line Description
+             * @description Free text for what the structured description cannot say: a line ZFIN has not registered, or how the fish differs from the record it matched.
              */
-            id: number;
+            line_description?: string | null;
+            /**
+             * Transient Reagents
+             * @description The reagents injected into the embryos.
+             */
+            transient_reagents?: components["schemas"]["TransientReagent"][] | null;
+        };
+        /**
+         * FishInput
+         * @description What the API accepts for Fish.
+         */
+        FishInput: {
+            /**
+             * Alleles
+             * @description The alleles the fish carries, mutant and transgenic alike, in the order the curator gave them.
+             */
+            alleles?: components["schemas"]["Allele"][] | null;
+            /**
+             * Background Name
+             * @description The wild-type line's name as ZFIN abbreviates it, e.g. AB, TU, TL.
+             */
+            background_name?: string | null;
+            /**
+             * Background Zfin Id
+             * @description The wild-type line the fish is kept on, as ZFIN's genotype id for that line (ZDB-GENO-…). Picked from ZFIN's wild-type lines.
+             */
+            background_zfin_id?: string | null;
             /**
              * Line Description
              * @description Free text for what the structured description cannot say: a line ZFIN has not registered, or how the fish differs from the record it matched.
              */
             line_description?: string | null;
             /**
-             * Transient Reagent
+             * Transient Reagents
              * @description The reagents injected into the embryos.
              */
-            transient_reagent?: components["schemas"]["TransientReagentRead"][] | null;
+            transient_reagents?: components["schemas"]["TransientReagent"][] | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1498,10 +1289,20 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
-         * ImageInput
-         * @description What the API accepts for Image.
+         * Image
+         * @description An image recorded during an observation.
          */
-        ImageInput: {
+        Image: {
+            /**
+             * Control Images
+             * @description An image of a control group selected for visual comparison with this image.
+             */
+            control_images?: number[] | null;
+            /**
+             * Id
+             * @description Auto-generated integer identifier.
+             */
+            id: number;
             /** @description Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region. */
             image_scope?: components["schemas"]["ImageScopeEnum"] | null;
             /**
@@ -1521,15 +1322,15 @@ export interface components {
             scale_bar?: string | null;
         };
         /**
-         * ImageRead
-         * @description What the API returns for Image, with everything beneath it.
+         * ImageInput
+         * @description What the API accepts for Image.
          */
-        ImageRead: {
+        ImageInput: {
             /**
-             * Id
-             * @description Auto-generated integer identifier.
+             * Control Images
+             * @description An image of a control group selected for visual comparison with this image.
              */
-            id: number;
+            control_images?: number[] | null;
             /** @description Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region. */
             image_scope?: components["schemas"]["ImageScopeEnum"] | null;
             /**
@@ -1557,8 +1358,12 @@ export interface components {
         /**
          * ImageUpload
          * @description An image's description, sent as form fields alongside its file.
+         *
+         *     ``control_images`` is sent as a field for each image named.
          */
         ImageUpload: {
+            /** Control Images */
+            control_images?: number[] | null;
             /** File */
             file: string;
             /** @description Whether the image shows the entire organism or only a region, organ, or structure. Phenotype annotations on a partial-organism image should be limited to what is visible in the imaged region. */
@@ -1669,16 +1474,77 @@ export interface components {
             source: "nodenorm" | "local_cache";
         };
         /**
+         * Observation
+         * @description What was observed in a treatment group at a particular time: phenotypes, images or both. Its timing places it within the group's exposure history without implying a causal relationship.
+         */
+        Observation: {
+            /**
+             * Controls
+             * @description A treatment group used as a control for this observation.
+             */
+            controls?: number[] | null;
+            /**
+             * Id
+             * @description Auto-generated integer identifier.
+             */
+            id: number;
+            /**
+             * Images
+             * @description Images associated with this observation.
+             */
+            images?: components["schemas"]["Image"][] | null;
+            /**
+             * Phenotypes
+             * @description The phenotype observed.
+             */
+            phenotypes?: components["schemas"]["Phenotype"][] | null;
+            /**
+             * Stage
+             * @description The ZFIN developmental stage of the fish when the observation was made.
+             */
+            stage?: string | null;
+            /** @description The age of the fish when the observation was made. */
+            time?: components["schemas"]["DevelopmentalTime"] | null;
+        };
+        /**
+         * ObservationInput
+         * @description What the API accepts for Observation.
+         */
+        ObservationInput: {
+            /**
+             * Controls
+             * @description A treatment group used as a control for this observation.
+             */
+            controls?: number[] | null;
+            /**
+             * Id
+             * @description The saved row this entry is. Left out, a new row is created.
+             */
+            id?: number | null;
+            /**
+             * Phenotypes
+             * @description The phenotype observed.
+             */
+            phenotypes?: components["schemas"]["Phenotype"][] | null;
+            /**
+             * Stage
+             * @description The ZFIN developmental stage of the fish when the observation was made.
+             */
+            stage?: string | null;
+            /** @description The age of the fish when the observation was made. */
+            time?: components["schemas"]["DevelopmentalTime"] | null;
+        };
+        /**
          * ParentZygosityEnum
          * @description An allele's zygosity in one of the fish's parents. As ZygosityEnum, plus wild type: a parent, unlike the fish being described, may not carry the allele at all.
          * @enum {string}
          */
         ParentZygosityEnum: "unknown" | "heterozygous" | "homozygous" | "complex" | "wild_type";
         /**
-         * PhenotypeInput
-         * @description What the API accepts for Phenotype.
+         * Phenotype
+         * @description A measurable or visible trait observed in the fish.
          */
-        PhenotypeInput: {
+        Phenotype: {
             /** @description The phenotype ontology term. */
             phenotype_term_id?: components["schemas"]["PhenotypeTerm"] | null;
             /**
@@ -1688,100 +1554,12 @@ export interface components {
             prevalence?: number | null;
             /** @description The intensity of the observed phenotype. */
             severity?: components["schemas"]["SeverityEnum"] | null;
-            /**
-             * Stage
-             * @description The developmental stage of fish when the phenotype was observed, as one of ZFIN's stages.
-             */
-            stage?: string | null;
-        };
-        /**
-         * PhenotypeObservationSetInput
-         * @description What the API accepts for PhenotypeObservationSet.
-         */
-        PhenotypeObservationSetInput: {
-            /**
-             * Control Image
-             * @description Image associated with this control.
-             */
-            control_image?: components["schemas"]["ControlImageInput"][] | null;
-            /**
-             * Phenotype
-             * @description The phenotype observed.
-             */
-            phenotype?: components["schemas"]["PhenotypeInput"][] | null;
-        };
-        /**
-         * PhenotypeObservationSetRead
-         * @description What the API returns for PhenotypeObservationSet, with everything beneath it.
-         */
-        PhenotypeObservationSetRead: {
-            /**
-             * Control Image
-             * @description Image associated with this control.
-             */
-            control_image?: components["schemas"]["ControlImageRead"][] | null;
-            /**
-             * Id
-             * @description Auto-generated integer identifier.
-             */
-            id: number;
-            /**
-             * Image
-             * @description Images associated with this observation.
-             */
-            image?: components["schemas"]["ImageRead"][] | null;
-            /**
-             * Phenotype
-             * @description The phenotype observed.
-             */
-            phenotype?: components["schemas"]["PhenotypeRead"][] | null;
-        };
-        /**
-         * PhenotypeRead
-         * @description What the API returns for Phenotype, with everything beneath it.
-         */
-        PhenotypeRead: {
-            /**
-             * Id
-             * @description Auto-generated integer identifier.
-             */
-            id: number;
-            /** @description The phenotype ontology term. */
-            phenotype_term_id?: components["schemas"]["PhenotypeTermRead"] | null;
-            /**
-             * Prevalence
-             * @description The percentage of subjects exhibiting this phenotype, from 0 to 100.
-             */
-            prevalence?: number | null;
-            /** @description The intensity of the observed phenotype. */
-            severity?: components["schemas"]["SeverityEnum"] | null;
-            /**
-             * Stage
-             * @description The developmental stage of fish when the phenotype was observed, as one of ZFIN's stages.
-             */
-            stage?: string | null;
         };
         /**
          * PhenotypeTerm
          * @description A phenotype ontology term from the Zebrafish Phenotype ontology (ZP). Named by its id; the server takes its label from the ontology.
          */
         PhenotypeTerm: {
-            /**
-             * Term Label
-             * @description The human-readable label of the ontology term.
-             */
-            term_label?: string | null;
-            /**
-             * Term Uri
-             * @description The URI of the phenotype ontology term.
-             */
-            term_uri: string;
-        };
-        /**
-         * PhenotypeTermRead
-         * @description What the API returns for PhenotypeTerm, with everything beneath it.
-         */
-        PhenotypeTermRead: {
             /**
              * Term Label
              * @description The human-readable label of the ontology term.
@@ -1810,32 +1588,16 @@ export interface components {
             unit?: string | null;
         };
         /**
-         * QuantityValueRead
-         * @description What the API returns for QuantityValue, with everything beneath it.
-         */
-        QuantityValueRead: {
-            /**
-             * Numeric Value
-             * @description The numeric value of the quantity value.
-             */
-            numeric_value: number;
-            /**
-             * Unit
-             * @description The unit of the quantity value.
-             */
-            unit?: string | null;
-        };
-        /**
          * ReagentTypeEnum
          * @description The kinds of transient, sequence-targeting reagent ZFIN registers.
          * @enum {string}
          */
         ReagentTypeEnum: "morpholino" | "crispr" | "talen";
         /**
-         * RegimenInput
-         * @description What the API accepts for Regimen.
+         * Regimen
+         * @description The schedule and pattern of an exposure event.
          */
-        RegimenInput: {
+        Regimen: {
             /** @description The type of exposure regimen (e.g., continuous or repeated). */
             exposure_regimen_type?: components["schemas"]["ExposureRegimenTypeEnum"] | null;
             /** @description Individual exposure duration. */
@@ -1851,34 +1613,15 @@ export interface components {
             total_exposure_duration?: components["schemas"]["QuantityValue"] | null;
         };
         /**
-         * RegimenRead
-         * @description What the API returns for Regimen, with everything beneath it.
+         * ResearchGroup
+         * @description A named collection of users that have shared editing access.
          */
-        RegimenRead: {
-            /** @description The type of exposure regimen (e.g., continuous or repeated). */
-            exposure_regimen_type?: components["schemas"]["ExposureRegimenTypeEnum"] | null;
+        ResearchGroup: {
             /**
              * Id
              * @description Auto-generated integer identifier.
              */
             id: number;
-            /** @description Individual exposure duration. */
-            individual_exposure_duration?: components["schemas"]["QuantityValueRead"] | null;
-            /** @description Interval between individual exposures. */
-            interval_between_individual_exposures?: components["schemas"]["QuantityValueRead"] | null;
-            /**
-             * Number Of Individual Exposure
-             * @description Total number of individual exposures.
-             */
-            number_of_individual_exposure?: number | null;
-            /** @description Time between first and last individual exposure. */
-            total_exposure_duration?: components["schemas"]["QuantityValueRead"] | null;
-        };
-        /**
-         * ResearchGroupInput
-         * @description What the API accepts for ResearchGroup.
-         */
-        ResearchGroupInput: {
             /**
              * Name
              * @description Name or label of an entity.
@@ -1886,15 +1629,10 @@ export interface components {
             name: string;
         };
         /**
-         * ResearchGroupRead
-         * @description What the API returns for ResearchGroup, with everything beneath it.
+         * ResearchGroupInput
+         * @description What the API accepts for ResearchGroup.
          */
-        ResearchGroupRead: {
-            /**
-             * Id
-             * @description Auto-generated integer identifier.
-             */
-            id: number;
+        ResearchGroupInput: {
             /**
              * Name
              * @description Name or label of an entity.
@@ -1911,8 +1649,8 @@ export interface components {
          * Revision
          * @description A study as it stood after one save.
          *
-         *     The document is returned as it was stored. It was a ``StudyRead`` when it
-         *     was written, and may not match today's if the schema has changed since.
+         *     The document is returned as it was stored. It was a ``Study`` when it was
+         *     written, and may not match today's if the schema has changed since.
          */
         Revision: {
             /**
@@ -1957,10 +1695,10 @@ export interface components {
          */
         SeverityEnum: "mild" | "moderate" | "severe";
         /**
-         * StressorChemicalInput
-         * @description What the API accepts for StressorChemical.
+         * StressorChemical
+         * @description A chemical whose effects on the subject are being investigated.
          */
-        StressorChemicalInput: {
+        StressorChemical: {
             /**
              * Cas Id
              * @description CAS identifier for the chemical.
@@ -1981,10 +1719,10 @@ export interface components {
             /** @description The manufacturer or supplier of the chemical. */
             manufacturer?: components["schemas"]["ManufacturerEnum"] | null;
             /**
-             * Synonym
+             * Synonyms
              * @description Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.
              */
-            synonym?: string[] | null;
+            synonyms?: string[] | null;
             /**
              * Unrecognized Chemical Name
              * @description Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.
@@ -1997,49 +1735,52 @@ export interface components {
             unrecognized_manufacturer_name?: string | null;
         };
         /**
-         * StressorChemicalRead
-         * @description What the API returns for StressorChemical, with everything beneath it.
+         * Study
+         * @description A toxicological investigation, including the experimental conditions and phenotypic outcomes, with information provenance.
          */
-        StressorChemicalRead: {
+        Study: {
             /**
-             * Cas Id
-             * @description CAS identifier for the chemical.
+             * Annotators
+             * @description ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.
              */
-            cas_id?: string | null;
+            annotators?: string[] | null;
             /**
-             * Chemical Id
-             * @description The chemical's ChEBI identifier.
+             * Description
+             * @description A free-text summary of what the study set out to do.
              */
-            chemical_id?: string | null;
+            description?: string | null;
             /**
-             * Comment
-             * @description Additional comments.
+             * Experiments
+             * @description The experiment in a study.
              */
-            comment?: string | null;
-            /** @description The dose or concentration of the chemical to which the subject was exposed to. */
-            concentration?: components["schemas"]["QuantityValueRead"] | null;
+            experiments?: components["schemas"]["Experiment"][] | null;
             /**
              * Id
              * @description Auto-generated integer identifier.
              */
             id: number;
-            /** @description The manufacturer or supplier of the chemical. */
-            manufacturer?: components["schemas"]["ManufacturerEnum"] | null;
             /**
-             * Synonym
-             * @description Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.
+             * Lab
+             * @description ZFIN lab identifier of the laboratory that produced the study data.
              */
-            synonym?: string[] | null;
+            lab?: string | null;
             /**
-             * Unrecognized Chemical Name
-             * @description Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.
+             * Nickname
+             * @description A short working name for the study, and what it is listed under when picking a study. Required while the study has no publication identifier; no two studies in a research group may share one.
              */
-            unrecognized_chemical_name?: string | null;
+            nickname?: string | null;
             /**
-             * Unrecognized Manufacturer Name
-             * @description Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.
+             * Publication
+             * @description The persistent publication identifier (e.g., PMID, DOI) for the study. Absent while the study is unpublished, in which case its nickname identifies it instead. A PubMed id as PMID:22194820, or a DOI as DOI:10.1000/xyz123.
              */
-            unrecognized_manufacturer_name?: string | null;
+            publication?: string | null;
+            /**
+             * Research Group
+             * @description The research group the study belongs to, whose members may edit it.
+             */
+            research_group: number;
+            /** @description Whether a study is still being worked on or is ready to be seen. A draft is visible only to the members of its research group. */
+            status: components["schemas"]["StudyStatusEnum"];
         };
         /**
          * StudyInput
@@ -2075,69 +1816,18 @@ export interface components {
             status: components["schemas"]["StudyStatusEnum"];
         };
         /**
-         * StudyRead
-         * @description What the API returns for Study, with everything beneath it.
-         */
-        StudyRead: {
-            /**
-             * Annotator
-             * @description ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.
-             */
-            annotator?: string[] | null;
-            /**
-             * Description
-             * @description A free-text summary of what the study set out to do.
-             */
-            description?: string | null;
-            /**
-             * Experiment
-             * @description The experiment in a study.
-             */
-            experiment?: components["schemas"]["ExperimentRead"][] | null;
-            /**
-             * Id
-             * @description Auto-generated integer identifier.
-             */
-            id: number;
-            /**
-             * Lab
-             * @description ZFIN lab identifier of the laboratory that produced the study data.
-             */
-            lab?: string | null;
-            /**
-             * Nickname
-             * @description A short working name for the study, and what it is listed under when picking a study. Required while the study has no publication identifier; no two studies in a research group may share one.
-             */
-            nickname?: string | null;
-            /**
-             * Publication
-             * @description The persistent publication identifier (e.g., PMID, DOI) for the study. Absent while the study is unpublished, in which case its nickname identifies it instead. A PubMed id as PMID:22194820, or a DOI as DOI:10.1000/xyz123.
-             */
-            publication?: string | null;
-            /**
-             * Research Group
-             * @description The research group the study belongs to, whose members may edit it.
-             */
-            research_group: number;
-            /** @description Whether a study is still being worked on or is ready to be seen. A draft is visible only to the members of its research group. */
-            status: components["schemas"]["StudyStatusEnum"];
-        };
-        /**
          * StudyStatusEnum
          * @description An enumeration of how far along a study is.
          * @enum {string}
          */
         StudyStatusEnum: "draft" | "published";
-        /**
-         * StudySummary
-         * @description What the API returns for Study alone, without the next level.
-         */
+        /** StudySummary */
         StudySummary: {
             /**
-             * Annotator
+             * Annotators
              * @description ORCID identifiers of the people who entered the study's data: everyone who has saved the study or anything in it.
              */
-            annotator?: string[] | null;
+            annotators?: string[] | null;
             /**
              * Description
              * @description A free-text summary of what the study set out to do.
@@ -2193,7 +1883,7 @@ export interface components {
         TankEntryOut: {
             /** Created At */
             created_at: string | null;
-            fish: components["schemas"]["FishRead"];
+            fish: components["schemas"]["Fish"];
             /** Id */
             id: number;
             /** Nickname */
@@ -2202,10 +1892,10 @@ export interface components {
             updated_at: string | null;
         };
         /**
-         * TransientReagentInput
-         * @description What the API accepts for TransientReagent.
+         * TransientReagent
+         * @description A sequence-targeting reagent injected into the embryos (a morpholino, CRISPR or TALEN). Transient and not heritable, so part of the fish and not of its genotype. Dose and injection stage belong to the experiment.
          */
-        TransientReagentInput: {
+        TransientReagent: {
             /**
              * Affected Gene Symbol
              * @description The symbol of the gene the allele affects, e.g. fgf8a.
@@ -2230,37 +1920,74 @@ export interface components {
             reagent_zfin_id?: string | null;
         };
         /**
-         * TransientReagentRead
-         * @description What the API returns for TransientReagent, with everything beneath it.
+         * TreatmentGroup
+         * @description A group of fish studied together under the same experimental conditions. A treatment group may serve as a control and may receive no exposure.
          */
-        TransientReagentRead: {
+        TreatmentGroup: {
+            /** @description The control role of the treatment group, if any. */
+            control_type?: components["schemas"]["ControlTypeEnum"] | null;
             /**
-             * Affected Gene Symbol
-             * @description The symbol of the gene the allele affects, e.g. fgf8a.
+             * Exposures
+             * @description An exposure event in the history of the treatment group.
              */
-            affected_gene_symbol?: string | null;
-            /**
-             * Affected Gene Zfin Id
-             * @description ZFIN's id for the gene the allele affects (ZDB-GENE-…); for a transgenic insertion, the construct's driver or reporter gene when ZFIN records one.
-             */
-            affected_gene_zfin_id?: string | null;
+            exposures?: components["schemas"]["ExposureEvent"][] | null;
+            /** @description The fish line or genotype. */
+            fish?: components["schemas"]["Fish"] | null;
             /**
              * Id
              * @description Auto-generated integer identifier.
              */
             id: number;
             /**
-             * Reagent Symbol
-             * @description The reagent's name as ZFIN writes it, e.g. MO1-fgf8a.
+             * Observations
+             * @description What was observed in the treatment group at a particular time.
              */
-            reagent_symbol: string;
-            /** @description What kind of reagent it is. */
-            reagent_type?: components["schemas"]["ReagentTypeEnum"] | null;
+            observations?: components["schemas"]["Observation"][] | null;
             /**
-             * Reagent Zfin Id
-             * @description ZFIN's id for the reagent (ZDB-MRPHLNO-, ZDB-CRISPR- or ZDB-TALEN-…).
+             * Rearing Condition Comment
+             * @description Comments on rearing conditions, for example, about how conditions deviated from standard parameters.
              */
-            reagent_zfin_id?: string | null;
+            rearing_condition_comment?: string | null;
+            /**
+             * Standard Rearing Condition
+             * @description An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.
+             */
+            standard_rearing_condition?: boolean | null;
+        };
+        /**
+         * TreatmentGroupInput
+         * @description What the API accepts for TreatmentGroup.
+         */
+        TreatmentGroupInput: {
+            /** @description The control role of the treatment group, if any. */
+            control_type?: components["schemas"]["ControlTypeEnum"] | null;
+            /**
+             * Exposures
+             * @description An exposure event in the history of the treatment group.
+             */
+            exposures: components["schemas"]["ExposureEventInput"][];
+            /** @description The fish line or genotype. */
+            fish?: components["schemas"]["FishInput"] | null;
+            /**
+             * Id
+             * @description The saved row this entry is. Left out or below zero, a new row is created; below zero, it is a key the rest of the request can refer to the row by.
+             */
+            id?: number | null;
+            /**
+             * Observations
+             * @description What was observed in the treatment group at a particular time.
+             */
+            observations: components["schemas"]["ObservationInput"][];
+            /**
+             * Rearing Condition Comment
+             * @description Comments on rearing conditions, for example, about how conditions deviated from standard parameters.
+             */
+            rearing_condition_comment?: string | null;
+            /**
+             * Standard Rearing Condition
+             * @description An indication of whether the subject was maintained under standard conditions, which are the established, consistent environmental and husbandry parameters (such as temperature, lighting, diet, and housing) designed to minimize variability and ensure reproducibility in experiments.
+             */
+            standard_rearing_condition?: boolean | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -2276,22 +2003,10 @@ export interface components {
             type: string;
         };
         /**
-         * VehicleEnum
-         * @description An enumeration of vehicles used to deliver stressors in exposure events.
-         * @enum {string}
+         * Vehicle
+         * @description A substance or medium used to deliver a stressor or administered on its own.
          */
-        VehicleEnum: "acetone" | "acetonitrile" | "bsa" | "butanone_mek" | "cyclodextrin_hpbcd" | "dimethyl_formamide" | "dmso" | "embryonic_media" | "ethanol" | "glycerol" | "isopropanol" | "methanol" | "methylcellulose" | "pbs" | "polyethylene_glycol" | "propylene_glycol" | "solketal" | "water" | "other_not_listed";
-        /** VehicleInfo */
-        VehicleInfo: {
-            /** Found */
-            found: boolean;
-            result?: components["schemas"]["NormResult"] | null;
-        };
-        /**
-         * VehicleOfTransmissionInput
-         * @description What the API accepts for VehicleOfTransmission.
-         */
-        VehicleOfTransmissionInput: {
+        Vehicle: {
             /**
              * Cas Id
              * @description CAS identifier for the chemical.
@@ -2312,10 +2027,10 @@ export interface components {
             /** @description The manufacturer or supplier of the chemical. */
             manufacturer?: components["schemas"]["ManufacturerEnum"] | null;
             /**
-             * Synonym
+             * Synonyms
              * @description Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.
              */
-            synonym?: string[] | null;
+            synonyms?: string[] | null;
             /**
              * Unrecognized Chemical Name
              * @description Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.
@@ -2330,51 +2045,16 @@ export interface components {
             vehicle_type: components["schemas"]["VehicleEnum"];
         };
         /**
-         * VehicleOfTransmissionRead
-         * @description What the API returns for VehicleOfTransmission, with everything beneath it.
+         * VehicleEnum
+         * @description An enumeration of vehicles used to deliver stressors in exposure events.
+         * @enum {string}
          */
-        VehicleOfTransmissionRead: {
-            /**
-             * Cas Id
-             * @description CAS identifier for the chemical.
-             */
-            cas_id?: string | null;
-            /**
-             * Chemical Id
-             * @description The chemical's ChEBI identifier.
-             */
-            chemical_id?: string | null;
-            /**
-             * Comment
-             * @description Additional comments.
-             */
-            comment?: string | null;
-            /** @description The dose or concentration of the chemical to which the subject was exposed to. */
-            concentration?: components["schemas"]["QuantityValueRead"] | null;
-            /**
-             * Id
-             * @description Auto-generated integer identifier.
-             */
-            id: number;
-            /** @description The manufacturer or supplier of the chemical. */
-            manufacturer?: components["schemas"]["ManufacturerEnum"] | null;
-            /**
-             * Synonym
-             * @description Human-readable name(s) for the chemical (non-CURIE), used for display and search. The canonical identity is chemical_id.
-             */
-            synonym?: string[] | null;
-            /**
-             * Unrecognized Chemical Name
-             * @description Free-text name for a chemical or vehicle that could not be resolved to a standardized identifier.
-             */
-            unrecognized_chemical_name?: string | null;
-            /**
-             * Unrecognized Manufacturer Name
-             * @description Free-text name for a manufacturer or supplier that is not in the controlled ManufacturerEnum list.
-             */
-            unrecognized_manufacturer_name?: string | null;
-            /** @description The type of vehicle used to deliver a stressor, drawn from a controlled vocabulary. */
-            vehicle_type: components["schemas"]["VehicleEnum"];
+        VehicleEnum: "acetone" | "acetonitrile" | "bsa" | "butanone_mek" | "cyclodextrin_hpbcd" | "dimethyl_formamide" | "dmso" | "embryonic_media" | "ethanol" | "glycerol" | "isopropanol" | "methanol" | "methylcellulose" | "pbs" | "polyethylene_glycol" | "propylene_glycol" | "solketal" | "water" | "other_not_listed";
+        /** VehicleInfo */
+        VehicleInfo: {
+            /** Found */
+            found: boolean;
+            result?: components["schemas"]["NormResult"] | null;
         };
         /** ZfinAlleleOut */
         ZfinAlleleOut: {
@@ -2601,30 +2281,28 @@ export interface components {
     headers: never;
     pathItems: never;
 }
-export type AlleleInput = components['schemas']['AlleleInput'];
-export type AlleleRead = components['schemas']['AlleleRead'];
+export type Allele = components['schemas']['Allele'];
 export type BodyDevLoginAuthDevLoginPost = components['schemas']['Body_dev_login_auth_dev_login_post'];
 export type CabinetEntryIn = components['schemas']['CabinetEntryIn'];
 export type CabinetEntryOut = components['schemas']['CabinetEntryOut'];
 export type CabinetEntryPatch = components['schemas']['CabinetEntryPatch'];
-export type ControlImageInput = components['schemas']['ControlImageInput'];
-export type ControlImageRead = components['schemas']['ControlImageRead'];
-export type ControlInput = components['schemas']['ControlInput'];
-export type ControlRead = components['schemas']['ControlRead'];
+export type ControlTypeEnum = components['schemas']['ControlTypeEnum'];
+export type DevelopmentalTime = components['schemas']['DevelopmentalTime'];
+export type DevelopmentalTimeUnitEnum = components['schemas']['DevelopmentalTimeUnitEnum'];
 export type EquivalentIdentifier = components['schemas']['EquivalentIdentifier'];
+export type Experiment = components['schemas']['Experiment'];
 export type ExperimentInput = components['schemas']['ExperimentInput'];
-export type ExperimentRead = components['schemas']['ExperimentRead'];
+export type ExperimentOut = components['schemas']['ExperimentOut'];
+export type ExposureEvent = components['schemas']['ExposureEvent'];
 export type ExposureEventInput = components['schemas']['ExposureEventInput'];
-export type ExposureEventRead = components['schemas']['ExposureEventRead'];
 export type ExposureRegimenTypeEnum = components['schemas']['ExposureRegimenTypeEnum'];
 export type ExposureRouteEnum = components['schemas']['ExposureRouteEnum'];
 export type ExposureType = components['schemas']['ExposureType'];
-export type ExposureTypeRead = components['schemas']['ExposureTypeRead'];
+export type Fish = components['schemas']['Fish'];
 export type FishInput = components['schemas']['FishInput'];
-export type FishRead = components['schemas']['FishRead'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
+export type Image = components['schemas']['Image'];
 export type ImageInput = components['schemas']['ImageInput'];
-export type ImageRead = components['schemas']['ImageRead'];
 export type ImageScopeEnum = components['schemas']['ImageScopeEnum'];
 export type ImageUpload = components['schemas']['ImageUpload'];
 export type ManufacturerEnum = components['schemas']['ManufacturerEnum'];
@@ -2634,41 +2312,36 @@ export type MemberPatch = components['schemas']['MemberPatch'];
 export type NormResult = components['schemas']['NormResult'];
 export type NormalizeRequest = components['schemas']['NormalizeRequest'];
 export type NormalizeResponse = components['schemas']['NormalizeResponse'];
+export type Observation = components['schemas']['Observation'];
+export type ObservationInput = components['schemas']['ObservationInput'];
 export type ParentZygosityEnum = components['schemas']['ParentZygosityEnum'];
-export type PhenotypeInput = components['schemas']['PhenotypeInput'];
-export type PhenotypeObservationSetInput = components['schemas']['PhenotypeObservationSetInput'];
-export type PhenotypeObservationSetRead = components['schemas']['PhenotypeObservationSetRead'];
-export type PhenotypeRead = components['schemas']['PhenotypeRead'];
+export type Phenotype = components['schemas']['Phenotype'];
 export type PhenotypeTerm = components['schemas']['PhenotypeTerm'];
-export type PhenotypeTermRead = components['schemas']['PhenotypeTermRead'];
 export type QuantityValue = components['schemas']['QuantityValue'];
-export type QuantityValueRead = components['schemas']['QuantityValueRead'];
 export type ReagentTypeEnum = components['schemas']['ReagentTypeEnum'];
-export type RegimenInput = components['schemas']['RegimenInput'];
-export type RegimenRead = components['schemas']['RegimenRead'];
+export type Regimen = components['schemas']['Regimen'];
+export type ResearchGroup = components['schemas']['ResearchGroup'];
 export type ResearchGroupInput = components['schemas']['ResearchGroupInput'];
-export type ResearchGroupRead = components['schemas']['ResearchGroupRead'];
 export type ResearchGroupRoleEnum = components['schemas']['ResearchGroupRoleEnum'];
 export type Revision = components['schemas']['Revision'];
 export type RevisionSummary = components['schemas']['RevisionSummary'];
 export type SequenceAlterationTypeEnum = components['schemas']['SequenceAlterationTypeEnum'];
 export type SeverityEnum = components['schemas']['SeverityEnum'];
-export type StressorChemicalInput = components['schemas']['StressorChemicalInput'];
-export type StressorChemicalRead = components['schemas']['StressorChemicalRead'];
+export type StressorChemical = components['schemas']['StressorChemical'];
+export type Study = components['schemas']['Study'];
 export type StudyInput = components['schemas']['StudyInput'];
-export type StudyRead = components['schemas']['StudyRead'];
 export type StudyStatusEnum = components['schemas']['StudyStatusEnum'];
 export type StudySummary = components['schemas']['StudySummary'];
 export type Suggestion = components['schemas']['Suggestion'];
 export type TankEntryIn = components['schemas']['TankEntryIn'];
 export type TankEntryOut = components['schemas']['TankEntryOut'];
-export type TransientReagentInput = components['schemas']['TransientReagentInput'];
-export type TransientReagentRead = components['schemas']['TransientReagentRead'];
+export type TransientReagent = components['schemas']['TransientReagent'];
+export type TreatmentGroup = components['schemas']['TreatmentGroup'];
+export type TreatmentGroupInput = components['schemas']['TreatmentGroupInput'];
 export type ValidationError = components['schemas']['ValidationError'];
+export type Vehicle = components['schemas']['Vehicle'];
 export type VehicleEnum = components['schemas']['VehicleEnum'];
 export type VehicleInfo = components['schemas']['VehicleInfo'];
-export type VehicleOfTransmissionInput = components['schemas']['VehicleOfTransmissionInput'];
-export type VehicleOfTransmissionRead = components['schemas']['VehicleOfTransmissionRead'];
 export type ZfinAlleleOut = components['schemas']['ZfinAlleleOut'];
 export type ZfinAlleleSearchOut = components['schemas']['ZfinAlleleSearchOut'];
 export type ZfinBackgroundOut = components['schemas']['ZfinBackgroundOut'];
@@ -2837,7 +2510,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExperimentRead"];
+                    "application/json": components["schemas"]["ExperimentOut"];
                 };
             };
             /** @description Validation Error */
@@ -2854,7 +2527,10 @@ export interface operations {
     replace_experiment_api_experiments__experiment_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The `edit_version` the experiment was last read with. */
+                "If-Experiment-Version": number;
+            };
             path: {
                 experiment_id: number;
             };
@@ -2874,8 +2550,22 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExperimentRead"];
+                    "application/json": components["schemas"]["ExperimentOut"];
                 };
+            };
+            /** @description The save would delete an image (`images_would_be_deleted`) or leave one paired with an image it may not be compared against (`control_pairing_invalid`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The experiment has been saved since that version was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2885,13 +2575,23 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description The request has no `If-Experiment-Version` header. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
     delete_experiment_api_experiments__experiment_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The `edit_version` the experiment was last read with. */
+                "If-Experiment-Version": number;
+            };
             path: {
                 experiment_id: number;
             };
@@ -2908,139 +2608,8 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_exposure_api_experiments__experiment_id__exposures_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                experiment_id: number;
-            };
-            cookie?: {
-                zapp_orcid_auth?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExposureEventInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExposureEventRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_exposure_api_exposures__exposure_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                exposure_id: number;
-            };
-            cookie?: {
-                zapp_orcid_auth?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExposureEventRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    replace_exposure_api_exposures__exposure_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                exposure_id: number;
-            };
-            cookie?: {
-                zapp_orcid_auth?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExposureEventInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExposureEventRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_exposure_api_exposures__exposure_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                exposure_id: number;
-            };
-            cookie?: {
-                zapp_orcid_auth?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
+            /** @description The experiment has been saved since that version was read. */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3055,42 +2624,12 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-        };
-    };
-    create_observation_api_exposures__exposure_id__observations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                exposure_id: number;
-            };
-            cookie?: {
-                zapp_orcid_auth?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PhenotypeObservationSetInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
+            /** @description The request has no `If-Experiment-Version` header. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["PhenotypeObservationSetRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
@@ -3150,7 +2689,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImageRead"];
+                    "application/json": components["schemas"]["Image"];
                 };
             };
             /** @description Validation Error */
@@ -3166,7 +2705,10 @@ export interface operations {
     };
     delete_image_api_images__image_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Unpair the images shown beside this one, and delete it. */
+                remove_references?: boolean;
+            };
             header?: never;
             path: {
                 image_id: number;
@@ -3184,102 +2726,8 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_observation_api_observations__observation_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                observation_id: number;
-            };
-            cookie?: {
-                zapp_orcid_auth?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PhenotypeObservationSetRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    replace_observation_api_observations__observation_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                observation_id: number;
-            };
-            cookie?: {
-                zapp_orcid_auth?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PhenotypeObservationSetInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PhenotypeObservationSetRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_observation_api_observations__observation_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                observation_id: number;
-            };
-            cookie?: {
-                zapp_orcid_auth?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
+            /** @description Other images are paired with this one (`image_referenced`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3319,7 +2767,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImageRead"];
+                    "application/json": components["schemas"]["Image"];
                 };
             };
             /** @description Validation Error */
@@ -3350,7 +2798,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ResearchGroupRead"][];
+                    "application/json": components["schemas"]["ResearchGroup"][];
                 };
             };
             /** @description Validation Error */
@@ -3385,7 +2833,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ResearchGroupRead"];
+                    "application/json": components["schemas"]["ResearchGroup"];
                 };
             };
             /** @description Validation Error */
@@ -3418,7 +2866,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ResearchGroupRead"];
+                    "application/json": components["schemas"]["ResearchGroup"];
                 };
             };
             /** @description Validation Error */
@@ -3944,7 +3392,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StudyRead"];
+                    "application/json": components["schemas"]["Study"];
                 };
             };
             /** @description Validation Error */
@@ -3977,7 +3425,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StudyRead"];
+                    "application/json": components["schemas"]["Study"];
                 };
             };
             /** @description Validation Error */
@@ -4014,7 +3462,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StudyRead"];
+                    "application/json": components["schemas"]["Study"];
                 };
             };
             /** @description Validation Error */
@@ -4082,7 +3530,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExperimentRead"];
+                    "application/json": components["schemas"]["ExperimentOut"];
                 };
             };
             /** @description Validation Error */
