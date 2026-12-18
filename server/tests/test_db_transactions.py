@@ -5,6 +5,7 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
+from threading import Barrier
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,12 +13,15 @@ from sqlalchemy import Engine, event
 from support import (
     CURATOR,
     OUTSIDER,
+    as_body,
     as_seen,
     body,
     collection_url,
     in_study,
+    item_url,
     make_group,
     make_tree,
+    put_experiment,
     signin,
 )
 
@@ -232,3 +236,114 @@ def test_saves_made_at_once_take_turns(
         for version in range(1, 10):
             document = client.get(f"/api/studies/{study}/revisions/{version}").json()["document"]
             assert len(document["experiments"]) == version - 1
+
+
+@pytest.fixture
+def patient(settings: AppSettings, new_engine: Callable[..., Engine]) -> Iterator[TestClient]:
+    """A client of a database that waits for a held lock."""
+    with TestClient(create_app(settings, new_engine())) as client:
+        signin(client, CURATOR)
+        yield client
+
+
+def at_once[Result](*calls: Callable[[], Result]) -> list[Result]:
+    """Make the calls together, each in a thread of its own."""
+    start = Barrier(len(calls))
+
+    def run(call: Callable[[], Result]) -> Result:
+        start.wait()
+        return call()
+
+    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
+        return list(pool.map(run, calls))
+
+
+def test_of_two_editors_of_one_experiment_the_second_is_told(patient: TestClient) -> None:
+    tree = make_tree(patient, make_group(patient, "Test Lab"))
+    study, read = tree["Study"]["id"], tree["Experiment"]
+    history = patient.get(f"/api/studies/{study}/revisions").json()
+
+    def rename(name: str) -> Callable[[], tuple[str, int, dict]]:
+        def save() -> tuple[str, int, dict]:
+            res = put_experiment(patient, read, as_body("Experiment", read) | {"name": name})
+            return name, res.status_code, res.json()
+
+        return save
+
+    answers = at_once(*(rename(f"Editor {n}") for n in range(6)))
+
+    [(name, _, saved)] = [answer for answer in answers if answer[1] == 200]
+    assert (saved["name"], saved["edit_version"]) == (name, 2)
+    late = [answer for answer in answers if answer[1] != 200]
+    assert [(status, told) for _, status, told in late] == [
+        (412, {"detail": {"code": "edit_version_stale"}})
+    ] * 5
+    assert patient.get(item_url("Experiment", read["id"])).json() == saved
+    assert len(patient.get(f"/api/studies/{study}/revisions").json()) == len(history) + 1
+
+
+def test_editors_of_two_experiments_of_one_study_both_save(patient: TestClient) -> None:
+    group = make_group(patient, "Test Lab")
+    study = patient.post("/api/studies", json=body("Study", group)).json()["id"]
+    url = collection_url("Experiment", study)
+    read = [patient.post(url, json=body("Experiment", group)).json() for _ in range(2)]
+    history = patient.get(f"/api/studies/{study}/revisions").json()
+
+    def rename(experiment: dict) -> Callable[[], dict]:
+        def save() -> dict:
+            sent = as_body("Experiment", experiment) | {"name": f"Edited {experiment['id']}"}
+            res = put_experiment(patient, experiment, sent)
+            assert res.status_code == 200, res.text
+            return res.json()
+
+        return save
+
+    saved = at_once(*map(rename, read))
+
+    # Each is answered with its own experiment as it saved it.
+    assert [(e["id"], e["name"], e["edit_version"]) for e in saved] == [
+        (e["id"], f"Edited {e['id']}", 2) for e in read
+    ]
+    assert patient.get(f"/api/studies/{study}").json()["experiments"] == [
+        in_study(e) for e in saved
+    ]
+    # Each save is a revision of its own: the first holds one edit, the next both.
+    revisions = patient.get(f"/api/studies/{study}/revisions").json()
+    earlier, later = [revision["version"] for revision in revisions[len(history) :]]
+    assert later == earlier + 1
+
+    def names(version: int) -> list[str | None]:
+        document = patient.get(f"/api/studies/{study}/revisions/{version}").json()["document"]
+        return [experiment["name"] for experiment in document["experiments"]]
+
+    edited = [e["name"] for e in saved]
+    assert sorted(n for n in names(earlier) if n in edited) in ([edited[0]], [edited[1]])
+    assert names(later) == edited
+
+
+def test_a_read_during_saves_gives_a_version_with_what_that_save_stored(
+    patient: TestClient,
+) -> None:
+    tree = make_tree(patient, make_group(patient, "Test Lab"))
+    url = item_url("Experiment", tree["Experiment"]["id"])
+    held = len(tree["Experiment"]["treatment_groups"])
+
+    def save() -> list[int]:
+        """Add a group a save, so the version says how many there are."""
+        versions = []
+        for _ in range(6):
+            read = patient.get(url).json()
+            sent = as_body("Experiment", read)
+            sent["treatment_groups"].append({"exposures": [], "observations": []})
+            versions.append(put_experiment(patient, read, sent).json()["edit_version"])
+        return versions
+
+    def reads() -> list[tuple[int, int]]:
+        seen = [patient.get(url).json() for _ in range(40)]
+        return [(e["edit_version"], len(e["treatment_groups"])) for e in seen]
+
+    saved, *read = at_once(save, reads, reads, reads)
+
+    assert saved == [2, 3, 4, 5, 6, 7]
+    for version, groups in (pair for seen in read for pair in seen):
+        assert groups == held + version - 1

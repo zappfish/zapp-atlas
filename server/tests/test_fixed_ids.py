@@ -8,7 +8,7 @@ import yaml
 from fastapi.testclient import TestClient
 from fixed_ids import EXPERIMENTS, FixtureIds, load_experiment
 from pydantic import ValidationError
-from support import body, collection_url, in_study, item_url
+from support import as_body, body, collection_url, in_study, item_url, put_experiment
 
 from zapp_atlas.api.errors import SchemaRuleViolation
 
@@ -201,3 +201,33 @@ def test_a_fixture_is_held_to_the_rules_of_a_request(
     assert client.get(f"/api/studies/{study_id}").json() == before
     assert client.get(f"/api/studies/{study_id}/revisions").json() == history
     assert client.get(item_url("Experiment", 1)).status_code == 404
+
+
+def test_a_fixture_is_edited_by_the_ids_it_gave(client: TestClient, study_id: int) -> None:
+    load_experiment(client, study_id, SOURCE)
+    saved = client.get(item_url("Experiment", 1)).json()
+    sent = as_body("Experiment", saved)
+    control, dosed_group = sent["treatment_groups"]
+    # A second dose with no id, between the two that have one, and the order turned round.
+    another = {"exposures": [{}], "observations": [{"controls": [101]}, {}]}
+    sent["treatment_groups"] = [dosed_group, another, control]
+
+    res = put_experiment(client, saved, sent)
+
+    assert res.status_code == 200, res.text
+    assert res.json()["edit_version"] == 2
+    kept, added, kept_control = client.get(item_url("Experiment", 1)).json()["treatment_groups"]
+    assert (kept["id"], kept_control["id"]) == (102, 101)
+    assert [row["id"] for row in kept["exposures"]] == [301]
+    assert [(row["id"], row["controls"]) for row in kept["observations"]] == [(201, [101])]
+    # What had no id is numbered past everything the fixture numbered.
+    assert added["id"] > 102
+    assert added["exposures"][0]["id"] > 301
+    first, second = added["observations"]
+    assert 201 < first["id"] < second["id"]
+    assert (first["controls"], second["controls"]) == ([101], [])
+
+    # The ids are this experiment's: another cannot be created with them.
+    again = client.post(collection_url("Experiment", study_id), json=sent)
+    assert again.status_code == 422
+    assert again.json()["detail"][0]["loc"] == ["body", "treatment_groups", 0, "id"]

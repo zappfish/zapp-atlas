@@ -82,7 +82,20 @@ def read_experiment(experiment: Readable) -> Experiment:
     return experiment
 
 
-@router.put("/experiments/{experiment_id}", response_model=ExperimentOut, responses=PRECONDITIONS)
+@router.put(
+    "/experiments/{experiment_id}",
+    response_model=ExperimentOut,
+    responses={
+        **PRECONDITIONS,
+        status.HTTP_409_CONFLICT: {
+            "description": (
+                "The save would delete an image (`images_would_be_deleted`) or leave one"
+                " paired with an image it may not be compared against"
+                " (`control_pairing_invalid`)."
+            )
+        },
+    },
+)
 def replace_experiment(
     experiment: AsSeen, body: models.ExperimentInput, identity: SignedIn, session: SessionDep
 ) -> ExperimentOut:

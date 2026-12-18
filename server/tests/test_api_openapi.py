@@ -38,3 +38,13 @@ def test_a_field_is_published_under_its_slots_name() -> None:
     for name, schema in schemas.items():
         hidden = {slot.attribute for _, slot in kept_elsewhere} & set(schema.get("properties", ()))
         assert not hidden, name
+
+
+def test_an_experiments_writes_say_which_version_they_take() -> None:
+    item = json.loads(openapi_document())["paths"]["/api/experiments/{experiment_id}"]
+    for method in ("put", "delete"):
+        [header] = [p for p in item[method]["parameters"] if p["in"] == "header"]
+        assert (header["name"], header["required"]) == ("If-Experiment-Version", True)
+        assert {"412", "428"} <= set(item[method]["responses"])
+    assert "409" in item["put"]["responses"]
+    assert all(p["in"] != "header" for p in item["get"]["parameters"])
