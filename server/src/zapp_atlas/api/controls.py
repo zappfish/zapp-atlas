@@ -31,23 +31,27 @@ from zapp_atlas.schema.sqla import (
 )
 
 
-def link_controls(_session: Session, experiment: Experiment, body: models.ExperimentInput) -> None:
+def link_controls(session: Session, experiment: Experiment, body: models.ExperimentInput) -> None:
     """Give each observation of a stored experiment the controls its entry names.
 
     ``experiment`` holds a row for each entry of ``body``, in the same order.
     """
     declared = _declared(body)
-    for at_group, (group, entry) in enumerate(
-        zip(experiment.treatment_groups, body.treatment_groups, strict=True)
-    ):
-        for at_observation, (observation, observed) in enumerate(
-            zip(group.observations, entry.observations, strict=True)
+    # Nothing is flushed while the links an observation has are read. A flush
+    # would delete a group the body leaves out, the links to it would then
+    # not be found, and they would be left in the database.
+    with session.no_autoflush:
+        for at_group, (group, entry) in enumerate(
+            zip(experiment.treatment_groups, body.treatment_groups, strict=True)
         ):
-            named = observed.controls or []
-            loc = ("treatment_groups", at_group, "observations", at_observation, "controls")
-            _check(body, declared, at_group, named, loc)
-            observation.controls = [experiment.treatment_groups[declared[key]] for key in named]
-    _keep_pairings(experiment)
+            for at_observation, (observation, observed) in enumerate(
+                zip(group.observations, entry.observations, strict=True)
+            ):
+                named = observed.controls or []
+                loc = ("treatment_groups", at_group, "observations", at_observation, "controls")
+                _check(body, declared, at_group, named, loc)
+                observation.controls = [experiment.treatment_groups[declared[key]] for key in named]
+        _keep_pairings(experiment)
 
 
 def may_pair(observation: Observation, group: TreatmentGroup | None) -> bool:

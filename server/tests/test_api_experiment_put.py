@@ -11,6 +11,7 @@ from collections.abc import Callable
 import pytest
 from doses import CONTROL, age, dose_response, dosed, untreated
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from support import (
     PNG,
     as_body,
@@ -22,6 +23,8 @@ from support import (
     upload,
 )
 from test_api_controls import ids_in
+
+from zapp_atlas.schema.sqla import ObservationControls
 
 
 @pytest.fixture
@@ -179,6 +182,39 @@ def test_a_new_control_and_a_saved_one_are_named_together(client: TestClient, sa
     assert observations[0]["controls"] == [control["id"], vehicle["id"]]
     assert observations[1]["controls"] == [control["id"]]
     assert all(found > 0 for found in ids_in(res.json()))
+
+
+def links(client: TestClient) -> list[tuple[int, int]]:
+    """Every observation and control the database holds linked, as it is stored."""
+    with client.app_state["session_factory"]() as session:
+        rows = session.execute(select(ObservationControls)).scalars().all()
+    return sorted((row.Observation_id, row.controls_id) for row in rows)
+
+
+def test_a_control_can_be_removed_once_nothing_names_it(client: TestClient, saved: dict) -> None:
+    first, second, control = saved["treatment_groups"]
+    observations = [o["id"] for group in (first, second) for o in group["observations"]]
+    assert links(client) == [(observation, control["id"]) for observation in observations]
+    sent = as_body("Experiment", saved)
+    # Every observation is compared against a new control, and the old one goes.
+    for group in sent["treatment_groups"][:2]:
+        for observation in group["observations"]:
+            observation["controls"] = [-3]
+    sent["treatment_groups"][2] = untreated() | {"id": -3}
+
+    res = put_experiment(client, saved, sent)
+
+    assert res.status_code == 200, res.text
+    *_, replacement = res.json()["treatment_groups"]
+    assert replacement["id"] > control["id"]
+    # No link to the group that is gone is left behind.
+    assert links(client) == sorted(
+        [(observation, replacement["id"]) for observation in observations]
+    )
+
+    deleted = client.delete(item_url("Experiment", saved["id"]), headers=as_seen(res.json()))
+    assert deleted.status_code == 204
+    assert links(client) == []
 
 
 def test_controls_a_body_leaves_out_are_cleared(client: TestClient, saved: dict) -> None:
