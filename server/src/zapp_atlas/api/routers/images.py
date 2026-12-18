@@ -13,7 +13,7 @@ from fastapi.responses import RedirectResponse
 from zapp_atlas.api.authz import SignedIn
 from zapp_atlas.api.deps import SessionDep, SettingsDep, StorageDep
 from zapp_atlas.api.resources import readable, writable
-from zapp_atlas.api.services import levels
+from zapp_atlas.api.services import study_tree
 from zapp_atlas.schema import models
 from zapp_atlas.schema.sqla import Image, Observation
 
@@ -80,14 +80,14 @@ async def upload_image(
         )
 
     body = models.ImageInput.model_validate(upload.model_dump(exclude={"file"}))
-    image = levels.create(session, "Image", body, parent=parent, by=identity)
-    storage.put(levels.image_key(image.id), data, kind)
+    image = study_tree.create(session, "Image", body, parent=parent, by=identity)
+    storage.put(study_tree.image_key(image.id), data, kind)
     return image
 
 
 @router.get("/images/{image_id}")
 def fetch_image(image: Readable, storage: StorageDep) -> Response:
-    key = levels.image_key(image.id)
+    key = study_tree.image_key(image.id)
     url = storage.url_for(key)
     if url:
         return RedirectResponse(url=url, status_code=status.HTTP_302_FOUND)
@@ -102,11 +102,11 @@ def fetch_image(image: Readable, storage: StorageDep) -> Response:
 def replace_image(
     image: Writable, body: models.ImageInput, identity: SignedIn, session: SessionDep
 ) -> Image:
-    return levels.replace(session, "Image", image, body, by=identity)
+    return study_tree.replace(session, "Image", image, body, by=identity)
 
 
 @router.delete("/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_image(
     image: Writable, identity: SignedIn, session: SessionDep, storage: StorageDep
 ) -> None:
-    levels.delete(session, "Image", image, storage, by=identity)
+    study_tree.delete(session, "Image", image, storage, by=identity)

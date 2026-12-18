@@ -12,7 +12,7 @@ from zapp_atlas.api.authz import SignedIn
 from zapp_atlas.api.deps import SessionDep, StorageDep
 from zapp_atlas.api.models import ExperimentOut
 from zapp_atlas.api.resources import readable, writable
-from zapp_atlas.api.services import levels
+from zapp_atlas.api.services import study_tree
 from zapp_atlas.schema import models
 from zapp_atlas.schema.sqla import Experiment, Study
 
@@ -31,7 +31,7 @@ WritableParent = Annotated[Study, writable("Study")]
 def create_experiment(
     parent: WritableParent, body: models.ExperimentInput, identity: SignedIn, session: SessionDep
 ) -> Experiment:
-    return levels.create(session, "Experiment", body, parent=parent, by=identity)
+    return study_tree.create(session, "Experiment", body, parent=parent, by=identity)
 
 
 @router.get("/experiments/{experiment_id}", response_model=ExperimentOut)
@@ -43,4 +43,4 @@ def read_experiment(experiment: Readable) -> Experiment:
 def delete_experiment(
     experiment: Writable, identity: SignedIn, session: SessionDep, storage: StorageDep
 ) -> None:
-    levels.delete(session, "Experiment", experiment, storage, by=identity)
+    study_tree.delete(session, "Experiment", experiment, storage, by=identity)

@@ -14,7 +14,7 @@ from zapp_atlas.api.authz import SignedIn, groups_of, require_membership
 from zapp_atlas.api.deps import SessionDep, StorageDep
 from zapp_atlas.api.models import Revision, RevisionSummary, StudySummary
 from zapp_atlas.api.resources import readable, writable
-from zapp_atlas.api.services import levels
+from zapp_atlas.api.services import study_tree
 from zapp_atlas.auth.deps import CurrentIdentity
 from zapp_atlas.db.revisions import StudyRevision
 from zapp_atlas.schema import models
@@ -48,7 +48,7 @@ def list_studies(
 @router.post("", response_model=models.Study, status_code=status.HTTP_201_CREATED)
 def create_study(body: models.StudyInput, identity: SignedIn, session: SessionDep) -> Study:
     require_membership(session, body.research_group, identity)
-    return levels.create(session, "Study", body, parent=None, by=identity)
+    return study_tree.create(session, "Study", body, parent=None, by=identity)
 
 
 @router.get("/{study_id}", response_model=models.Study)
@@ -62,14 +62,14 @@ def replace_study(
 ) -> Study:
     # Moving a study to another group takes membership of both.
     require_membership(session, body.research_group, identity)
-    return levels.replace(session, "Study", study, body, by=identity)
+    return study_tree.replace(session, "Study", study, body, by=identity)
 
 
 @router.delete("/{study_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_study(
     study: Writable, identity: SignedIn, session: SessionDep, storage: StorageDep
 ) -> None:
-    levels.delete(session, "Study", study, storage, by=identity)
+    study_tree.delete(session, "Study", study, storage, by=identity)
 
 
 @router.get("/{study_id}/revisions", response_model=list[RevisionSummary])

@@ -85,7 +85,7 @@ server/src/zapp_atlas/
 │   │                  fish tank, chemicals (read-only lookups for the
 │   │                  chemical picker), and zfin (read-only lookups for the
 │   │                  fish picker)
-│   └── services/      levels.py (create, replace and delete any resource of
+│   └── services/      study_tree.py (create, replace and delete any resource of
 │                      the study tree, and store the revision), plus one
 │                      module per standalone resource
 ├── chem/              NodeNorm client + the ChEBI lookup cache
