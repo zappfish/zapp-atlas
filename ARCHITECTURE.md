@@ -169,6 +169,12 @@ Three of those classes are **resources**, saved through routes of their own:
 - `GET /api/studies/{id}` returns the whole tree. `GET /api/images/{id}`
   returns the file itself.
 - `GET /api/studies` lists summaries, optionally for one research group.
+- A body the schema's rules refuse is answered 422, and each problem says
+  where it is with a `loc` such as
+  `["body", "treatment_groups", 2, "exposures", 0, "stressors", 0, "chemical_id"]`.
+  That holds for a check the server makes itself (a term the reference data
+  does not have, a rule about several fields) as for one Pydantic makes. A
+  rule about several fields is placed at the object that holds them.
 - An observation names the groups it is compared against (`controls`) and an
   image the control images it is paired with (`control_images`). Both are
   links to rows that exist in their own right, not parts of the row that

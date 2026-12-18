@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from zapp_atlas.api.errors import SchemaRuleViolation
+from zapp_atlas.api.errors import SchemaRuleViolation, at
 from zapp_atlas.api.fish import describe_from_zfin
 from zapp_atlas.api.layout import Slot, SlotKind, layout
 from zapp_atlas.api.stages import check_stage_order
@@ -48,10 +48,11 @@ def assign(session: Session, class_name: str, row: Base, body: BaseModel) -> Non
     one is not part of a body and is left alone.
     """
     for slot in layout().stored_slots(class_name):
-        setattr(row, slot.attribute, _stored(session, slot, getattr(body, slot.name)))
+        with at(slot.name):
+            setattr(row, slot.attribute, _stored(session, slot, getattr(body, slot.name)))
     for slot in layout().body_slots(class_name):
         if slot.kind is SlotKind.LINK and getattr(body, slot.name):
-            raise SchemaRuleViolation(f"{class_name}: {slot.name} cannot be set yet")
+            raise SchemaRuleViolation(f"{class_name}: {slot.name} cannot be set yet", (slot.name,))
     _check_rules(class_name, row)
     if class_name in _DERIVE:
         _DERIVE[class_name](session, row)
@@ -67,7 +68,10 @@ def _stored(session: Session, slot: Slot, value: object) -> object:
         case SlotKind.REFERENCE:
             convert = partial(_shared, session, slot.range)
     if slot.multivalued:
-        stored = [convert(item) for item in value or []]
+        stored = []
+        for index, item in enumerate(value or []):
+            with at(index):
+                stored.append(convert(item))
         if layout().is_replacement_list(slot):
             # The list is given in full, so where a row stands in it is its place.
             for position, row in enumerate(stored):

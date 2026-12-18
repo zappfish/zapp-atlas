@@ -105,9 +105,9 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
         # A rule the schema declares but the generated validators cannot check.
         # It is a bad request, not a server fault, so answer like FastAPI's own
         # validation errors rather than letting it escape as a 500.
+        error = {"type": "schema_rule", "loc": ["body", *exc.loc], "msg": str(exc)}
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            content={"detail": [{"type": "schema_rule", "msg": str(exc)}]},
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content={"detail": [error]}
         )
 
     app.add_exception_handler(ZfinUnavailable, zfin_unavailable_handler)

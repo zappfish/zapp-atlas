@@ -25,5 +25,6 @@ def check_stage_order(session: Session, exposure: ExposureEvent) -> None:
     if end.start_hours < start.start_hours:
         raise SchemaRuleViolation(
             f"ExposureEvent: exposure_end_stage ({end.name}) is before "
-            f"exposure_start_stage ({start.name})."
+            f"exposure_start_stage ({start.name}).",
+            ("exposure_end_stage",),
         )
