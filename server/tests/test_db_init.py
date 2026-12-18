@@ -76,3 +76,30 @@ def test_a_reopened_database_still_enforces_its_unique_keys(tmp_path: Path) -> N
         session.add(_draft("BPA pilot"))
         with pytest.raises(IntegrityError):
             session.commit()
+
+
+def test_an_id_the_database_assigns_is_never_assigned_again(tmp_path: Path) -> None:
+    engine = init_db(get_engine(tmp_path / "zapp.db"))
+    created = {
+        name: statement
+        for name in CLASSES
+        for statement in _declared(engine)
+        if statement and statement.startswith(f'CREATE TABLE "{name}" ')
+    }
+
+    for name in ("Study", "Experiment", "TreatmentGroup", "ExposureEvent", "Observation", "Image"):
+        assert "AUTOINCREMENT" in created[name], name
+    # A term is known by its own identifier, which the database does not assign.
+    assert "AUTOINCREMENT" not in created["PhenotypeTerm"]
+
+    with Session(engine) as session:
+        first = ResearchGroup(name="Test Lab")
+        session.add(first)
+        session.commit()
+        gone = first.id
+        session.delete(first)
+        session.commit()
+        second = ResearchGroup(name="Another Lab")
+        session.add(second)
+        session.commit()
+        assert second.id > gone

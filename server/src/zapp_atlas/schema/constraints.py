@@ -11,6 +11,8 @@ rows alone. The ids the schema says the slot holds are added here.
 
 So is what the server keeps for itself and the schema has no slot for: the
 count of an experiment's saves.
+
+An id the database assigns is never assigned twice.
 """
 
 from datetime import UTC, datetime
@@ -122,6 +124,19 @@ def _apply_link_ids(model: type, definition: SchemaClass) -> None:
             setattr(model, column_name(definition.name, slot.name), ids)
 
 
+def _apply_lasting_ids(model: type) -> None:
+    """Keep the id of a deleted row from being given to a new one.
+
+    SQLite reuses the highest id once its row is gone, unless the table is
+    told to count on. An id can outlast its row: an upload on its way names
+    the observation it is for, and an image's file is kept under its id.
+    """
+    table = model.__table__
+    [*others, key] = table.primary_key.columns
+    if not others and isinstance(key.type, Integer):
+        table.dialect_options["sqlite"]["autoincrement"] = True
+
+
 def _apply_edit_version(experiment: type) -> None:
     """Count the saves made to an experiment, starting from the one that created it."""
     if "edit_version" not in experiment.__table__.c:
@@ -146,6 +161,7 @@ def apply_schema_constraints() -> None:
         _apply_unique_keys(model, definition)
         _apply_child_cascades(model)
         _apply_link_ids(model, definition)
+        _apply_lasting_ids(model)
         if TIMESTAMPED in definition.annotations:
             _apply_timestamps(model)
     _apply_edit_version(models["Experiment"])
