@@ -174,7 +174,8 @@ Three of those classes are **resources**, saved through routes of their own:
   changes that row in place, an entry without one is a new row, and a row no
   entry names is deleted with everything in it. An id is good only in the
   list it was read from. Everything else a row owns (a fish, a stressor, a
-  phenotype) is stored again on every save.
+  phenotype) is a value of that row with no id of its own in the API, and is
+  stored again on every save.
 - An experiment counts its saves as `edit_version`, returned by its own
   routes and not by its study's. Its `PUT` and `DELETE` take the count the
   caller last read in an `If-Experiment-Version` header: 428 without it, 412

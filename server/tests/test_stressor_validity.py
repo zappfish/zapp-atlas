@@ -13,18 +13,18 @@ from support import add_experiment, study_fields
 
 from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.api.tree import build
-from zapp_atlas.schema.models import StressorChemicalInput, VehicleInput
+from zapp_atlas.schema.models import StressorChemical, Vehicle
 
 
 def test_stressor_must_have_chemical_id_or_unrecognized_name(session: Session) -> None:
     with pytest.raises(SchemaRuleViolation):
-        build(session, "StressorChemical", StressorChemicalInput())
+        build(session, "StressorChemical", StressorChemical())
 
     # The free-text fallback alone is enough to be valid.
     stressor = build(
         session,
         "StressorChemical",
-        StressorChemicalInput(unrecognized_chemical_name="weird compound X"),
+        StressorChemical(unrecognized_chemical_name="weird compound X"),
     )
     assert stressor.unrecognized_chemical_name == "weird compound X"
 
@@ -34,13 +34,13 @@ def test_other_not_listed_manufacturer_needs_a_name(session: Session) -> None:
         build(
             session,
             "StressorChemical",
-            StressorChemicalInput(chemical_id="CHEBI:16236", manufacturer="other_not_listed"),
+            StressorChemical(chemical_id="CHEBI:16236", manufacturer="other_not_listed"),
         )
 
     stressor = build(
         session,
         "StressorChemical",
-        StressorChemicalInput(
+        StressorChemical(
             chemical_id="CHEBI:16236",
             manufacturer="other_not_listed",
             unrecognized_manufacturer_name="Acme Reagents",
@@ -54,13 +54,13 @@ def test_other_not_listed_vehicle_needs_a_name(session: Session) -> None:
         build(
             session,
             "Vehicle",
-            VehicleInput(vehicle_type="other_not_listed"),
+            Vehicle(vehicle_type="other_not_listed"),
         )
 
     vehicle = build(
         session,
         "Vehicle",
-        VehicleInput(vehicle_type="other_not_listed", unrecognized_chemical_name="odd buffer"),
+        Vehicle(vehicle_type="other_not_listed", unrecognized_chemical_name="odd buffer"),
     )
     assert vehicle.unrecognized_chemical_name == "odd buffer"
 

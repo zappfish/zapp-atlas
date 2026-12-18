@@ -40,7 +40,7 @@ classes:
 
   # Base classes for different ID strategies
   ZappEntity:
-    description: Internal entities with auto-generated integer IDs.
+    description: A record with an integer id the server assigns. A class that is only ever part of another, such as a phenotype or a stressor, is not one.
     abstract: true
     slots:
       - id
@@ -126,7 +126,6 @@ classes:
       - controls
 
   Phenotype:
-    is_a: ZappEntity
     description: A measurable or visible trait observed in the fish.
     slots:
       - prevalence
@@ -153,7 +152,6 @@ classes:
       - biolink:ExposureEvent
 
   Regimen:
-    is_a: ZappEntity
     description: The schedule and pattern of an exposure event.
     slots:
       - exposure_regimen_type
@@ -163,7 +161,6 @@ classes:
       - number_of_individual_exposure
 
   StressorChemical:
-    is_a: ZappEntity
     description: A chemical whose effects on the subject are being investigated.
     slots:
       - chemical_id
@@ -208,7 +205,6 @@ classes:
               required: true
 
   Vehicle:
-    is_a: ZappEntity
     description: A substance or medium used to deliver a stressor or administered on its own.
     slots:
       - vehicle_type
@@ -298,7 +294,6 @@ classes:
 
   # The fish, as the curator describes it
   Fish:
-    is_a: ZappEntity
     description: >-
       A zebrafish line as the curator describes it: alleles on a wild-type
       background, plus any transient reagents injected into the embryos. The
@@ -315,7 +310,6 @@ classes:
       - line_description
 
   Allele:
-    is_a: ZappEntity
     description: >-
       An allele the fish carries, mutant or transgenic: the gene it alters or
       the construct it holds, and its zygosity in the fish and, when known,
@@ -338,7 +332,6 @@ classes:
         required: true
 
   TransientReagent:
-    is_a: ZappEntity
     description: >-
       A sequence-targeting reagent injected into the embryos (a morpholino,
       CRISPR or TALEN). Transient and not heritable, so part of the fish and

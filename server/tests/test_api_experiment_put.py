@@ -72,13 +72,8 @@ def test_saving_an_experiment_as_it_was_read_changes_only_its_count(
     res = put_experiment(client, saved, as_body("Experiment", saved))
 
     assert res.status_code == 200, res.text
-    after = res.json()
-    assert after["edit_version"] == 2
-    # The same rows, saying what they said. What a row owns outright (a
-    # stressor, a phenotype) is stored again, under an id of its own.
-    assert numbered(after) == numbered(saved)
-    assert as_body("Experiment", after) == as_body("Experiment", saved)
-    assert read(client, saved) == after
+    assert res.json() == saved | {"edit_version": 2}
+    assert read(client, saved) == res.json()
     assert len(revisions(client, study_id)) == len(before) + 1
 
 

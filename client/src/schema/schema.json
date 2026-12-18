@@ -87,11 +87,6 @@
           ],
           "description": "The allele's zygosity in the father. Absent when not recorded."
         },
-        "id": {
-          "description": "Auto-generated integer identifier.",
-          "readOnly": true,
-          "type": "integer"
-        },
         "mother_zygosity": {
           "anyOf": [
             {
@@ -110,8 +105,7 @@
       },
       "required": [
         "allele_symbol",
-        "zygosity",
-        "id"
+        "zygosity"
       ],
       "title": "Allele",
       "type": "object"
@@ -513,11 +507,6 @@
             "null"
           ]
         },
-        "id": {
-          "description": "Auto-generated integer identifier.",
-          "readOnly": true,
-          "type": "integer"
-        },
         "line_description": {
           "description": "Free text for what the structured description cannot say: a line ZFIN has not registered, or how the fish differs from the record it matched.",
           "type": [
@@ -536,9 +525,6 @@
           ]
         }
       },
-      "required": [
-        "id"
-      ],
       "title": "Fish",
       "type": "object"
     },
@@ -772,11 +758,6 @@
       "additionalProperties": false,
       "description": "A measurable or visible trait observed in the fish.",
       "properties": {
-        "id": {
-          "description": "Auto-generated integer identifier.",
-          "readOnly": true,
-          "type": "integer"
-        },
         "phenotype_term_id": {
           "anyOf": [
             {
@@ -809,9 +790,6 @@
           "description": "The intensity of the observed phenotype."
         }
       },
-      "required": [
-        "id"
-      ],
       "title": "Phenotype",
       "type": "object"
     },
@@ -892,11 +870,6 @@
           ],
           "description": "The type of exposure regimen (e.g., continuous or repeated)."
         },
-        "id": {
-          "description": "Auto-generated integer identifier.",
-          "readOnly": true,
-          "type": "integer"
-        },
         "individual_exposure_duration": {
           "anyOf": [
             {
@@ -939,9 +912,6 @@
           "description": "Time between first and last individual exposure."
         }
       },
-      "required": [
-        "id"
-      ],
       "title": "Regimen",
       "type": "object"
     },
@@ -1131,11 +1101,6 @@
           ],
           "description": "The dose or concentration of the chemical to which the subject was exposed to."
         },
-        "id": {
-          "description": "Auto-generated integer identifier.",
-          "readOnly": true,
-          "type": "integer"
-        },
         "manufacturer": {
           "anyOf": [
             {
@@ -1172,9 +1137,6 @@
           ]
         }
       },
-      "required": [
-        "id"
-      ],
       "title": "StressorChemical",
       "type": "object"
     },
@@ -1326,11 +1288,6 @@
             "null"
           ]
         },
-        "id": {
-          "description": "Auto-generated integer identifier.",
-          "readOnly": true,
-          "type": "integer"
-        },
         "reagent_symbol": {
           "description": "The reagent's name as ZFIN writes it, e.g. MO1-fgf8a.",
           "examples": [
@@ -1362,8 +1319,7 @@
         }
       },
       "required": [
-        "reagent_symbol",
-        "id"
+        "reagent_symbol"
       ],
       "title": "TransientReagent",
       "type": "object"
@@ -1522,11 +1478,6 @@
           ],
           "description": "The dose or concentration of the chemical to which the subject was exposed to."
         },
-        "id": {
-          "description": "Auto-generated integer identifier.",
-          "readOnly": true,
-          "type": "integer"
-        },
         "manufacturer": {
           "anyOf": [
             {
@@ -1568,8 +1519,7 @@
         }
       },
       "required": [
-        "vehicle_type",
-        "id"
+        "vehicle_type"
       ],
       "title": "Vehicle",
       "type": "object"
@@ -1602,7 +1552,7 @@
     },
     "ZappEntity": {
       "additionalProperties": false,
-      "description": "Internal entities with auto-generated integer IDs.",
+      "description": "A record with an integer id the server assigns. A class that is only ever part of another, such as a phenotype or a stressor, is not one.",
       "properties": {
         "id": {
           "description": "Auto-generated integer identifier.",

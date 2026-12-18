@@ -123,11 +123,13 @@ def test_blank_text_is_stored_as_none(session: Session) -> None:
 )
 def test_schema_rules_are_enforced(session: Session, class_name: str, body: dict) -> None:
     with pytest.raises(SchemaRuleViolation):
-        build(session, class_name, getattr(models, f"{class_name}Input").model_validate(body))
+        # A class whose body is the class as the schema has it has no Input variant.
+        model = getattr(models, f"{class_name}Input", getattr(models, class_name))
+        build(session, class_name, model.model_validate(body))
 
 
 def test_a_rule_that_is_satisfied_passes(session: Session) -> None:
-    body = models.StressorChemicalInput(
+    body = models.StressorChemical(
         manufacturer="other_not_listed",
         unrecognized_manufacturer_name="A supplier",
         unrecognized_chemical_name="mystery compound",
