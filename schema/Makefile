@@ -14,32 +14,37 @@ JSON_SCHEMA_OUTPUT := ../client/src/schema/schema.json
 # Files imported by the main schema — a change here must also trigger regen.
 SCHEMA_IMPORTS := chemical_enums.yaml
 
+# Each output is rebuilt when its generator changes, as when the schema does.
+GEN := src/zapp_schema
+# What the server says of how the API divides the model, which shapes its bodies.
+API_LAYOUT := ../server/src/zapp_atlas/api/layout.py
+
 .PHONY: schema
 schema: $(META_OUTPUT) $(SQLA_OUTPUT) $(PYDANTIC_CRUD_OUTPUT) $(TS_OUTPUT) $(JSON_SCHEMA_OUTPUT)
 
 # What the server reads of the schema, so it needs no LinkML at runtime.
-$(META_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS)
+$(META_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(GEN)/meta_gen.py
 	mkdir -p $(@D)
 	echo "# GENERATED FILE. DO NOT EDIT." > $@
 	uv run python -m zapp_schema.meta_gen $< >> $@
 	uv run ruff format --quiet $@
 
 # The API layout it uses reads the schema from $(META_OUTPUT).
-$(PYDANTIC_CRUD_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(META_OUTPUT)
+$(PYDANTIC_CRUD_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(META_OUTPUT) $(GEN)/crud_pydanticgen.py $(API_LAYOUT)
 	mkdir -p $(@D)
 	echo "# GENERATED FILE. DO NOT EDIT." > $@
 	uv run python -m zapp_schema.crud_pydanticgen $< >> $@
 
 # The post-processor writes out the joins SQLAlchemy cannot work out for
 # itself -- see zapp_schema/sqla_post.py.
-$(SQLA_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) src/zapp_schema/sqla_post.py
+$(SQLA_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(GEN)/sqla_post.py
 	mkdir -p $(@D)
 	echo "# GENERATED FILE. DO NOT EDIT." > $@
 	uv run gen-sqla --declarative --sqla-style 2 $< | uv run python -m zapp_schema.sqla_post $< >> $@
 
 # The post-processor gives identifier aliases their real type -- see
 # zapp_schema/typescript_post.py.
-$(TS_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS)
+$(TS_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(GEN)/typescript_post.py
 	mkdir -p $(@D)
 	echo "/*" > $@
 	echo "GENERATED FILE. DO NOT EDIT." >> $@
@@ -51,7 +56,7 @@ $(TS_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS)
 # The post-processor injects the "do not edit" notice and makes LinkML's
 # unconditional class rules effective -- see zapp_schema/json_schema_post.py.
 # Python rather than jq so the codegen needs nothing outside the uv environment.
-$(JSON_SCHEMA_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS)
+$(JSON_SCHEMA_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(GEN)/json_schema_post.py
 	mkdir -p $(@D)
 	uv run gen-json-schema $< | uv run python -m zapp_schema.json_schema_post $< > $@
 
