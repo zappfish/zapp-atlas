@@ -1,7 +1,7 @@
 LINKML_SCHEMA := zebrafish_toxicology_atlas_schema.yaml
 SERVER_GEN := ../server/src/zapp_atlas/schema/_gen
 META_OUTPUT := $(SERVER_GEN)/meta.py
-PYDANTIC_CRUD_OUTPUT := $(SERVER_GEN)/pydantic_crud.py
+MODELS_OUTPUT := $(SERVER_GEN)/models.py
 SQLA_OUTPUT := $(SERVER_GEN)/sqla.py
 TS_OUTPUT := ../client/src/schema/index.ts
 JSON_SCHEMA_OUTPUT := ../client/src/schema/schema.json
@@ -20,7 +20,7 @@ GEN := src/zapp_schema
 API_LAYOUT := ../server/src/zapp_atlas/api/layout.py
 
 .PHONY: schema
-schema: $(META_OUTPUT) $(SQLA_OUTPUT) $(PYDANTIC_CRUD_OUTPUT) $(TS_OUTPUT) $(JSON_SCHEMA_OUTPUT)
+schema: $(META_OUTPUT) $(SQLA_OUTPUT) $(MODELS_OUTPUT) $(TS_OUTPUT) $(JSON_SCHEMA_OUTPUT)
 
 # What the server reads of the schema, so it needs no LinkML at runtime.
 $(META_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(GEN)/meta_gen.py
@@ -30,10 +30,10 @@ $(META_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(GEN)/meta_gen.py
 	uv run ruff format --quiet $@
 
 # The API layout it uses reads the schema from $(META_OUTPUT).
-$(PYDANTIC_CRUD_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(META_OUTPUT) $(GEN)/crud_pydanticgen.py $(API_LAYOUT)
+$(MODELS_OUTPUT): $(LINKML_SCHEMA) $(SCHEMA_IMPORTS) $(META_OUTPUT) $(GEN)/models_gen.py $(API_LAYOUT)
 	mkdir -p $(@D)
 	echo "# GENERATED FILE. DO NOT EDIT." > $@
-	uv run python -m zapp_schema.crud_pydanticgen $< >> $@
+	uv run python -m zapp_schema.models_gen $< >> $@
 
 # The post-processor writes out the joins SQLAlchemy cannot work out for
 # itself -- see zapp_schema/sqla_post.py.

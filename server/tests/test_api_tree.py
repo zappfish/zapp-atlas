@@ -9,8 +9,7 @@ from support import comparable
 from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.api.layout import RESOURCES, layout
 from zapp_atlas.api.tree import assign, build, images_within, study_of
-from zapp_atlas.schema import pydantic_crud as models
-from zapp_atlas.schema import sqla
+from zapp_atlas.schema import models, sqla
 
 # The one thing a body of required slots alone cannot satisfy: the rule that an
 # unpublished study carries a nickname.

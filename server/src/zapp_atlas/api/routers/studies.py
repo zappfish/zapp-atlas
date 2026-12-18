@@ -17,7 +17,7 @@ from zapp_atlas.api.resources import readable, writable
 from zapp_atlas.api.services import levels
 from zapp_atlas.auth.deps import CurrentIdentity
 from zapp_atlas.db.revisions import StudyRevision
-from zapp_atlas.schema.pydantic_crud import StudyInput, StudyRead, StudyStatusEnum, StudySummary
+from zapp_atlas.schema.models import StudyInput, StudyRead, StudyStatusEnum, StudySummary
 from zapp_atlas.schema.sqla import Study
 
 router = APIRouter(prefix="/studies", tags=["studies"])

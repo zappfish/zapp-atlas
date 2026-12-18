@@ -19,7 +19,7 @@ from zapp_atlas.api.tree import assign, build, images_within, study_of
 from zapp_atlas.auth.models import OrcidIdentity
 from zapp_atlas.db.image_storage import Storage
 from zapp_atlas.db.revisions import StudyRevision
-from zapp_atlas.schema.pydantic_crud import StudyRead
+from zapp_atlas.schema.models import StudyRead
 from zapp_atlas.schema.sqla import Base, Study
 
 NICKNAME_TAKEN = "That nickname is already used by another study in this research group"

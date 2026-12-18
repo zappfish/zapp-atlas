@@ -14,7 +14,7 @@ from zapp_atlas.api.authz import SignedIn
 from zapp_atlas.api.deps import SessionDep, SettingsDep, StorageDep
 from zapp_atlas.api.resources import readable, writable
 from zapp_atlas.api.services import levels
-from zapp_atlas.schema.pydantic_crud import ImageInput, ImageRead
+from zapp_atlas.schema.models import ImageInput, ImageRead
 from zapp_atlas.schema.sqla import Image, Observation
 
 router = APIRouter(tags=["images"])

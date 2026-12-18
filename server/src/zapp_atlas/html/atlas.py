@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from zapp_atlas.db.revisions import StudyRevision
 from zapp_atlas.labels import Labels
-from zapp_atlas.schema.pydantic_crud import StudyStatusEnum
+from zapp_atlas.schema.models import StudyStatusEnum
 from zapp_atlas.schema.sqla import (
     Experiment,
     ExposureEvent,

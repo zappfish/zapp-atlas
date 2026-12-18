@@ -100,7 +100,7 @@ def _with_nested_variants(
 
 
 @dataclass
-class CrudPydanticGenerator(PydanticGenerator):
+class ModelGenerator(PydanticGenerator):
     """PydanticGenerator subclass that adds the Input, Read and Summary variants."""
 
     def before_render_template(self, template: PydanticModule, sv: SchemaView) -> PydanticModule:
@@ -158,7 +158,7 @@ class CrudPydanticGenerator(PydanticGenerator):
 @click.argument("yamlfile")
 def cli(yamlfile: str) -> None:
     """Generate Pydantic models with the API's variants."""
-    gen = CrudPydanticGenerator(schema=yamlfile)
+    gen = ModelGenerator(schema=yamlfile)
     print(gen.serialize())
 
 

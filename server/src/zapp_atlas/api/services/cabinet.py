@@ -23,7 +23,7 @@ from zapp_atlas.api.layout import layout
 from zapp_atlas.api.persistence import commit_or_conflict
 from zapp_atlas.api.rules import OTHER_NOT_LISTED, check_escape_hatch
 from zapp_atlas.api.terms import checked
-from zapp_atlas.schema.pydantic_crud import ManufacturerEnum, VehicleEnum
+from zapp_atlas.schema.models import ManufacturerEnum, VehicleEnum
 from zapp_atlas.schema.sqla import ChemicalCabinetEntry
 
 _CHEMICAL_TAKEN = "That chemical from the same supplier is already in this cabinet"

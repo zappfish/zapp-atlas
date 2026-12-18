@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from zapp_atlas.api.authz import orcid_curie
 from zapp_atlas.api.persistence import commit_or_conflict
 from zapp_atlas.auth.models import OrcidIdentity
-from zapp_atlas.schema.pydantic_crud import ResearchGroupRoleEnum
+from zapp_atlas.schema.models import ResearchGroupRoleEnum
 from zapp_atlas.schema.sqla import ResearchGroup, ResearchGroupMember
 
 LAST_ADMIN_DETAIL = (

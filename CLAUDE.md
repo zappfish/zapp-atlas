@@ -41,7 +41,7 @@ files carry a `DO NOT EDIT` header.
 `schema/` is a uv project of its own, holding the YAML and the generators
 (`zapp_schema`). LinkML is its dependency, not the server's: the server reads
 only what is generated. Two generators import the server (`meta_gen` its
-`schema.metamodel` types, `crud_pydanticgen` its API layout), so `schema/`
+`schema.metamodel` types, `models_gen` its API layout), so `schema/`
 installs it as a path dependency.
 
 Two things about that codegen are easy to get wrong:

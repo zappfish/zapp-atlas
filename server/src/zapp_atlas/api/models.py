@@ -1,6 +1,6 @@
 """Hand-written request/response models for the group-scoped API.
 
-The generated ``pydantic_crud`` classes match the *data model*, not this API
+The generated ``schema.models`` classes match the *data model*, not this API
 boundary: they carry ``research_group`` (which these nested routes take from
 the path), and their Read side can't see the ``created_at``/``updated_at``
 columns that ``schema.constraints`` injects after generation. These models are
@@ -33,7 +33,7 @@ from pydantic import (
 from pydantic.json_schema import SkipJsonSchema
 
 from zapp_atlas.schema.meta import CLASSES
-from zapp_atlas.schema.pydantic_crud import (
+from zapp_atlas.schema.models import (
     FishInput,
     FishRead,
     ManufacturerEnum,

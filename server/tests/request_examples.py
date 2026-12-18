@@ -33,7 +33,7 @@ from zapp_atlas.api.layout import RESOURCES, SlotKind, layout
 from zapp_atlas.api.tree import build
 from zapp_atlas.db import init_db
 from zapp_atlas.labels import Labels
-from zapp_atlas.schema import pydantic_crud as models
+from zapp_atlas.schema import models
 from zapp_atlas.zfin import Zfin
 
 CLIENT_COPY = (

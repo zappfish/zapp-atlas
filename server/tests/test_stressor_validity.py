@@ -13,7 +13,7 @@ from support import add_experiment, study_fields
 
 from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.api.tree import build
-from zapp_atlas.schema.pydantic_crud import StressorChemicalInput, VehicleInput
+from zapp_atlas.schema.models import StressorChemicalInput, VehicleInput
 
 
 def test_stressor_must_have_chemical_id_or_unrecognized_name(session: Session) -> None:

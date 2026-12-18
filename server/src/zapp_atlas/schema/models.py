@@ -1,1 +1,1 @@
-from ._gen.pydantic_crud import *
+from ._gen.models import *

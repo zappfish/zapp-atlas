@@ -15,7 +15,7 @@ from support import SEGMENTS
 from zapp_atlas.api.authz import require_current_identity
 from zapp_atlas.api.layout import RESOURCES, layout
 from zapp_atlas.api.resources import PATH_PARAMETERS
-from zapp_atlas.schema import pydantic_crud as models
+from zapp_atlas.schema import models
 
 # Routes for the classes the layout lists as standalone, and the lookups.
 OUTSIDE_THE_TREE = ("/api/research-groups", "/api/chemicals", "/api/zfin")

@@ -30,7 +30,7 @@ from zapp_atlas.api.services.research_groups import (
 )
 from zapp_atlas.auth.models import OrcidIdentity
 from zapp_atlas.auth.services import prefetch_orcid_identity
-from zapp_atlas.schema.pydantic_crud import ResearchGroupInput, ResearchGroupRead
+from zapp_atlas.schema.models import ResearchGroupInput, ResearchGroupRead
 from zapp_atlas.schema.sqla import ResearchGroup, ResearchGroupMember
 from zapp_atlas.settings import AppSettings
 

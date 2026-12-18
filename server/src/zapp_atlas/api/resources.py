@@ -25,7 +25,7 @@ from zapp_atlas.api.deps import SessionDep
 from zapp_atlas.api.tree import study_of
 from zapp_atlas.auth.deps import CurrentIdentity
 from zapp_atlas.schema import sqla
-from zapp_atlas.schema.pydantic_crud import StudyStatusEnum
+from zapp_atlas.schema.models import StudyStatusEnum
 from zapp_atlas.schema.sqla import Base
 
 # What a path calls the id of each class it can name: the resources, and the
