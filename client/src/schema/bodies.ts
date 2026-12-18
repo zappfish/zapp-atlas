@@ -243,6 +243,28 @@ function placeWithin(
   return [key, ...placeWithin(slot?.holds, (value as Fields | null | undefined)?.[key], rest)];
 }
 
+/**
+ * What to save of a record that has changed since a form was made from it:
+ * the slots the form changed as `entered`, and the rest as `latest` has them.
+ * A slot changed in both is the form's.
+ */
+export function mergeBody<Class extends Stored>(
+  name: Class,
+  { base, latest, entered }: { base: object; latest: object; entered: object },
+): Body<Class> {
+  const [was, now, said] = [base, latest, entered].map(
+    (each) => toBody(name, each) as Fields,
+  ) as [Fields, Fields, Fields];
+  const isChanged = (key: string) =>
+    JSON.stringify(said[key]) !== JSON.stringify(was[key]);
+  return toBody(
+    name,
+    Object.fromEntries(
+      slotsOf(name).map(({ key }) => [key, (isChanged(key) ? said : now)[key]]),
+    ),
+  );
+}
+
 /** Do two values make the same body? Whether a form has anything to save. */
 export function sameBody(name: Stored, one: object, other: object): boolean {
   return (

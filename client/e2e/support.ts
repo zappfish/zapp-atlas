@@ -105,6 +105,12 @@ export async function uploadImage(page: Page, observationId: number): Promise<nu
   );
 }
 
+/** Replaces what is said about an image without using the form. */
+export async function describeImage(page: Page, imageId: number, data: object) {
+  const replaced = await page.request.put(`/api/images/${imageId}`, { data });
+  expect(replaced.status(), await replaced.text()).toBe(200);
+}
+
 /**
  * Holds back one request until it is let go, as a slow server would. `sent`
  * answers once the page has made it.

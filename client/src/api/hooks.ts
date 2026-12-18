@@ -18,6 +18,7 @@ import type {
   FishDescription,
   FishTankEntryBody,
   ResearchGroupRole,
+  Image,
 } from "./types";
 import { addFish, deleteFish, fetchFishEntry, fetchFishTank } from "./fishTank";
 import { fetchStages, fetchWildtypes, resolveFish, searchAlleles } from "./zfin";
@@ -44,7 +45,7 @@ import {
   replaceExperiment,
 } from "./experiments";
 import { deleteImage, replaceImage, uploadImage } from "./images";
-import type { Body } from "@/schema/bodies";
+import { mergeBody, type Body } from "@/schema/bodies";
 import type { Suggestion } from "./chemicals";
 
 /** Query keys, so a mutation can invalidate one section by name. */
@@ -544,10 +545,27 @@ export const useUploadImage = (
       uploadImage(observationId, file, description),
   );
 
-/** What is said about an image. Its file stays as uploaded. */
+/**
+ * What is said about an image. Its file stays as uploaded.
+ *
+ * A save replaces all of it, and has no version to be held to. So the image is
+ * read first, and what `entered` did not change from `base` is sent as it is now.
+ */
 export const useReplaceImage = (studyId: number, experimentId: number, imageId: number) =>
-  useImageMutation(studyId, experimentId, (description: Body<"Image">) =>
-    replaceImage(imageId, description),
+  useImageMutation(
+    studyId,
+    experimentId,
+    async ({ base, entered }: { base: Image; entered: Body<"Image"> }) => {
+      const { treatment_groups } = await fetchExperiment(experimentId);
+      const latest = treatment_groups
+        ?.flatMap((group) => group.observations ?? [])
+        .flatMap((observation) => observation.images ?? [])
+        .find((image) => image.id === imageId);
+      return replaceImage(
+        imageId,
+        mergeBody("Image", { base, latest: latest ?? base, entered }),
+      );
+    },
   );
 
 export const useDeleteImage = (studyId: number, experimentId: number) =>

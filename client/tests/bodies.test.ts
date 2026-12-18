@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { placeIn, sameBody, toBody, validateBody } from "@/schema/bodies";
+import { mergeBody, placeIn, sameBody, toBody, validateBody } from "@/schema/bodies";
 
 /**
  * An experiment as the API returns it inside its study: an untreated control,
@@ -220,5 +220,31 @@ describe("sameBody", () => {
     ["a blank group is added", [...groups, { id: -1, exposures: [], observations: [] }]],
   ])("is false once %s", (_change, treatment_groups) => {
     expect(sameBody("Experiment", SAVED, { ...body, treatment_groups })).toBe(false);
+  });
+});
+
+describe("mergeBody", () => {
+  const base = { id: 1, scale_bar: "100 µm", resolution: "300 dpi", control_images: [7] };
+
+  test("sends what was entered, with the rest as it is now", () => {
+    const latest = { ...base, scale_bar: "200 µm", control_images: [10] };
+    const entered = { ...base, magnification: "40X" };
+
+    expect(mergeBody("Image", { base, latest, entered })).toEqual({
+      scale_bar: "200 µm",
+      magnification: "40X",
+      resolution: "300 dpi",
+      control_images: [10],
+    });
+  });
+
+  test("keeps what was entered where both changed, a cleared slot included", () => {
+    const latest = { ...base, scale_bar: "200 µm", resolution: "600 dpi" };
+    const entered = { ...base, scale_bar: "150 µm", resolution: null };
+
+    expect(mergeBody("Image", { base, latest, entered })).toEqual({
+      scale_bar: "150 µm",
+      control_images: [7],
+    });
   });
 });

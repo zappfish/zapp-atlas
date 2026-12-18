@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 import { ApiError } from "@/api/client";
 import { useDeleteImage, useReplaceImage, useUploadImage } from "@/api/hooks";
@@ -7,7 +7,7 @@ import type { Image } from "@/api/types";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { bodyResolver, refusal, showProblems } from "@/problems";
 import { ImageScopeEnum } from "@/schema";
-import { sameBody, toBody, type Body } from "@/schema/bodies";
+import { mergeBody, sameBody, toBody, type Body } from "@/schema/bodies";
 import {
   EntryActions,
   EntryBody,
@@ -95,26 +95,44 @@ const ImageCard = ({
   const save = saved ? replace : upload;
 
   const form = useForm<Values>({
-    // Once, and not again when the image is next read: that would go over
-    // what is typed here and not saved.
     defaultValues: saved ? toBody("Image", saved) : {},
     resolver: bodyResolver("Image"),
   });
   const entered = useWatch({ control: form.control });
   const isSaved = saved && sameBody("Image", entered, saved);
-  usePending(saved ? !isSaved : file !== null);
+  const isPending = saved ? !isSaved : file !== null || !sameBody("Image", entered, {});
+  usePending(isPending);
 
-  // Anything the server found that the schema could not say.
-  const refused = (error: Error) => {
-    if (error instanceof ApiError) showProblems(form.setError, error.problems);
-  };
+  // The image as the form last took it. When it is read again and has changed,
+  // the form takes the change, except where something else is entered.
+  const base = useRef(saved);
+  const { getValues, setValue } = form;
+  useEffect(() => {
+    if (!saved || !base.current || saved === base.current) return;
+    const merged = mergeBody("Image", {
+      base: base.current,
+      latest: saved,
+      entered: getValues(),
+    });
+    const slots = Object.keys({ ...toBody("Image", base.current), ...merged });
+    for (const slot of slots as (keyof Values)[]) {
+      setValue(slot, merged[slot] ?? null);
+    }
+    base.current = saved;
+  }, [saved, getValues, setValue]);
 
   const submit = form.handleSubmit((values) => {
     const description = toBody("Image", values);
-    if (saved) {
-      replace.mutate(description, { onError: refused });
+    // Anything the server found that the schema could not say.
+    const onError = (error: Error) => {
+      if (error instanceof ApiError) {
+        showProblems(form.setError, error.problems, { name: "Image", values });
+      }
+    };
+    if (base.current) {
+      replace.mutate({ base: base.current, entered: description }, { onError });
     } else if (file) {
-      upload.mutate({ file, description }, { onSuccess: onLeave, onError: refused });
+      upload.mutate({ file, description }, { onSuccess: onLeave, onError });
     } else {
       setMissing(true);
     }
@@ -123,17 +141,18 @@ const ImageCard = ({
   return (
     <FormProvider {...form}>
       <EntryForm onSubmit={submit} aria-label={`Image ${n}`}>
-        <EntryHead>
+        {/* Held still while it is sent: what is typed after that is not in it. */}
+        <EntryHead inert={save.isPending}>
           <EntryTitle>Image {n}</EntryTitle>
           <EntryRemove
             type="button"
-            onClick={saved ? () => setRemoving(true) : onLeave}
+            onClick={saved || isPending ? () => setRemoving(true) : onLeave}
           >
             Remove
           </EntryRemove>
         </EntryHead>
 
-        <EntryBody>
+        <EntryBody inert={save.isPending}>
           {saved ? (
             <Upload>
               <UploadChosen>
@@ -175,20 +194,22 @@ const ImageCard = ({
         </EntryActions>
 
         {/* Inside the card, so that one card still directly follows another. */}
-        {saved && (
-          <ConfirmDialog
-            open={removing}
-            title="Remove image"
-            message={`Remove image ${n} and its file?`}
-            isPending={remove.isPending}
-            error={remove.error?.message}
-            onConfirm={() => remove.mutate(saved.id)}
-            onClose={() => {
-              remove.reset();
-              setRemoving(false);
-            }}
-          />
-        )}
+        <ConfirmDialog
+          open={removing}
+          title="Remove image"
+          message={
+            saved
+              ? `Remove image ${n} and its file?`
+              : `Remove image ${n}? It has not been uploaded, and what you entered will be lost.`
+          }
+          isPending={remove.isPending}
+          error={remove.error?.message}
+          onConfirm={() => (saved ? remove.mutate(saved.id) : onLeave?.())}
+          onClose={() => {
+            remove.reset();
+            setRemoving(false);
+          }}
+        />
       </EntryForm>
     </FormProvider>
   );

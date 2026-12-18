@@ -80,20 +80,28 @@ export const Measure = ({
   const [entered, setEntered] = useState(() =>
     apart((field.value as string | null | undefined) ?? "", units, suffix),
   );
+  // The text the form was last given here. Any other came from elsewhere, as
+  // when the image is read again, and is shown in place of what was typed.
+  const [given, setGiven] = useState<string | null>(field.value ?? null);
+  if ((field.value ?? null) !== given) {
+    setGiven(field.value ?? null);
+    setEntered(apart(field.value ?? "", units, suffix));
+  }
 
   const hold = (next: typeof entered) => {
     setEntered(next);
     const unit = next.unit === "Other" ? next.other.trim() : next.unit;
     const number = next.number.trim();
-    field.onChange(
+    const text =
       number === ""
         ? null
         : suffix
           ? `${number}${suffix}`
           : unit
             ? `${number} ${unit}`
-            : number,
-    );
+            : number;
+    setGiven(text);
+    field.onChange(text);
   };
 
   return (

@@ -10,6 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   card,
   chooseImage,
+  describeImage,
   holdBack,
   newStudy,
   pressSave,
@@ -700,6 +701,90 @@ test("an image is uploaded, changed and removed apart from the experiment", asyn
   await observation.getByRole("button", { name: "Remove observation 1" }).click();
   await dialog.getByRole("button", { name: "Remove" }).click();
   expect((await save(page)).treatment_groups).toMatchObject([{ observations: [] }]);
+});
+
+test("an image's card keeps what someone else has since said of it", async ({ page }) => {
+  const study = await newStudy(page, "Described twice");
+  const experiment = await study.addExperiment({
+    treatment_groups: [
+      group({ id: -1, control_type: "negative_control", observations: [{}, {}] }),
+      group({ observations: [{ controls: [-1] }] }),
+    ],
+  });
+  const [control, treated] = (await experiment.read()).treatment_groups;
+  const one = await uploadImage(page, control.observations[0].id);
+  const other = await uploadImage(page, control.observations[1].id);
+  const id = await uploadImage(page, treated.observations[0].id);
+  const stored = async () =>
+    (await experiment.read()).treatment_groups[1].observations[0].images[0];
+  await describeImage(page, id, { scale_bar: "100 µm", control_images: [one] });
+
+  await page.goto(experiment.path);
+  const observation = card(card(page, "Treatment group 1"), "Observation 1");
+  await toggle(observation).click();
+  const image = observation.getByRole("form", { name: "Image 1" });
+  const scaleBar = image.getByRole("textbox", { name: "Scale bar", exact: true });
+  const magnification = image.getByRole("textbox", { name: "Magnification" });
+  await expect(scaleBar).toHaveValue("100");
+  await magnification.fill("40");
+
+  // The experiment's save reads the change, and the card shows it beside
+  // what is typed there.
+  await describeImage(page, id, { scale_bar: "200 mm", control_images: [other] });
+  await page.getByRole("textbox", { name: "Experiment name" }).fill("Saved between");
+  await save(page);
+  await expect(scaleBar).toHaveValue("200");
+  await expect(image.getByRole("radio", { name: "mm", exact: true })).toBeChecked();
+  await expect(magnification).toHaveValue("40");
+  await expect(image.getByRole("status")).toHaveText("Changes not saved.");
+
+  // And a change the page has not read is kept as well.
+  await describeImage(page, id, { scale_bar: "200 mm", resolution: "300 dpi", control_images: [one] });
+  await image.getByRole("button", { name: "Save image" }).click();
+  await expect(image.getByRole("status")).toHaveText("Saved.");
+  expect(await stored()).toMatchObject({
+    scale_bar: "200 mm",
+    magnification: "40X",
+    resolution: "300 dpi",
+    control_images: [one],
+  });
+  await expect(image.getByRole("textbox", { name: "Resolution", exact: true })).toHaveValue("300");
+});
+
+test("an image not uploaded yet is asked about, and held still as it is sent", async ({ page }) => {
+  const study = await newStudy(page, "Not uploaded");
+  const experiment = await study.addExperiment({ treatment_groups: [group({ observations: [{}] })] });
+  await page.goto(experiment.path);
+  const observation = page.getByRole("group", { name: "Observation 1", exact: true });
+  await toggle(observation).click();
+  const image = observation.getByRole("form", { name: "Image 1" });
+  const remove = image.getByRole("button", { name: "Remove", exact: true }).first();
+  const dialog = page.getByRole("dialog");
+  const add = observation.getByRole("button", { name: "+ Add an image" });
+
+  // One with nothing in it goes at once.
+  await add.click();
+  await remove.click();
+  await expect(image).toHaveCount(0);
+
+  // A description alone is enough to ask about.
+  await add.click();
+  const magnification = image.getByRole("textbox", { name: "Magnification" });
+  await magnification.fill("40");
+  await page.getByRole("link", { name: "Not uploaded" }).click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await remove.click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(magnification).toHaveValue("40");
+
+  await chooseImage(image);
+  const upload = await holdBack(page, "POST", /\/api\/observations\/\d+\/images$/);
+  await image.locator('button[type="submit"]').click();
+  await upload.sent;
+  await expect(image.locator(".image-entry")).toHaveAttribute("inert");
+  upload.release();
+  await expect(image.getByRole("button", { name: "Save image" })).toBeVisible();
+  await expect(magnification).toHaveValue("40");
 });
 
 test("a reload that is cancelled leaves the form alone", async ({ page }) => {
