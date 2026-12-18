@@ -46,10 +46,15 @@ def get_session_factory(
 
     Each session carries ``reference`` as its ``info``, where saving a fish
     (``api.fish``) or a term (``api.terms``) reads it.
+
+    A row keeps what it held when its session commits. A request answers with
+    what it stored; reading the row back would take a second transaction,
+    which can be refused after the save was made.
     """
     return sessionmaker(
         bind=engine.execution_options(**{WRITES: True}) if writes else engine,
         info=dict(reference or {}),
+        expire_on_commit=False,
     )
 
 

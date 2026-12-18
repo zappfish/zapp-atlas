@@ -19,7 +19,7 @@ from zapp_atlas.auth.services import (
     prefetch_orcid_identity,
     store_orcid_identity,
 )
-from zapp_atlas.db import init_db
+from zapp_atlas.db import get_session_factory, init_db
 from zapp_atlas.settings import DEFAULT_ORCID_REDIRECT_URI, AppSettings
 
 
@@ -170,7 +170,7 @@ def test_store_orcid_identity_updates_existing_identity() -> None:
         poolclass=StaticPool,
     )
     init_db(engine)
-    Session = sessionmaker(bind=engine)
+    Session = get_session_factory(engine)
 
     with Session() as session:
         first = store_orcid_identity(
@@ -212,7 +212,7 @@ def _memory_sessionmaker() -> sessionmaker:
         poolclass=StaticPool,
     )
     init_db(engine)
-    return sessionmaker(bind=engine)
+    return get_session_factory(engine)
 
 
 def test_prefetched_name_survives_logins(monkeypatch) -> None:

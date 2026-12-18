@@ -140,7 +140,6 @@ def add_entry(
     check_escape_hatch(entry, "manufacturer", "unrecognized_manufacturer_name", "manufacturer")
     session.add(entry)
     _commit(session)
-    session.refresh(entry)
     return entry
 
 
@@ -184,7 +183,6 @@ def update_entry(
     # manufacturer to other_not_listed still counts a name set earlier.
     check_escape_hatch(entry, "manufacturer", "unrecognized_manufacturer_name", "manufacturer")
     _commit(session)
-    session.refresh(entry)
     return entry
 
 

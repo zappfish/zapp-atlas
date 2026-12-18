@@ -88,6 +88,43 @@ def test_a_save_is_one_transaction(client: TestClient, engine: Engine) -> None:
     assert begun == ["BEGIN IMMEDIATE"] * 5
 
 
+def test_a_save_outside_the_study_tree_is_one_transaction_too(
+    client: TestClient, engine: Engine
+) -> None:
+    """A second one, to read back what was stored, could be refused after the save."""
+    ab = {"background_zfin_id": "ZFIN:ZDB-GENO-960809-7"}
+    with statements(engine) as sent:
+        signin(client, CURATOR)
+        group = f"/api/research-groups/{make_group(client, 'Test Lab')}"
+        member = client.post(
+            f"{group}/members", json={"member": f"ORCID:{OUTSIDER}", "role": "member"}
+        )
+        chemical = client.post(f"{group}/chemical-cabinet", json={"chemical_id": "CHEBI:16236"})
+        fish = client.post(f"{group}/fish-tank", json={"fish": ab, "nickname": "house AB"})
+        made = [member, chemical, fish]
+        changed = [
+            client.patch(f"{group}/members/{member.json()['id']}", json={"title": "Postdoc"}),
+            client.patch(
+                f"{group}/chemical-cabinet/{chemical.json()['id']}", json={"nickname": "EtOH"}
+            ),
+        ]
+        removed = [
+            client.delete(f"{group}/members/{member.json()['id']}"),
+            client.delete(f"{group}/chemical-cabinet/{chemical.json()['id']}"),
+            client.delete(f"{group}/fish-tank/{fish.json()['id']}"),
+        ]
+
+    assert [res.status_code for res in (*made, *changed, *removed)] == [201] * 3 + [200] * 2 + [
+        204
+    ] * 3, [res.text for res in (*made, *changed, *removed)]
+    assert fish.json()["fish"]["background_name"] == "AB"
+    assert changed[0].json()["title"] == "Postdoc"
+    assert changed[1].json()["nickname"] == "EtOH"
+    # The sign-in, the group, and the eight requests after it.
+    begun = [statement for statement in sent if statement.startswith("BEGIN")]
+    assert begun == ["BEGIN IMMEDIATE"] * 10
+
+
 def test_a_read_never_takes_the_lock(client: TestClient, engine: Engine) -> None:
     signin(client, CURATOR)
     group = make_group(client, "Test Lab")

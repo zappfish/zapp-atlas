@@ -51,7 +51,6 @@ def add_entry(session: Session, group_id: int, payload: TankEntryIn) -> FishTank
     )
     session.add(entry)
     commit_or_conflict(session, _NICKNAME_TAKEN)
-    session.refresh(entry)
     return entry
 
 

@@ -246,8 +246,10 @@ one checked is still true when it writes. A save waits up to 30 seconds for
 the lock and is answered 503, to be sent again, if it cannot have it. A GET
 reads one state of the database in a transaction of its own, without the lock.
 
-A save of the study tree is one transaction: the rows, the study's new
-revision and the response are all made before the one commit.
+Every save is one transaction. For the study tree the rows, the study's new
+revision and the response are all made before the one commit. Elsewhere a
+row keeps what it held when its session commits (`expire_on_commit=False`),
+so the response is made from it without reading it back.
 
 Unless `ZAPP_SKIP_SEED` is set, startup seeds the database (`seed.py`, also
 `just seed`): a research group for the dev identity with a tank and a

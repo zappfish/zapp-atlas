@@ -93,12 +93,13 @@ def add_member_endpoint(
     settings: SettingsDep,
     _: GroupAdmin,
 ) -> MemberOut:
+    # The person may never have signed in; give them an identity row now so
+    # there is a display name to show before their first login (#142). It is
+    # committed with the membership.
+    identity = prefetch_orcid_identity(session, payload.member.removeprefix("ORCID:"), settings)
     membership = add_member(
         session, group_id, payload.member, payload.role.value, title=payload.title
     )
-    # The person may never have signed in; give them an identity row now so
-    # there is a display name to show before their first login (#142).
-    identity = prefetch_orcid_identity(session, payload.member.removeprefix("ORCID:"), settings)
     return _member_out(membership, identity.name)
 
 
