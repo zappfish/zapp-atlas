@@ -2,11 +2,16 @@
  * Request bodies: what the API accepts for a class, as opposed to what it
  * returns.
  *
- * `schema.json` describes each class as it is read back. A body differs in
- * what it leaves out: the row's `id`, the slots the server sets, and the
- * level beneath it, which is saved through its own routes. The first two are
- * marked `readOnly` in the schema; a page takes the third out itself, since
- * it is what the page lists.
+ * `schema.json` describes each class as it is read back. A body leaves out:
+ *
+ * - what the server sets, marked `readOnly` in the schema;
+ * - a resource beneath it, which is saved through its own routes: a study's
+ *   experiments, an observation's images;
+ * - what is blank, which a body says by omission.
+ *
+ * Rows that keep their ids between saves (`KEPT_ROWS`) are the exception to
+ * the first and the last. Each carries its id, is sent with nothing filled in,
+ * and its list is sent even when empty: a row missing from a body is deleted.
  *
  * The body types come from the server's OpenAPI document, so the compiler
  * refuses a field the API would. The checks here are for a form to show a
@@ -19,7 +24,7 @@ import type { components } from "@/api/openapi";
 
 import { schemaDocument } from "./document";
 import { compile } from "./validation";
-import { toInputSchema } from "./variants";
+import { KEPT_ROWS, toInputSchema, type Property } from "./variants";
 
 type Schemas = components["schemas"];
 
@@ -48,19 +53,16 @@ export function validateBody<Class extends Stored>(
 
 // -- reading the schema ------------------------------------------------------
 
-/** A property of a class, as JSON Schema writes it. */
-interface Property {
-  readOnly?: boolean;
-  $ref?: string;
-  anyOf?: Property[];
-  items?: Property;
-}
+/** The classes saved through routes of their own, never inside another's body. */
+const RESOURCES: ReadonlySet<string> = new Set(["Study", "Experiment", "Image"]);
 
 /** A slot of a class: what the rest of this file needs to know of a property. */
 interface Slot {
   key: string;
-  /** Set by the server, so a body does not carry it. */
-  readOnly: boolean;
+  /** Set by the server, or saved on its own, so a body does not carry it. */
+  isLeftOut: boolean;
+  /** Names rows elsewhere by their ids, in no order of its own. */
+  isLinks: boolean;
   /** The class the slot holds, singly or in a list. Undefined for a plain value. */
   holds: string | undefined;
 }
@@ -86,11 +88,18 @@ function classHeld(property: Property): string | undefined {
 /** A class's slots, in the schema's order. */
 function slotsOf(className: string): Slot[] {
   return Object.entries(definitions[className]?.properties ?? {}).map(
-    ([key, property]) => ({
-      key,
-      readOnly: property.readOnly === true,
-      holds: classHeld(property),
-    }),
+    ([key, property]) => {
+      const holds = classHeld(property);
+      const isKeptId = key === "id" && KEPT_ROWS.has(className);
+      return {
+        key,
+        isLeftOut:
+          (property.readOnly === true && !isKeptId) ||
+          (holds !== undefined && RESOURCES.has(holds)),
+        isLinks: property.items?.type === "integer",
+        holds,
+      };
+    },
   );
 }
 
@@ -132,12 +141,24 @@ function prune(className: string, value: Fields): Fields {
 
   const body: Fields = {};
   for (const slot of slots) {
-    if (slot.readOnly) continue;
-    const held = value[slot.key];
-    const said = slot.holds === undefined ? held : pruneHeld(slot.holds, held);
-    if (!isBlank(said)) body[slot.key] = said;
+    if (slot.isLeftOut) continue;
+    const said = saidOf(slot, value[slot.key]);
+    const isKeptList = slot.holds !== undefined && KEPT_ROWS.has(slot.holds);
+    // An empty list of kept rows says that none stay. A missing one is not
+    // made into that: the check refuses it.
+    if (!isBlank(said) || (isKeptList && Array.isArray(said))) body[slot.key] = said;
   }
   return body;
+}
+
+/** What a body says of one slot. */
+function saidOf(slot: Slot, held: unknown): unknown {
+  if (slot.holds !== undefined) return pruneHeld(slot.holds, held);
+  // Put in the server's order, so the same links always make the same body.
+  if (slot.isLinks && Array.isArray(held)) {
+    return [...(held as number[])].sort((a, b) => a - b);
+  }
+  return held;
 }
 
 /**
@@ -145,7 +166,7 @@ function prune(className: string, value: Fields): Fields {
  * something, or the one instance if it says something, or nothing.
  */
 function pruneHeld(className: string, held: unknown): unknown {
-  if (isBlank(held)) return undefined;
+  if (held == null) return undefined;
   if (Array.isArray(held)) {
     return filledRows(className, held).map(({ row }) => row);
   }
@@ -155,7 +176,9 @@ function pruneHeld(className: string, held: unknown): unknown {
 
 /**
  * The rows of a list that say something, pruned, each with its position in
- * the list it came from. A row with nothing filled in is not in a body.
+ * the list it came from. A row with nothing filled in is not in a body,
+ * unless it is one that keeps its id: an observation can be there for its
+ * images alone.
  */
 function filledRows(
   className: string,
@@ -163,16 +186,12 @@ function filledRows(
 ): { index: number; row: Fields }[] {
   return rows
     .map((row, index) => ({ index, row: prune(className, row) }))
-    .filter(({ row }) => Object.keys(row).length > 0);
+    .filter(({ row }) => KEPT_ROWS.has(className) || Object.keys(row).length > 0);
 }
 
 /**
  * The body that says what `value` says: a record as it was read, or a form's
- * state. Left out, at every depth, are what the server sets and what is
- * blank, which a body says by omission.
- *
- * `value` must not hold the level beneath the class; the result would then
- * not be a body.
+ * state. What is left out, at every depth, is said at the top of this file.
  */
 export function toBody<Class extends Stored>(
   name: Class,
