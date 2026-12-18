@@ -66,6 +66,7 @@ def test_an_exposure_that_ends_before_it_started_is_refused(
 ) -> None:
     study_id = tree["Study"]["id"]
     before = client.get(f"/api/studies/{study_id}").json()
+    history = client.get(f"/api/studies/{study_id}/revisions").json()
 
     res = add_experiment(client, study_id, exposures=[{}, exposure(start, end)])
 
@@ -74,6 +75,7 @@ def test_an_exposure_that_ends_before_it_started_is_refused(
     assert error["loc"] == ["body", "treatment_groups", 0, "exposures", 1, "exposure_end_time"]
     assert "is before" in error["msg"]
     assert client.get(f"/api/studies/{study_id}").json() == before
+    assert client.get(f"/api/studies/{study_id}/revisions").json() == history
 
 
 def test_ages_and_stages_are_each_checked_whatever_the_other_says(

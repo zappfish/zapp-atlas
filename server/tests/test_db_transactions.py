@@ -3,12 +3,22 @@ statement, and one that reads never takes it."""
 
 import sqlite3
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, event
-from support import CURATOR, OUTSIDER, body, make_group, make_tree, signin
+from support import (
+    CURATOR,
+    OUTSIDER,
+    body,
+    collection_url,
+    in_study,
+    make_group,
+    make_tree,
+    signin,
+)
 
 from zapp_atlas.main import create_app
 from zapp_atlas.settings import AppSettings
@@ -122,3 +132,31 @@ def test_a_write_that_is_refused_gives_the_lock_back(
         pass
     signin(client, CURATOR)
     assert client.post("/api/studies", json=study).status_code == 201
+
+
+def test_saves_made_at_once_take_turns(
+    settings: AppSettings, new_engine: Callable[..., Engine]
+) -> None:
+    """Each waits for the lock, so each sees the revisions of those before it."""
+    with TestClient(create_app(settings, new_engine())) as client:
+        signin(client, CURATOR)
+        group = make_group(client, "Test Lab")
+        study = client.post("/api/studies", json=body("Study", group)).json()["id"]
+        url = collection_url("Experiment", study)
+
+        def save(number: int) -> dict:
+            res = client.post(url, json={"name": f"Experiment {number}", "treatment_groups": []})
+            assert res.status_code == 201, res.text
+            return res.json()
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            saved = list(pool.map(save, range(8)))
+
+        revisions = client.get(f"/api/studies/{study}/revisions").json()
+        assert [revision["version"] for revision in revisions] == list(range(1, 10))
+        stored = client.get(f"/api/studies/{study}").json()["experiments"]
+        assert sorted(stored, key=lambda e: e["name"]) == [in_study(e) for e in saved]
+        # Each revision is the study as its own save left it: one experiment more.
+        for version in range(1, 10):
+            document = client.get(f"/api/studies/{study}/revisions/{version}").json()["document"]
+            assert len(document["experiments"]) == version - 1
