@@ -23,6 +23,8 @@ from support import (
 )
 from test_api_controls import ids_in
 
+from zapp_atlas.schema.sqla import Image
+
 
 @pytest.fixture
 def study_id(tree: dict) -> int:
@@ -43,6 +45,14 @@ def read(client: TestClient, experiment: dict) -> dict:
 
 def revisions(client: TestClient, study_id: int) -> list[dict]:
     return client.get(f"/api/studies/{study_id}/revisions").json()
+
+
+def pair(client: TestClient, image_id: int, *beside: int) -> None:
+    """Have an image shown beside others, and no more."""
+    with client.app_state["write_session_factory"]() as session:
+        image = session.get(Image, image_id)
+        image.control_images = [session.get(Image, other) for other in beside]
+        session.commit()
 
 
 def numbered(experiment: dict) -> dict[str, list[int]]:
@@ -417,6 +427,111 @@ class TestAnObservationWithImages:
         for image in images:
             assert client.delete(item_url("Image", image)).status_code == 404
         assert client.get(item_url("Image", fresh["id"])).content == PNG
+
+
+class TestAnImagePairedWithAControlsImage:
+    """An image shown beside a control's image stays paired through a save,
+    and a save that would make the pairing a wrong one is refused."""
+
+    @pytest.fixture
+    def paired(self, client: TestClient, study_id: int) -> dict:
+        """A dosed group and two controls, the dosed group's image paired with
+        the first control's."""
+        groups = [dosed(10.0), untreated(), untreated() | {"id": -2}]
+        for observation in groups[0]["observations"]:
+            observation["controls"] = [-1, -2]
+        res = client.post(collection_url("Experiment", study_id), json={"treatment_groups": groups})
+        assert res.status_code == 201, res.text
+        treated, *controls = res.json()["treatment_groups"]
+        image, *beside = (
+            upload(client, group["observations"][-1]["id"]).json()["id"]
+            for group in (treated, *controls)
+        )
+        pair(client, image, beside[0])
+        return read(client, res.json())
+
+    @staticmethod
+    def pairing(experiment: dict) -> dict[str, int]:
+        treated, first, *_ = experiment["treatment_groups"]
+        [image] = treated["observations"][-1]["images"]
+        [beside] = first["observations"][-1]["images"]
+        assert image["control_images"] == [beside["id"]]
+        return {"image_id": image["id"], "control_image_id": beside["id"]}
+
+    def refused(self, client: TestClient, study_id: int, paired: dict, sent: dict) -> None:
+        history = revisions(client, study_id)
+
+        res = put_experiment(client, paired, sent)
+
+        assert res.status_code == 409, res.text
+        assert res.json() == {
+            "detail": {"code": "control_pairing_invalid", "pairings": [self.pairing(paired)]}
+        }
+        assert read(client, paired) == paired
+        assert revisions(client, study_id) == history
+
+    def test_a_save_leaves_the_pairing_as_it_is(self, client: TestClient, paired: dict) -> None:
+        res = put_experiment(client, paired, as_body("Experiment", paired))
+
+        assert res.status_code == 200, res.text
+        assert self.pairing(res.json()) == self.pairing(paired)
+
+    def test_the_controls_cannot_be_narrowed_to_leave_its_control_out(
+        self, client: TestClient, study_id: int, paired: dict
+    ) -> None:
+        *_, second = paired["treatment_groups"]
+        sent = as_body("Experiment", paired)
+        sent["treatment_groups"][0]["observations"][-1]["controls"] = [second["id"]]
+
+        self.refused(client, study_id, paired, sent)
+
+        # With the pairing gone, the same save is taken.
+        image = self.pairing(paired)["image_id"]
+        pair(client, image)
+        after = put_experiment(client, paired, sent)
+        assert after.status_code == 200, after.text
+        assert after.json()["treatment_groups"][0]["observations"][-1]["controls"] == [second["id"]]
+
+    @pytest.mark.parametrize("cleared", [[], None], ids=["empty", "left out"])
+    def test_clearing_the_controls_keeps_the_pairing(
+        self, client: TestClient, paired: dict, cleared: list | None
+    ) -> None:
+        sent = as_body("Experiment", paired)
+        for observation in sent["treatment_groups"][0]["observations"]:
+            if cleared is None:
+                del observation["controls"]
+            else:
+                observation["controls"] = cleared
+
+        res = put_experiment(client, paired, sent)
+
+        assert res.status_code == 200, res.text
+        assert [o["controls"] for o in res.json()["treatment_groups"][0]["observations"]] == [
+            [],
+            [],
+        ]
+        assert self.pairing(res.json()) == self.pairing(paired)
+
+    def test_its_control_cannot_stop_being_one(
+        self, client: TestClient, study_id: int, paired: dict
+    ) -> None:
+        sent = as_body("Experiment", paired)
+        # Nothing names the first control, so only the pairing holds it to being one.
+        for observation in sent["treatment_groups"][0]["observations"]:
+            observation["controls"] = []
+        sent["treatment_groups"][1]["control_type"] = None
+
+        self.refused(client, study_id, paired, sent)
+
+    def test_another_control_may_come_and_go(self, client: TestClient, paired: dict) -> None:
+        sent = as_body("Experiment", paired)
+        sent["treatment_groups"][0]["observations"][-1]["controls"].append(-3)
+        sent["treatment_groups"].append(untreated() | {"id": -3})
+
+        res = put_experiment(client, paired, sent)
+
+        assert res.status_code == 200, res.text
+        assert self.pairing(res.json()) == self.pairing(paired)
 
 
 FIRST = ("treatment_groups", 0)

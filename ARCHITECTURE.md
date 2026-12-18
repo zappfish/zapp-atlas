@@ -184,6 +184,12 @@ Three of those classes are **resources**, saved through routes of their own:
   images, or a group that has one, is refused with 409 and
   `{"code": "images_would_be_deleted", "observation_ids": [...]}`. The images
   are deleted by their own route first, or the whole experiment is deleted.
+- An image's `control_images` are not part of an experiment's body, and a
+  `PUT` leaves them as they are. One that would leave an image beside one it
+  may not be compared against (its group is no longer a control, or the
+  observation now names other controls) is refused with 409 and
+  `{"code": "control_pairing_invalid", "pairings": [{"image_id": ...,
+  "control_image_id": ...}]}`.
 - `DELETE` takes everything beneath the resource with it, including the files
   of its images.
 - `GET /api/studies/{id}` returns the whole tree. `GET /api/images/{id}`

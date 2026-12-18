@@ -6,15 +6,20 @@ entry in the body gives itself a key below zero, and ``controls`` names that.
 The key lasts for the one request: the rows are linked and the database
 numbers them.
 
+An image names the images it is shown beside, one at a time. Those pairings
+are not part of an experiment's body, so saving an experiment leaves them as
+they are, and is refused if it would leave one that could not have been made.
+
 Unlike the rest of ``api`` this names slots, since which group may be a
 control of which observation is about these in particular.
 """
 
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.schema import models
-from zapp_atlas.schema.sqla import Experiment, Image
+from zapp_atlas.schema.sqla import Experiment, Image, Observation, TreatmentGroup
 
 
 def link_controls(_session: Session, experiment: Experiment, body: models.ExperimentInput) -> None:
@@ -33,6 +38,45 @@ def link_controls(_session: Session, experiment: Experiment, body: models.Experi
             loc = ("treatment_groups", at_group, "observations", at_observation, "controls")
             _check(body, declared, at_group, named, loc)
             observation.controls = [experiment.treatment_groups[declared[key]] for key in named]
+    _keep_pairings(experiment)
+
+
+def may_pair(observation: Observation, group: TreatmentGroup | None) -> bool:
+    """Whether an image of ``observation`` may be shown beside one of ``group``.
+
+    The other image is a control's. Once the observation says which controls
+    it is compared against, it is one of theirs.
+    """
+    if group is None or group.control_type is None:
+        return False
+    return not observation.controls or group in observation.controls
+
+
+def _keep_pairings(experiment: Experiment) -> None:
+    """Refuse to leave an image paired with one it may not be shown beside."""
+    observed = [
+        (group, observation)
+        for group in experiment.treatment_groups
+        for observation in group.observations
+    ]
+    group_of = {image.id: group for group, observation in observed for image in observation.images}
+    broken = sorted(
+        (image.id, control.id)
+        for _, observation in observed
+        for image in observation.images
+        for control in image.control_images
+        if not may_pair(observation, group_of.get(control.id))
+    )
+    if broken:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            {
+                "code": "control_pairing_invalid",
+                "pairings": [
+                    {"image_id": image, "control_image_id": control} for image, control in broken
+                ],
+            },
+        )
 
 
 def _declared(body: models.ExperimentInput) -> dict[int, int]:
