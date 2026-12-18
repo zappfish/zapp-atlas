@@ -1,0 +1,107 @@
+"""A request that writes holds the database's write lock from its first
+statement, and one that reads never takes it."""
+
+import sqlite3
+from collections.abc import Callable, Iterator
+from contextlib import closing, contextmanager
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, event
+from support import CURATOR, OUTSIDER, body, make_group, signin
+
+from zapp_atlas.main import create_app
+from zapp_atlas.settings import AppSettings
+
+
+@pytest.fixture
+def engine(new_engine: Callable[..., Engine]) -> Engine:
+    """One that gives up on a held lock almost at once."""
+    return new_engine(busy_timeout=0.05)
+
+
+@pytest.fixture
+def client(settings: AppSettings, engine: Engine) -> Iterator[TestClient]:
+    with TestClient(create_app(settings, engine)) as client:
+        yield client
+
+
+@contextmanager
+def write_lock(engine: Engine) -> Iterator[None]:
+    """Hold the write lock, as a save in another process would."""
+    with closing(sqlite3.connect(engine.url.database, isolation_level=None)) as other:
+        other.execute("BEGIN IMMEDIATE")
+        yield
+        other.execute("ROLLBACK")
+
+
+@contextmanager
+def statements(engine: Engine) -> Iterator[list[str]]:
+    """Every statement sent to the database inside the block."""
+    sent: list[str] = []
+
+    def note(_conn, _cursor, statement, *_rest) -> None:
+        sent.append(statement)
+
+    event.listen(engine, "before_cursor_execute", note)
+    yield sent
+    event.remove(engine, "before_cursor_execute", note)
+
+
+def test_a_write_takes_the_lock_before_it_reads_anything(
+    client: TestClient, engine: Engine
+) -> None:
+    signin(client, CURATOR)
+    group = make_group(client, "Test Lab")
+
+    with statements(engine) as sent:
+        assert client.post("/api/studies", json=body("Study", group)).status_code == 201
+
+    assert sent[0] == "BEGIN IMMEDIATE"
+    assert "BEGIN" not in sent
+
+
+def test_a_read_never_takes_the_lock(client: TestClient, engine: Engine) -> None:
+    signin(client, CURATOR)
+    group = make_group(client, "Test Lab")
+    study = client.post("/api/studies", json=body("Study", group)).json()
+
+    with statements(engine) as sent, write_lock(engine):
+        assert client.get(f"/api/studies/{study['id']}").json() == study
+
+    assert sent[0] == "BEGIN"
+    assert "BEGIN IMMEDIATE" not in sent
+
+
+def test_a_write_that_cannot_have_the_lock_is_answered_503(
+    client: TestClient, engine: Engine
+) -> None:
+    signin(client, CURATOR)
+    group = make_group(client, "Test Lab")
+
+    with write_lock(engine):
+        refused = client.post("/api/studies", json=body("Study", group))
+
+    assert refused.status_code == 503
+    assert refused.json() == {"detail": {"code": "database_busy"}}
+    assert refused.headers["retry-after"] == "1"
+    assert client.get("/api/studies").json() == []
+    assert client.post("/api/studies", json=body("Study", group)).status_code == 201
+
+
+@pytest.mark.parametrize("sent", [{"nickname": 3}, None], ids=["invalid", "not a member"])
+def test_a_write_that_is_refused_gives_the_lock_back(
+    client: TestClient, engine: Engine, sent: dict | None
+) -> None:
+    signin(client, CURATOR)
+    group = make_group(client, "Test Lab")
+    study = body("Study", group)
+    if sent is None:
+        signin(client, OUTSIDER)
+
+    assert client.post("/api/studies", json=sent or study).status_code in (403, 404, 422)
+
+    with write_lock(engine):
+        pass
+    signin(client, CURATOR)
+    assert client.post("/api/studies", json=study).status_code == 201

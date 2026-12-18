@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic_core import to_jsonable_python
 from sqlalchemy import Engine
+from sqlalchemy.exc import OperationalError
 
 from zapp_atlas.api.deps import AppState
 from zapp_atlas.api.errors import SchemaRuleViolation
@@ -31,7 +32,7 @@ from zapp_atlas.api.routers.zfin import router as zfin_router
 from zapp_atlas.api.routers.zfin import zfin_unavailable_handler
 from zapp_atlas.api.terms import ReferenceDataMissing
 from zapp_atlas.auth.router import router as auth_router
-from zapp_atlas.db import get_session_factory, init_db
+from zapp_atlas.db import get_session_factory, init_db, is_busy
 from zapp_atlas.extdata import make_extdata_router
 from zapp_atlas.html.client_router import make_client_router
 from zapp_atlas.html.router import router as html_router
@@ -69,15 +70,16 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
         init_db(engine)
-        session_factory = get_session_factory(engine)
+        write_session_factory = get_session_factory(engine, writes=True)
         if not settings.skip_seed:
-            with session_factory() as session:
+            with write_session_factory() as session:
                 seed(session)
         # Each request is given a copy of this as `request.state`; nothing is
         # kept on the app itself.
         yield {
             "settings": settings,
-            "session_factory": session_factory,
+            "session_factory": get_session_factory(engine),
+            "write_session_factory": write_session_factory,
             "labels": Labels(settings.extdata_dir / "labels.db"),
             "zfin": Zfin(settings.extdata_dir / "zfin.db"),
         }
@@ -116,6 +118,18 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
         # against, and will not store one unchecked.
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content={"detail": str(exc)}
+        )
+
+    @app.exception_handler(OperationalError)
+    def _database_busy(request: Request, exc: OperationalError) -> JSONResponse:
+        # Another request held the database for longer than this one would
+        # wait. Nothing of this one was stored, and it can be sent again.
+        if not is_busy(exc):
+            raise exc
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": {"code": "database_busy"}},
+            headers={"Retry-After": "1"},
         )
 
     @app.get("/health")

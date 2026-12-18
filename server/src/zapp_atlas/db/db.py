@@ -1,20 +1,63 @@
+import sqlite3
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Connection, Engine, create_engine, event
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import sessionmaker
 
 import zapp_atlas.auth.models
 import zapp_atlas.db.revisions  # noqa: F401
 from zapp_atlas.schema.sqla import Base
 
+# How long a connection waits for another's write to finish before it gives up.
+BUSY_TIMEOUT_SECONDS = 30
 
-def get_engine(db_path: Path) -> Engine:
+# The execution option carried by the connections of a session that writes.
+WRITES = "zapp_writes"
+
+
+def get_engine(db_path: Path, *, busy_timeout: float = BUSY_TIMEOUT_SECONDS) -> Engine:
+    """An engine whose transactions each see one state of the database.
+
+    The driver begins a transaction of its own only before a write, which
+    leaves reads outside one. Here every transaction is begun outright: with
+    the database's write lock for a session that writes (see
+    ``get_session_factory``), and without it for any other.
+    """
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    return create_engine(f"sqlite:///{db_path}", echo=False)
+    engine = create_engine(
+        f"sqlite:///{db_path}", echo=False, connect_args={"timeout": busy_timeout}
+    )
+    event.listen(engine, "connect", _leave_begin_to_the_engine)
+    event.listen(engine, "begin", _begin)
+    return engine
 
 
-def get_session_factory(engine: Engine) -> sessionmaker:
-    return sessionmaker(bind=engine)
+def get_session_factory(engine: Engine, *, writes: bool = False) -> sessionmaker:
+    """Sessions on a database.
+
+    One that ``writes`` takes the write lock as its transaction begins,
+    before it has read anything. What it reads cannot then change before it
+    writes, and two writers take turns instead of one failing partway.
+    """
+    return sessionmaker(bind=engine.execution_options(**{WRITES: True}) if writes else engine)
+
+
+def is_busy(error: OperationalError) -> bool:
+    """Whether a statement gave up waiting for another connection's lock."""
+    return (
+        isinstance(error.orig, sqlite3.OperationalError)
+        and error.orig.sqlite_errorcode & 0xFF == sqlite3.SQLITE_BUSY
+    )
+
+
+def _leave_begin_to_the_engine(dbapi_connection: sqlite3.Connection, _record: object) -> None:
+    dbapi_connection.isolation_level = None
+
+
+def _begin(connection: Connection) -> None:
+    writes = connection.get_execution_options().get(WRITES, False)
+    connection.exec_driver_sql("BEGIN IMMEDIATE" if writes else "BEGIN")
 
 
 def init_db(engine: Engine) -> Engine:

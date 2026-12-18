@@ -219,7 +219,16 @@ SQLite via SQLAlchemy 2.0. `create_app` is given its settings and engine, and
 its lifespan sets up the database and yields the settings, the session factory
 and the reference data as lifespan state (`AppState` in `api/deps.py`), which
 each request receives as `request.state`. Nothing is stored on the app itself.
-Request handlers get a session via the `get_session` dependency. Images are stored either on the local filesystem
+Request handlers get a session via the `get_session` dependency.
+
+A request that may change something (anything but a GET) gets a session whose
+transaction begins with SQLite's write lock (`BEGIN IMMEDIATE`), before the
+caller is looked up or a row is loaded. Saves therefore take turns, and what
+one checked is still true when it writes. A save waits up to 30 seconds for
+the lock and is answered 503, to be sent again, if it cannot have it. A GET
+reads one state of the database in a transaction of its own, without the lock.
+
+Images are stored either on the local filesystem
 or in an S3-compatible bucket, selected by settings. All configuration is
 environment-driven (`ZAPP_`-prefixed, see `settings.py` / `server/.env.default`).
 

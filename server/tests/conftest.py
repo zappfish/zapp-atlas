@@ -5,23 +5,33 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
+from zapp_atlas.db import get_engine, get_session_factory, init_db
 from zapp_atlas.labels import Labels
 from zapp_atlas.main import create_app
 from zapp_atlas.settings import AppSettings
 from zapp_atlas.zfin import Zfin
 
 
-def memory_engine() -> Engine:
-    """An empty database of a test's own, shared by every thread that uses it."""
-    return create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
+@pytest.fixture
+def new_engine(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Callable[..., Engine]]:
+    """Make an engine on an empty database of a test's own.
+
+    In a file, as the app's is: each connection to a database in memory would
+    be given a database to itself.
+    """
+    directory = tmp_path_factory.mktemp("db")
+    engines: list[Engine] = []
+
+    def make(**options: float) -> Engine:
+        engines.append(get_engine(directory / f"zapp-{len(engines)}.db", **options))
+        return engines[-1]
+
+    yield make
+    for engine in engines:
+        engine.dispose()
 
 
 @pytest.fixture(autouse=True)
@@ -94,7 +104,9 @@ def settings(tmp_path, extdata_dir) -> AppSettings:
 
 
 @pytest.fixture
-def make_client(settings: AppSettings) -> Iterator[Callable[..., TestClient]]:
+def make_client(
+    settings: AppSettings, new_engine: Callable[..., Engine]
+) -> Iterator[Callable[..., TestClient]]:
     """Make a client of an app of its own, started, on an empty database.
 
     The app is built with `settings`, changed by whatever settings are named.
@@ -104,7 +116,7 @@ def make_client(settings: AppSettings) -> Iterator[Callable[..., TestClient]]:
         def make(**changes: object) -> TestClient:
             unknown = changes.keys() - AppSettings.model_fields.keys()
             assert not unknown, f"not settings: {sorted(unknown)}"
-            app = create_app(settings.model_copy(update=changes), memory_engine())
+            app = create_app(settings.model_copy(update=changes), new_engine())
             return stack.enter_context(TestClient(app))
 
         yield make
@@ -130,12 +142,9 @@ def zfin_db(tmp_path_factory) -> Path:
 
 
 @pytest.fixture
-def session(labels_db, zfin_db) -> Iterator[Session]:
-    """A session on an empty in-memory database, for tests below the HTTP layer."""
-    from zapp_atlas.db import init_db
-
-    engine = init_db(memory_engine())
-    with Session(engine) as session:
+def session(new_engine: Callable[..., Engine], labels_db, zfin_db) -> Iterator[Session]:
+    """A session that writes to an empty database, for tests below the HTTP layer."""
+    with get_session_factory(init_db(new_engine()), writes=True)() as session:
         # As the app's sessions carry them.
         session.info["zfin"] = Zfin(zfin_db)
         session.info["labels"] = Labels(labels_db)

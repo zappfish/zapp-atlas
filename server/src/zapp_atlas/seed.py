@@ -86,7 +86,7 @@ def seed(session: Session) -> None:
 def main() -> None:
     engine = get_engine(load_settings().db_path)
     init_db(engine)
-    Session = get_session_factory(engine)
+    Session = get_session_factory(engine, writes=True)
     with Session() as session:
         seed(session)
     print("Seeded.")
