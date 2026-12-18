@@ -30,8 +30,10 @@ WritableParent = Annotated[Study, writable("Study")]
 )
 def create_experiment(
     parent: WritableParent, body: models.ExperimentInput, identity: SignedIn, session: SessionDep
-) -> Experiment:
-    return study_tree.create(session, "Experiment", body, parent=parent, by=identity)
+) -> ExperimentOut:
+    return study_tree.create(
+        session, "Experiment", body, parent=parent, by=identity, returning=ExperimentOut
+    )
 
 
 @router.get("/experiments/{experiment_id}", response_model=ExperimentOut)

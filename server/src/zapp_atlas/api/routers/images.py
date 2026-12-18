@@ -65,7 +65,7 @@ async def upload_image(
     session: SessionDep,
     settings: SettingsDep,
     storage: StorageDep,
-) -> Image:
+) -> models.Image:
     data = await upload.file.read()
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(
@@ -80,7 +80,9 @@ async def upload_image(
         )
 
     body = models.ImageInput.model_validate(upload.model_dump(exclude={"file"}))
-    image = study_tree.create(session, "Image", body, parent=parent, by=identity)
+    image = study_tree.create(
+        session, "Image", body, parent=parent, by=identity, returning=models.Image
+    )
     storage.put(study_tree.image_key(image.id), data, kind)
     return image
 
@@ -101,8 +103,8 @@ def fetch_image(image: Readable, storage: StorageDep) -> Response:
 @router.put("/images/{image_id}", response_model=models.Image)
 def replace_image(
     image: Writable, body: models.ImageInput, identity: SignedIn, session: SessionDep
-) -> Image:
-    return study_tree.replace(session, "Image", image, body, by=identity)
+) -> models.Image:
+    return study_tree.replace(session, "Image", image, body, by=identity, returning=models.Image)
 
 
 @router.delete("/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)

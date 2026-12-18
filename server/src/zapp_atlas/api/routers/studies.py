@@ -46,9 +46,11 @@ def list_studies(
 
 
 @router.post("", response_model=models.Study, status_code=status.HTTP_201_CREATED)
-def create_study(body: models.StudyInput, identity: SignedIn, session: SessionDep) -> Study:
+def create_study(body: models.StudyInput, identity: SignedIn, session: SessionDep) -> models.Study:
     require_membership(session, body.research_group, identity)
-    return study_tree.create(session, "Study", body, parent=None, by=identity)
+    return study_tree.create(
+        session, "Study", body, parent=None, by=identity, returning=models.Study
+    )
 
 
 @router.get("/{study_id}", response_model=models.Study)
@@ -59,10 +61,10 @@ def read_study(study: Readable) -> Study:
 @router.put("/{study_id}", response_model=models.Study)
 def replace_study(
     study: Writable, body: models.StudyInput, identity: SignedIn, session: SessionDep
-) -> Study:
+) -> models.Study:
     # Moving a study to another group takes membership of both.
     require_membership(session, body.research_group, identity)
-    return study_tree.replace(session, "Study", study, body, by=identity)
+    return study_tree.replace(session, "Study", study, body, by=identity, returning=models.Study)
 
 
 @router.delete("/{study_id}", status_code=status.HTTP_204_NO_CONTENT)

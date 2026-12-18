@@ -8,7 +8,7 @@ from contextlib import closing, contextmanager
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, event
-from support import CURATOR, OUTSIDER, body, make_group, signin
+from support import CURATOR, OUTSIDER, body, make_group, make_tree, signin
 
 from zapp_atlas.main import create_app
 from zapp_atlas.settings import AppSettings
@@ -59,6 +59,23 @@ def test_a_write_takes_the_lock_before_it_reads_anything(
 
     assert sent[0] == "BEGIN IMMEDIATE"
     assert "BEGIN" not in sent
+
+
+def test_a_save_is_one_transaction(client: TestClient, engine: Engine) -> None:
+    signin(client, CURATOR)
+    group = make_group(client, "Test Lab")
+
+    with statements(engine) as sent:
+        tree = make_tree(client, group)
+        study = tree["Study"]["id"]
+        renamed = body("Study", group) | {"nickname": "another name"}
+        assert client.put(f"/api/studies/{study}", json=renamed).status_code == 200
+        assert client.delete(f"/api/experiments/{tree['Experiment']['id']}").status_code == 204
+        assert client.delete(f"/api/studies/{study}").status_code == 204
+
+    # Begun once for each request: nothing is read back after the commit.
+    begun = [statement for statement in sent if statement.startswith("BEGIN")]
+    assert begun == ["BEGIN IMMEDIATE"] * 5
 
 
 def test_a_read_never_takes_the_lock(client: TestClient, engine: Engine) -> None:

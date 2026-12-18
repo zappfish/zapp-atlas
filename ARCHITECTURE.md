@@ -228,6 +228,9 @@ one checked is still true when it writes. A save waits up to 30 seconds for
 the lock and is answered 503, to be sent again, if it cannot have it. A GET
 reads one state of the database in a transaction of its own, without the lock.
 
+A save of the study tree is one transaction: the rows, the study's new
+revision and the response are all made before the one commit.
+
 Images are stored either on the local filesystem
 or in an S3-compatible bucket, selected by settings. All configuration is
 environment-driven (`ZAPP_`-prefixed, see `settings.py` / `server/.env.default`).

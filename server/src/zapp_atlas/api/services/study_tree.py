@@ -3,6 +3,10 @@
 Every change is recorded: after it, the whole study is snapshotted as a new
 revision, so a study's history can be read back however many separate saves
 went into it. Whoever made the change becomes one of the study's annotators.
+
+A save is one transaction. What it answers with is read from the rows before
+the commit, along with the revision: read after it, a row could show what a
+later save made of it.
 """
 
 from contextlib import AbstractContextManager
@@ -30,9 +34,15 @@ def image_key(image_id: int) -> str:
     return f"images/{image_id}"
 
 
-def create(
-    session: Session, class_name: str, body: BaseModel, *, parent: Base | None, by: OrcidIdentity
-) -> Base:
+def create[Saved: BaseModel](
+    session: Session,
+    class_name: str,
+    body: BaseModel,
+    *,
+    parent: Base | None,
+    by: OrcidIdentity,
+    returning: type[Saved],
+) -> Saved:
     """Store a new row of a resource, inside ``parent`` unless it is a study."""
     with _conflicts(session):
         row = build(session, class_name, body)
@@ -41,21 +51,23 @@ def create(
         else:
             getattr(parent, layout().container(class_name).slot).append(row)
         session.flush()
-    _record(session, study_of(session, class_name, row), by)
-    session.commit()
-    return row
+    return _save(session, class_name, row, by, returning)
 
 
-def replace(
-    session: Session, class_name: str, row: Base, body: BaseModel, *, by: OrcidIdentity
-) -> Base:
+def replace[Saved: BaseModel](
+    session: Session,
+    class_name: str,
+    row: Base,
+    body: BaseModel,
+    *,
+    by: OrcidIdentity,
+    returning: type[Saved],
+) -> Saved:
     """Make a stored row say what ``body`` says, leaving the resources beneath it alone."""
     with _conflicts(session):
         assign(session, class_name, row, body)
         session.flush()
-    _record(session, study_of(session, class_name, row), by)
-    session.commit()
-    return row
+    return _save(session, class_name, row, by, returning)
 
 
 def delete(
@@ -75,6 +87,16 @@ def delete(
     session.commit()
     for key in keys:
         storage.delete(key)
+
+
+def _save[Saved: BaseModel](
+    session: Session, class_name: str, row: Base, by: OrcidIdentity, returning: type[Saved]
+) -> Saved:
+    """Record a flushed change and commit it, answering with the row as it was stored."""
+    _record(session, study_of(session, class_name, row), by)
+    saved = returning.model_validate(row, from_attributes=True)
+    session.commit()
+    return saved
 
 
 def _conflicts(session: Session) -> AbstractContextManager[None]:
