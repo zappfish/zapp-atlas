@@ -8,6 +8,7 @@ from support import (
     JSON_RESOURCES,
     OUTSIDER,
     add_experiment,
+    as_seen,
     body,
     carried,
     collection_url,
@@ -62,7 +63,10 @@ def test_put_replaces_a_study_and_leaves_its_experiments_alone(
 def test_delete_takes_everything_beneath_a_resource(
     client: TestClient, tree: dict, resource: str
 ) -> None:
-    assert client.delete(item_url(resource, tree[resource]["id"])).status_code == 204
+    res = client.delete(
+        item_url(resource, tree[resource]["id"]), headers=as_seen(tree["Experiment"])
+    )
+    assert res.status_code == 204
 
     at_or_below = JSON_RESOURCES[JSON_RESOURCES.index(resource) :]
     for other in JSON_RESOURCES:

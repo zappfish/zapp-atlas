@@ -5,6 +5,7 @@ from support import (
     CURATOR,
     OUTSIDER,
     add_experiment,
+    as_seen,
     body,
     item_url,
     make_tree,
@@ -53,7 +54,8 @@ def test_a_save_beneath_a_study_is_a_revision_of_the_study(client: TestClient, t
 
 def test_deleting_an_experiment_is_a_revision_without_it(client: TestClient, tree: dict) -> None:
     study_id = tree["Study"]["id"]
-    client.delete(item_url("Experiment", tree["Experiment"]["id"]))
+    experiment = tree["Experiment"]
+    client.delete(item_url("Experiment", experiment["id"]), headers=as_seen(experiment))
 
     assert _document(client, study_id, 3)["experiments"] in (None, [])
 

@@ -23,6 +23,7 @@ from zapp_atlas.api.deps import AppState
 from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.api.routers.cabinet import router as cabinet_router
 from zapp_atlas.api.routers.chemicals import router as chemicals_router
+from zapp_atlas.api.routers.experiments import VERSION_HEADER, VERSION_REQUIRED
 from zapp_atlas.api.routers.experiments import router as experiments_router
 from zapp_atlas.api.routers.fish_tank import router as fish_tank_router
 from zapp_atlas.api.routers.images import router as images_router
@@ -92,6 +93,14 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     def _invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+        if any(
+            error["type"] == "missing" and error["loc"] == ("header", VERSION_HEADER)
+            for error in exc.errors()
+        ):
+            return JSONResponse(
+                status_code=status.HTTP_428_PRECONDITION_REQUIRED,
+                content={"detail": VERSION_REQUIRED},
+            )
         # As FastAPI answers, except for an infinity in what was sent. A number
         # too large to hold is read as one, and JSON cannot carry it back, so
         # it goes back as null.

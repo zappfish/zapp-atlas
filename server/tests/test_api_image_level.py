@@ -5,22 +5,21 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from sampling import sample
-from support import OUTSIDER, comparable, item_url, only_group, signin, signout
-
-PNG = b"\x89PNG\r\n\x1a\n not really a picture"
-
-
-def _upload(client: TestClient, observation_id: int, **fields: str):
-    return client.post(
-        f"/api/observations/{observation_id}/images",
-        files={"file": ("fish.png", PNG, "image/png")},
-        data=fields,
-    )
+from support import (
+    OUTSIDER,
+    PNG,
+    comparable,
+    item_url,
+    only_group,
+    signin,
+    signout,
+    upload,
+)
 
 
 @pytest.fixture
 def image(client: TestClient, tree: dict) -> dict:
-    res = _upload(client, tree["Observation"]["id"], **sample("Image", full=True))
+    res = upload(client, tree["Observation"]["id"], **sample("Image", full=True))
     assert res.status_code == 201, res.text
     return res.json()
 
@@ -83,12 +82,12 @@ class TestWithASmallUploadLimit:
         return settings.model_copy(update={"max_upload_bytes": 4})
 
     def test_an_oversized_file_is_refused(self, client: TestClient, tree: dict) -> None:
-        assert _upload(client, tree["Observation"]["id"]).status_code == 413
+        assert upload(client, tree["Observation"]["id"]).status_code == 413
         assert not _stored_files(client)
 
 
 def test_an_unknown_field_is_refused(client: TestClient, tree: dict) -> None:
-    assert _upload(client, tree["Observation"]["id"], colour="red").status_code == 422
+    assert upload(client, tree["Observation"]["id"], colour="red").status_code == 422
 
 
 @pytest.mark.parametrize("value", [0, -1, True, 1.0, "1", 2**63])
@@ -107,7 +106,7 @@ def test_an_image_may_say_it_has_no_control_images(client: TestClient, image: di
 
 
 def test_control_images_cannot_be_set_yet(client: TestClient, tree: dict, image: dict) -> None:
-    other = _upload(client, tree["Observation"]["id"]).json()
+    other = upload(client, tree["Observation"]["id"]).json()
     res = client.put(item_url("Image", image["id"]), json={"control_images": [other["id"]]})
     assert res.status_code == 422
     assert res.json()["detail"][0]["type"] == "schema_rule"
@@ -118,7 +117,7 @@ def test_an_image_is_not_paired_under_the_name_its_ids_are_kept_in(
 ) -> None:
     put = client.put(item_url("Image", image["id"]), json={"control_images_id": []})
     assert put.status_code == 422
-    assert _upload(client, tree["Observation"]["id"], control_images_id="1").status_code == 422
+    assert upload(client, tree["Observation"]["id"], control_images_id="1").status_code == 422
 
 
 @pytest.mark.parametrize(("who", "status"), [(None, 401), (OUTSIDER, 403)])
@@ -128,7 +127,7 @@ def test_only_a_member_may_change_images(
     signout(client)
     if who is not None:
         signin(client, who)
-    assert _upload(client, tree["Observation"]["id"]).status_code == status
+    assert upload(client, tree["Observation"]["id"]).status_code == status
     assert client.put(item_url("Image", image["id"]), json={}).status_code == status
     assert client.delete(item_url("Image", image["id"])).status_code == status
     assert client.get(item_url("Image", image["id"])).status_code == 200

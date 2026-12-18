@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from httpx import Response
 from sampling import sample
 
-from zapp_atlas.api.layout import RESOURCES, SlotKind, layout
+from zapp_atlas.api.layout import RECONCILED, RESOURCES, SlotKind, layout
 from zapp_atlas.schema.meta import CLASSES
 
 # The few terms the tests name, as ROBOT exports an ontology's labels, and
@@ -133,6 +133,48 @@ def experiment_body(
 def add_experiment(client: TestClient, study_id: int, **parts: object) -> Response:
     """Post an experiment of one treatment group to a study."""
     return client.post(collection_url("Experiment", study_id), json=experiment_body(**parts))
+
+
+def as_seen(experiment: dict) -> dict[str, str]:
+    """The header that says which save of an experiment a request has seen."""
+    return {"If-Experiment-Version": str(experiment["edit_version"])}
+
+
+def as_body(class_name: str, read: dict) -> dict:
+    """What was read of a row, as a request sends it back to keep it as it is."""
+    sent = {}
+    for slot in layout().body_slots(class_name):
+        value = read[slot.name]
+        if slot.kind in (SlotKind.OWNED, SlotKind.REFERENCE) and value is not None:
+            value = (
+                [as_body(slot.range, held) for held in value]
+                if slot.multivalued
+                else as_body(slot.range, value)
+            )
+        sent[slot.name] = value
+    return ({"id": read["id"]} if class_name in RECONCILED else {}) | sent
+
+
+def put_experiment(
+    client: TestClient, experiment: dict, sent: dict, *, seen: int | None = None
+) -> Response:
+    """Replace an experiment, as a caller who last read it at ``seen``, or as read."""
+    return client.put(
+        item_url("Experiment", experiment["id"]),
+        json=sent,
+        headers=as_seen({"edit_version": seen or experiment["edit_version"]}),
+    )
+
+
+PNG = b"\x89PNG\r\n\x1a\n not really a picture"
+
+
+def upload(client: TestClient, observation_id: int, **fields: str) -> Response:
+    return client.post(
+        f"/api/observations/{observation_id}/images",
+        files={"file": ("fish.png", PNG, "image/png")},
+        data=fields,
+    )
 
 
 def in_study(experiment: dict) -> dict:

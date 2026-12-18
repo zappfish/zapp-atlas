@@ -12,6 +12,7 @@ from sqlalchemy import Engine, event
 from support import (
     CURATOR,
     OUTSIDER,
+    as_seen,
     body,
     collection_url,
     in_study,
@@ -80,7 +81,9 @@ def test_a_save_is_one_transaction(client: TestClient, engine: Engine) -> None:
         study = tree["Study"]["id"]
         renamed = body("Study", group) | {"nickname": "another name"}
         assert client.put(f"/api/studies/{study}", json=renamed).status_code == 200
-        assert client.delete(f"/api/experiments/{tree['Experiment']['id']}").status_code == 204
+        experiment = tree["Experiment"]
+        res = client.delete(f"/api/experiments/{experiment['id']}", headers=as_seen(experiment))
+        assert res.status_code == 204
         assert client.delete(f"/api/studies/{study}").status_code == 204
 
     # Begun once for each request: nothing is read back after the commit.

@@ -20,9 +20,6 @@ from zapp_atlas.schema import models
 # Routes for the classes the layout lists as standalone, and the lookups.
 OUTSIDE_THE_TREE = ("/api/research-groups", "/api/chemicals", "/api/zfin")
 
-# The resources a PUT replaces.
-REPLACED = ("Study", "Image")
-
 # POSTs that change nothing: each is a lookup that takes a body only because
 # what it looks up does not fit in a query string.
 READS_SENT_AS_POST = {
@@ -60,10 +57,9 @@ def test_every_resource_has_its_routes_with_the_derived_models(client: TestClien
         create = routes["POST", _collection(resource)]
         assert issubclass(create.body_field.field_info.annotation, body), resource
         assert issubclass(create.response_model, read), resource
-        if resource in REPLACED:
-            replace = routes["PUT", _item(resource)]
-            assert replace.body_field.field_info.annotation is body, resource
-            assert replace.response_model is read, resource
+        replace = routes["PUT", _item(resource)]
+        assert replace.body_field.field_info.annotation is body, resource
+        assert replace.response_model is create.response_model, resource
 
         assert ("DELETE", _item(resource)) in routes, resource
         fetch = routes["GET", _item(resource)]
@@ -82,7 +78,6 @@ def test_the_tree_has_no_write_routes_but_those(client: TestClient) -> None:
             ("PUT", _item(resource)),
             ("DELETE", _item(resource)),
         )
-        if method != "PUT" or resource in REPLACED
     }
     writes = {
         (method, path)

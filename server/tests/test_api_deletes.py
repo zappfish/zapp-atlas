@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
-from support import add_experiment, only_group, study_fields
+from support import add_experiment, as_seen, only_group, study_fields
 
 from zapp_atlas.schema.sqla import (
     Experiment,
@@ -56,6 +56,7 @@ def _build_study_graph(client: TestClient, group: int) -> dict:
     return {
         "study_id": study["id"],
         "experiment_id": exp["id"],
+        "experiment_seen": as_seen(exp),
         "observation_id": obs["id"],
         "image_id": image["id"],
     }
@@ -76,7 +77,7 @@ def test_delete_image_removes_row_and_blob(client: TestClient, group: int, tmp_p
 def test_delete_experiment_cascades(client: TestClient, group: int, tmp_path: Path) -> None:
     ids = _build_study_graph(client, group)
 
-    res = client.delete(f"/api/experiments/{ids['experiment_id']}")
+    res = client.delete(f"/api/experiments/{ids['experiment_id']}", headers=ids["experiment_seen"])
     assert res.status_code == 204
 
     assert client.get(f"/api/experiments/{ids['experiment_id']}").status_code == 404
@@ -109,7 +110,7 @@ def test_delete_missing_entities_404(client: TestClient, group: int) -> None:
         assert client.delete(path).status_code == 404
 
 
-def _experiment_with_synonyms(client: TestClient, group: int) -> int:
+def _experiment_with_synonyms(client: TestClient, group: int) -> dict:
     """An experiment whose stressor and vehicle both carry synonym rows."""
     study = client.post(
         "/api/studies",
@@ -130,7 +131,7 @@ def _experiment_with_synonyms(client: TestClient, group: int) -> int:
         ],
     )
     assert res.status_code == 201, res.text
-    return res.json()["id"]
+    return res.json()
 
 
 def test_delete_experiment_takes_synonym_rows_with_it(client: TestClient, group: int) -> None:
@@ -140,9 +141,10 @@ def test_delete_experiment_takes_synonym_rows_with_it(client: TestClient, group:
     them from a deleted parent -- without a cascade the delete raises and the
     experiment becomes undeletable, and a bulk delete instead strands the rows.
     """
-    experiment_id = _experiment_with_synonyms(client, group)
+    experiment = _experiment_with_synonyms(client, group)
 
-    assert client.delete(f"/api/experiments/{experiment_id}").status_code == 204
+    res = client.delete(f"/api/experiments/{experiment['id']}", headers=as_seen(experiment))
+    assert res.status_code == 204
 
     assert _rows(client, StressorChemicalSynonyms, VehicleSynonyms) == 0
 

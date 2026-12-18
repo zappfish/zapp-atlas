@@ -155,7 +155,7 @@ Three of those classes are **resources**, saved through routes of their own:
 | Resource | Create | Read / delete | Replace |
 |---|---|---|---|
 | Study | `POST /api/studies` | `/api/studies/{study_id}` | `PUT`, the study's own fields |
-| Experiment | `POST /api/studies/{study_id}/experiments` | `/api/experiments/{experiment_id}` | not yet |
+| Experiment | `POST /api/studies/{study_id}/experiments` | `/api/experiments/{experiment_id}` | `PUT`, everything it owns |
 | Image | `POST /api/observations/{observation_id}/images` (multipart) | `/api/images/{image_id}` | `PUT`, its description |
 
 - A request body carries the resource's own fields and everything it owns, and
@@ -166,8 +166,20 @@ Three of those classes are **resources**, saved through routes of their own:
 - An experiment's body always lists its treatment groups, and each group its
   exposure events and observations, if only as `[]`. Each list is stored and
   returned in the order it was given.
-- `PUT` replaces a study's fields or an image's description. A value the body
-  leaves out is cleared. The resources beneath are not touched.
+- `PUT` replaces a resource with what the body says. A value the body leaves
+  out is cleared. The resources beneath are not touched: a study's
+  experiments, an observation's images.
+- An experiment's `PUT` keeps the ids of its treatment groups, exposure events
+  and observations. An entry that carries the `id` of a row its list holds
+  changes that row in place, an entry without one is a new row, and a row no
+  entry names is deleted with everything in it. An id is good only in the
+  list it was read from. Everything else a row owns (a fish, a stressor, a
+  phenotype) is stored again on every save.
+- An experiment counts its saves as `edit_version`, returned by its own
+  routes and not by its study's. Its `PUT` and `DELETE` take the count the
+  caller last read in an `If-Experiment-Version` header: 428 without it, 412
+  if the experiment has been saved since. An accepted `PUT` adds one, whether
+  or not it changed anything. An image's routes do not count.
 - `DELETE` takes everything beneath the resource with it, including the files
   of its images.
 - `GET /api/studies/{id}` returns the whole tree. `GET /api/images/{id}`
