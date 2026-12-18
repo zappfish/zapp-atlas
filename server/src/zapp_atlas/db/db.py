@@ -5,7 +5,6 @@ from sqlalchemy.orm import sessionmaker
 
 import zapp_atlas.auth.models
 import zapp_atlas.db.revisions  # noqa: F401
-from zapp_atlas.db.migrate import migrate
 from zapp_atlas.schema.sqla import Base
 
 
@@ -19,9 +18,11 @@ def get_session_factory(engine: Engine) -> sessionmaker:
 
 
 def init_db(engine: Engine) -> Engine:
+    """Create the tables the models declare, where they are missing.
+
+    A table that already exists is left as it is, so a database made from
+    earlier models will not match these. Nothing is deployed with data to
+    keep; once something is, a change to the models needs a migration.
+    """
     Base.metadata.create_all(engine)
-    # create_all only makes tables that are missing entirely. A database on a
-    # persistent disk keeps the columns it was created with, so bring it up to
-    # the current schema before anything queries it.
-    migrate(engine)
     return engine

@@ -73,15 +73,12 @@ Two things about that codegen are easy to get wrong:
   ignores; `zapp_schema/json_schema_post.py` hoists those so the client enforces
   them.
 
-**A schema change is not finished until the deployed database can take it.**
-`create_all` adds missing tables but never alters an existing one, and the
-deployed app keeps its database on a persistent disk — so renaming or adding a
-column leaves production asking for columns its file does not have, and every
-query on that table fails. `db/migrate.py` runs from `init_db` and closes the
-gap: new optional columns are added generically, and anything else (a value
-rename, data moved between columns) needs its own idempotent step there. It is
-deliberately not a migration framework; if these start accumulating, that is
-the signal to adopt Alembic instead of extending it.
+**There are no database migrations yet.** `init_db` creates the tables the
+models declare and never alters one that exists, so after a schema change a
+database made before it no longer matches: delete the dev database
+(`server/src/zapp_atlas/db/data/`) and let it be recreated. Nothing is deployed
+with data to keep. Once something is, a schema change is not finished until
+that database can take it, and that is the time to adopt Alembic.
 
 **Hand-written API code names generated classes and never lists their
 fields.** The study tree is saved one level at a time (study, experiment,
