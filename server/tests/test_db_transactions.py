@@ -5,6 +5,7 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
+from pathlib import Path
 from threading import Barrier
 
 import pytest
@@ -24,6 +25,7 @@ from support import (
     make_tree,
     put_experiment,
     signin,
+    upload,
 )
 
 from zapp_atlas.main import create_app
@@ -372,3 +374,35 @@ def test_a_read_during_saves_gives_a_version_with_what_that_save_stored(
     assert saved == [2, 3, 4, 5, 6, 7]
     for version, groups in (pair for seen in read for pair in seen):
         assert groups == held + version - 1
+
+
+@pytest.mark.parametrize("attempt", range(4))
+def test_an_upload_and_a_save_removing_its_observation_do_not_both_happen(
+    patient: TestClient, attempt: int
+) -> None:
+    """Whichever is first, no image is deleted and none is left without an observation."""
+    tree = make_tree(patient, make_group(patient, "Test Lab"))
+    experiment, observation = tree["Experiment"], tree["Observation"]["id"]
+    sent = as_body("Experiment", experiment)
+    sent["treatment_groups"][0]["observations"] = []
+
+    def send() -> int:
+        return upload(patient, observation).status_code
+
+    def remove() -> int:
+        return put_experiment(patient, experiment, sent).status_code
+
+    answers = at_once(send, remove) if attempt % 2 else at_once(remove, send)[::-1]
+
+    # The upload was first and the save is refused, or the save was and the
+    # upload finds no observation.
+    assert tuple(answers) in ((201, 409), (404, 200))
+    read = patient.get(item_url("Experiment", experiment["id"])).json()
+    observations = read["treatment_groups"][0]["observations"]
+    stored = [p for p in Path(patient.app_state["settings"].upload_dir).rglob("*") if p.is_file()]
+    if answers[0] == 201:
+        assert len(observations[0]["images"]) == 1
+        assert stored
+    else:
+        assert observations == []
+        assert not stored
