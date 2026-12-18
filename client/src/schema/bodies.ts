@@ -227,7 +227,7 @@ function placeWithin(
 
   if (typeof key === "number") {
     // The body's row `key` is the form's row `index`.
-    const rows = value as Fields[];
+    const rows = Array.isArray(value) ? (value as Fields[]) : [];
     const index =
       className === undefined
         ? key
@@ -239,7 +239,8 @@ function placeWithin(
     className === undefined
       ? undefined
       : slotsOf(className).find((each) => each.key === key);
-  return [key, ...placeWithin(slot?.holds, (value as Fields)[key], rest)];
+  // The server can name a place the form has nothing at.
+  return [key, ...placeWithin(slot?.holds, (value as Fields | null | undefined)?.[key], rest)];
 }
 
 /** Do two values make the same body? Whether a form has anything to save. */

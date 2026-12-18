@@ -56,7 +56,9 @@ const EditStudyForm = ({
       onSuccess: close,
       // Anything the server found that the schema could not say.
       onError: (error) => {
-        if (error instanceof ApiError) showProblems(setError, error.problems);
+        if (error instanceof ApiError) {
+          showProblems(setError, error.problems, { name: "Study", values });
+        }
       },
     }),
   );

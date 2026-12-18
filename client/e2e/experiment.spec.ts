@@ -535,14 +535,23 @@ test("a problem only the server can find is shown in its card", async ({ page })
         })
       : route.continue(),
   );
-  await page.getByRole("textbox", { name: "Experiment name" }).fill("Refused");
+  // Its first substance is blank and not sent, so the one refused is the
+  // server's first and the card's second.
+  await toggle(event).click();
+  await event.getByRole("button", { name: "+ Add a substance" }).click();
+  const [first, second] = [card(event, "Substance 1"), card(event, "Substance 2")];
+  await first.getByRole("button", { name: "Change" }).click();
+  await first.getByRole("textbox", { name: "Substance concentration" }).fill("");
+  await second.getByLabel("Select a chemical from your cabinet").selectOption(BPA);
+  await toggle(event).click();
   expect((await pressSave(page)).status()).toBe(422);
   await expect(toggle(event)).toHaveAttribute("aria-expanded", "true");
-  await expect(event.getByText(/CHEBI:9999999/)).toBeVisible();
+  await expect(second.getByText(/CHEBI:9999999/)).toBeVisible();
+  await expect(first.getByText(/CHEBI:9999999/)).toHaveCount(0);
   await expect(status(page)).toHaveText("Some fields need attention.");
 
   await page.unroute("**/api/experiments/*");
-  expect((await save(page)).name).toBe("Refused");
+  expect((await save(page)).treatment_groups[0].exposures[0].stressors).toHaveLength(1);
 });
 
 test("a save over someone else's is refused, and nothing entered is lost", async ({ page }) => {

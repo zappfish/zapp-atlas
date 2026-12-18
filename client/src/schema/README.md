@@ -149,7 +149,8 @@ const submit = form.handleSubmit((values) =>
     {
       onSuccess: keep, // writes the ids of new rows into the form
       onError: (error) => {
-        if (error instanceof ApiError) showProblems(form.setError, error.problems);
+        if (!(error instanceof ApiError)) return;
+        showProblems(form.setError, error.problems, { name: "Experiment", values });
       },
     },
   ),

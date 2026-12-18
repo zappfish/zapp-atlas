@@ -259,7 +259,7 @@ const ExperimentEditor = ({
           // Anything the server found that the schema could not say.
           onError: (error) => {
             if (!(error instanceof ApiError)) return;
-            showProblems(form.setError, error.problems);
+            showProblems(form.setError, error.problems, { name: "Experiment", values });
             if (error.problems.length > 0) showFirstProblem();
           },
         },

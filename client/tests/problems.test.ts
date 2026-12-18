@@ -1,7 +1,7 @@
 import type { ResolverOptions } from "react-hook-form";
 import { describe, expect, test } from "vitest";
 
-import { bodyResolver } from "@/problems";
+import { bodyResolver, showProblems } from "@/problems";
 
 const options = {} as ResolverOptions<Record<string, unknown>>;
 
@@ -108,5 +108,38 @@ describe("toProblems", () => {
       publication: { message: "Enter this in the form PMID:22194820." },
       lab: { message: "Enter this in the form ZFIN:ZDB-LAB-970408-1." },
     });
+  });
+});
+
+describe("showProblems", () => {
+  const shown = (
+    problems: Parameters<typeof showProblems>[1],
+    sent?: Parameters<typeof showProblems>[2],
+  ) => {
+    const fields: string[] = [];
+    showProblems((name) => void fields.push(name), problems, sent);
+    return fields;
+  };
+
+  test("counts a refusal's rows as the form has them", () => {
+    // Its blank first stressor was not sent, so the server's first is its second.
+    const values = { stressors: [{}, { chemical_id: "CHEBI:9999999" }] };
+    const problems = [{ path: ["stressors", 0, "chemical_id"], message: "Not known." }];
+
+    expect(shown(problems, { name: "ExposureEvent", values })).toEqual([
+      "stressors.1.chemical_id",
+    ]);
+    expect(shown(problems)).toEqual(["stressors.0.chemical_id"]);
+  });
+
+  test("keeps the path of a place the form has nothing at", () => {
+    const problems = [
+      { path: ["treatment_groups", 2, "fish", "alleles", 0, "allele_name"], message: "No." },
+      { path: [], message: "No." },
+    ];
+    expect(shown(problems, { name: "Experiment", values: {} })).toEqual([
+      "treatment_groups.2.fish.alleles.0.allele_name",
+      "root",
+    ]);
   });
 });
