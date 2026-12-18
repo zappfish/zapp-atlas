@@ -2039,21 +2039,7 @@ class ChemicalCabinetEntry(ZappEntity):
          'unique_keys': {'cabinet_nickname_grain': {'unique_key_name': 'cabinet_nickname_grain',
                                                     'unique_key_slots': ['research_group',
                                                                          'nickname']},
-                         'cabinet_supplier_grain': {'description': 'Replaces '
-                                                                   'cabinet_grain, '
-                                                                   'which did not '
-                                                                   'include '
-                                                                   'manufacturer. The '
-                                                                   'index is matched '
-                                                                   'by name on '
-                                                                   'deployed '
-                                                                   'databases, so the '
-                                                                   'widened key needs '
-                                                                   'a new one, and '
-                                                                   'db/migrate.py '
-                                                                   'drops the old '
-                                                                   'index.',
-                                                    'unique_key_name': 'cabinet_supplier_grain',
+                         'cabinet_supplier_grain': {'unique_key_name': 'cabinet_supplier_grain',
                                                     'unique_key_slots': ['research_group',
                                                                          'chemical_id',
                                                                          'manufacturer']}}})
