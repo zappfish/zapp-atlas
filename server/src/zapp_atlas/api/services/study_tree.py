@@ -46,12 +46,37 @@ def create[Saved: BaseModel](
     """Store a new row of a resource, inside ``parent`` unless it is a study."""
     with _conflicts(session):
         row = build(session, class_name, body)
+    return store(
+        session,
+        class_name,
+        row,
+        parent=parent,
+        saved_by=orcid_curie(by.orcid_id),
+        returning=returning,
+    )
+
+
+def store[Saved: BaseModel](
+    session: Session,
+    class_name: str,
+    row: Base,
+    *,
+    parent: Base | None,
+    saved_by: str,
+    returning: type[Saved],
+) -> Saved:
+    """Store a row that ``build`` made, inside ``parent`` unless it is a study.
+
+    Where whatever makes a new resource meets: a request, the development
+    seed, and a test's fixture.
+    """
+    with _conflicts(session):
         if parent is None:
             session.add(row)
         else:
             getattr(parent, layout().container(class_name).slot).append(row)
         session.flush()
-    return _save(session, class_name, row, by, returning)
+    return _save(session, class_name, row, saved_by, returning)
 
 
 def replace[Saved: BaseModel](
@@ -67,7 +92,7 @@ def replace[Saved: BaseModel](
     with _conflicts(session):
         assign(session, class_name, row, body)
         session.flush()
-    return _save(session, class_name, row, by, returning)
+    return _save(session, class_name, row, orcid_curie(by.orcid_id), returning)
 
 
 def delete(
@@ -83,17 +108,17 @@ def delete(
         session.flush()
         # The rows just deleted are still in their parents' loaded collections.
         session.expire_all()
-        _record(session, study, by)
+        _record(session, study, orcid_curie(by.orcid_id))
     session.commit()
     for key in keys:
         storage.delete(key)
 
 
 def _save[Saved: BaseModel](
-    session: Session, class_name: str, row: Base, by: OrcidIdentity, returning: type[Saved]
+    session: Session, class_name: str, row: Base, saved_by: str, returning: type[Saved]
 ) -> Saved:
     """Record a flushed change and commit it, answering with the row as it was stored."""
-    _record(session, study_of(session, class_name, row), by)
+    _record(session, study_of(session, class_name, row), saved_by)
     saved = returning.model_validate(row, from_attributes=True)
     session.commit()
     return saved
@@ -112,9 +137,8 @@ def _conflicts(session: Session) -> AbstractContextManager[None]:
     )
 
 
-def _record(session: Session, study: Study, by: OrcidIdentity) -> None:
+def _record(session: Session, study: Study, saved_by: str) -> None:
     """Name who changed a study, and snapshot it as its next revision."""
-    saved_by = orcid_curie(by.orcid_id)
     if saved_by not in study.annotators:
         study.annotators.append(saved_by)
     latest = session.scalar(
