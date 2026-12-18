@@ -180,6 +180,10 @@ Three of those classes are **resources**, saved through routes of their own:
   caller last read in an `If-Experiment-Version` header: 428 without it, 412
   if the experiment has been saved since. An accepted `PUT` adds one, whether
   or not it changed anything. An image's routes do not count.
+- A `PUT` never deletes an image. One that leaves out an observation holding
+  images, or a group that has one, is refused with 409 and
+  `{"code": "images_would_be_deleted", "observation_ids": [...]}`. The images
+  are deleted by their own route first, or the whole experiment is deleted.
 - `DELETE` takes everything beneath the resource with it, including the files
   of its images.
 - `GET /api/studies/{id}` returns the whole tree. `GET /api/images/{id}`

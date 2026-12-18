@@ -11,6 +11,7 @@ later save made of it.
 
 from contextlib import AbstractContextManager
 
+from fastapi import HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy import delete as delete_rows
 from sqlalchemy import func, select
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 from zapp_atlas.api.authz import orcid_curie
 from zapp_atlas.api.layout import layout
 from zapp_atlas.api.persistence import conflicts_as_409
-from zapp_atlas.api.tree import assign, build, images_within, study_of
+from zapp_atlas.api.tree import assign, build, images_within, omitted, study_of
 from zapp_atlas.auth.models import OrcidIdentity
 from zapp_atlas.db.image_storage import Storage
 from zapp_atlas.db.revisions import StudyRevision
@@ -89,6 +90,7 @@ def replace[Saved: BaseModel](
     returning: type[Saved],
 ) -> Saved:
     """Make a stored row say what ``body`` says, leaving the resources beneath it alone."""
+    _keep_images(class_name, row, body)
     with _conflicts(session):
         assign(session, class_name, row, body)
         session.flush()
@@ -112,6 +114,27 @@ def delete(
     session.commit()
     for key in keys:
         storage.delete(key)
+
+
+def _keep_images(class_name: str, row: Base, body: BaseModel) -> None:
+    """Refuse a body that leaves out a row with images beneath it.
+
+    A row a body leaves out is deleted, and its images would go with it,
+    files and all. A body is made from what its sender last read, which may
+    be older than an upload, so images are only ever deleted by name or with
+    the whole resource.
+    """
+    holder = layout().container("Image").class_name
+    holding = {
+        getattr(image, f"{holder}_id")
+        for name, left_out in omitted(class_name, row, body)
+        for image in images_within(name, left_out)
+    }
+    if holding:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            {"code": "images_would_be_deleted", "observation_ids": sorted(holding)},
+        )
 
 
 def _save[Saved: BaseModel](

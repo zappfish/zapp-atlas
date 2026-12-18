@@ -275,6 +275,150 @@ class TestTheVersionACallerSaw:
         assert len(revisions(client, study_id)) == before + 2
 
 
+class TestAnObservationWithImages:
+    """A save never deletes an image: it is refused if it would."""
+
+    @pytest.fixture
+    def photographed(self, client: TestClient, saved: dict) -> dict:
+        """The experiment once the first group's second observation and the
+        second group's first each hold an image."""
+        first, second, _ = saved["treatment_groups"]
+        for observation in (first["observations"][1], second["observations"][0]):
+            assert upload(client, observation["id"]).status_code == 201
+        return read(client, saved)
+
+    @pytest.mark.parametrize(
+        ("leave_out", "holding"),
+        [
+            (lambda groups: groups[0]["observations"].pop(1), [(0, 1)]),
+            (lambda groups: groups.pop(1), [(1, 0)]),
+            (lambda groups: groups[0].update(observations=[]), [(0, 1)]),
+            (lambda groups: groups.clear(), [(0, 1), (1, 0)]),
+        ],
+        ids=["an observation", "its group", "every observation", "every group"],
+    )
+    def test_leaving_it_out_is_refused(
+        self,
+        client: TestClient,
+        study_id: int,
+        photographed: dict,
+        leave_out: Callable[[list], object],
+        holding: list[tuple[int, int]],
+    ) -> None:
+        sent = as_body("Experiment", photographed)
+        # Nothing is left naming a group that goes.
+        for group in sent["treatment_groups"]:
+            for observation in group["observations"]:
+                observation["controls"] = []
+        leave_out(sent["treatment_groups"])
+        history = revisions(client, study_id)
+
+        res = put_experiment(client, photographed, sent)
+
+        groups = photographed["treatment_groups"]
+        assert res.status_code == 409, res.text
+        assert res.json() == {
+            "detail": {
+                "code": "images_would_be_deleted",
+                "observation_ids": [groups[g]["observations"][o]["id"] for g, o in holding],
+            }
+        }
+        assert read(client, photographed) == photographed
+        assert revisions(client, study_id) == history
+        for g, o in holding:
+            [image] = groups[g]["observations"][o]["images"]
+            assert client.get(item_url("Image", image["id"])).content == PNG
+
+    def test_an_image_uploaded_since_the_caller_read_is_kept_too(
+        self, client: TestClient, saved: dict
+    ) -> None:
+        """The body was made before the upload, and the version has not moved."""
+        sent = as_body("Experiment", saved)
+        observation = sent["treatment_groups"][2]["observations"].pop()
+        assert upload(client, observation["id"]).status_code == 201
+
+        res = put_experiment(client, saved, sent)
+
+        assert res.status_code == 409
+        assert res.json()["detail"]["observation_ids"] == [observation["id"]]
+
+    def test_once_its_images_are_deleted_it_can_be_left_out(
+        self, client: TestClient, photographed: dict
+    ) -> None:
+        sent = as_body("Experiment", photographed)
+        observation = sent["treatment_groups"][0]["observations"].pop(1)
+        [image] = photographed["treatment_groups"][0]["observations"][1]["images"]
+
+        assert client.delete(item_url("Image", image["id"])).status_code == 204
+        res = put_experiment(client, photographed, sent)
+
+        assert res.status_code == 200, res.text
+        assert observation["id"] not in numbered(res.json())["observations"]
+
+    def test_an_upload_to_an_observation_a_save_removed_finds_nothing(
+        self, client: TestClient, saved: dict
+    ) -> None:
+        sent = as_body("Experiment", saved)
+        observation = sent["treatment_groups"][2]["observations"].pop()
+
+        assert put_experiment(client, saved, sent).status_code == 200
+
+        assert upload(client, observation["id"]).status_code == 404
+
+    def test_the_experiment_can_still_be_deleted_whole(
+        self, client: TestClient, photographed: dict
+    ) -> None:
+        url = item_url("Experiment", photographed["id"])
+        images = [
+            image["id"]
+            for group in photographed["treatment_groups"]
+            for observation in group["observations"]
+            for image in observation["images"]
+        ]
+        files = client.app_state["settings"].upload_dir / "images"
+
+        def stored() -> list[int]:
+            # Each file has its content type in another beside it.
+            return sorted(int(path.name) for path in files.iterdir() if not path.suffix)
+
+        assert stored() == images
+
+        stale = client.delete(url, headers={"If-Experiment-Version": "7"})
+        assert stale.status_code == 412
+        assert stored() == images
+
+        assert client.delete(url, headers=as_seen(photographed)).status_code == 204
+        assert list(files.iterdir()) == []
+        for image in images:
+            assert client.get(item_url("Image", image)).status_code == 404
+
+    def test_what_is_made_afterwards_is_numbered_past_what_was_deleted(
+        self, client: TestClient, study_id: int, photographed: dict
+    ) -> None:
+        gone = numbered(photographed)
+        images = [
+            image["id"]
+            for group in photographed["treatment_groups"]
+            for observation in group["observations"]
+            for image in observation["images"]
+        ]
+        client.delete(item_url("Experiment", photographed["id"]), headers=as_seen(photographed))
+
+        again = client.post(collection_url("Experiment", study_id), json=dose_response(2)).json()
+
+        assert again["id"] > photographed["id"]
+        for kind, ids in numbered(again).items():
+            assert min(ids) > max(gone[kind]), kind
+        # An upload still on its way to an observation that is gone lands nowhere.
+        assert upload(client, gone["observations"][0]).status_code == 404
+        fresh = upload(client, numbered(again)["observations"][0]).json()
+        assert fresh["id"] > max(images)
+        # Nor does a late request for a deleted image reach the new one.
+        for image in images:
+            assert client.delete(item_url("Image", image)).status_code == 404
+        assert client.get(item_url("Image", fresh["id"])).content == PNG
+
+
 FIRST = ("treatment_groups", 0)
 
 # What makes a request one that is refused, and where the refusal says the
