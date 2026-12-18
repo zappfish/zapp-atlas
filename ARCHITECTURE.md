@@ -257,7 +257,9 @@ model is what a study's revisions are recorded as. The custom generator adds an
 layout says a body carries, so no `id` and no resource beneath. A response
 that is not a class as the schema has it is modelled by hand in
 `api/models.py`: `StudySummary` is a study without its experiments, for
-listing.
+listing, and `ExperimentOut` is an experiment with its `edit_version`, the
+count of its saves, which the experiment's own routes return and a study's
+tree does not.
 
 Two more generated files come from the running API, not from the schema:
 `client/src/api/openapi.json`, the server's OpenAPI document, and

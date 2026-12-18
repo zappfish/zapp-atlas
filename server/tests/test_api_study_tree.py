@@ -13,6 +13,7 @@ from support import (
     collection_url,
     comparable,
     experiment_body,
+    in_study,
     item_url,
     make_group,
     make_tree,
@@ -54,7 +55,7 @@ def test_put_replaces_a_study_and_leaves_its_experiments_alone(
     assert res.status_code == 200, res.text
     stored = carried("Study", client.get(url).json())
     assert stored == dict.fromkeys(stored) | comparable(sparse)
-    assert client.get(url).json()["experiments"] == [tree["Experiment"]]
+    assert client.get(url).json()["experiments"] == [in_study(tree["Experiment"])]
 
 
 @pytest.mark.parametrize("resource", JSON_RESOURCES)
@@ -155,7 +156,9 @@ def test_a_schema_rule_is_a_422(client: TestClient, group: int, tree: dict) -> N
     )
     assert unidentified.status_code == 422
     # And nothing of the experiment was kept.
-    assert client.get(item_url("Study", study_id)).json()["experiments"] == [tree["Experiment"]]
+    assert client.get(item_url("Study", study_id)).json()["experiments"] == [
+        in_study(tree["Experiment"])
+    ]
 
 
 # -- who may do what -------------------------------------------------------

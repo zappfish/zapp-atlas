@@ -27,6 +27,8 @@ from pydantic import (
     BaseModel,
     BeforeValidator,
     ConfigDict,
+    Field,
+    PositiveInt,
     StringConstraints,
     computed_field,
     create_model,
@@ -37,6 +39,7 @@ from pydantic.json_schema import SkipJsonSchema
 from zapp_atlas.api.layout import SlotKind, layout
 from zapp_atlas.schema.meta import CLASSES
 from zapp_atlas.schema.models import (
+    Experiment,
     Fish,
     FishInput,
     ManufacturerEnum,
@@ -362,6 +365,15 @@ def _alone(model: type[BaseModel], class_name: str) -> type[BaseModel]:
 
 # A study as it is listed: reading one does not load its experiments.
 StudySummary = _alone(Study, "Study")
+
+
+class ExperimentOut(Experiment):
+    """An experiment as its own routes return it. Within a study it is the
+    schema's ``Experiment``."""
+
+    edit_version: PositiveInt = Field(
+        description="How many saves have been made to the experiment, counting the first."
+    )
 
 
 class RevisionSummary(_FromAttributes):

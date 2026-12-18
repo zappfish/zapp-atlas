@@ -59,7 +59,7 @@ def test_every_resource_has_its_routes_with_the_derived_models(client: TestClien
 
         create = routes["POST", _collection(resource)]
         assert issubclass(create.body_field.field_info.annotation, body), resource
-        assert create.response_model is read, resource
+        assert issubclass(create.response_model, read), resource
         if resource in REPLACED:
             replace = routes["PUT", _item(resource)]
             assert replace.body_field.field_info.annotation is body, resource
@@ -68,7 +68,9 @@ def test_every_resource_has_its_routes_with_the_derived_models(client: TestClien
         assert ("DELETE", _item(resource)) in routes, resource
         fetch = routes["GET", _item(resource)]
         # An image is fetched as the file itself.
-        assert fetch.response_model is (None if resource == "Image" else read), resource
+        assert fetch.response_model is (None if resource == "Image" else create.response_model), (
+            resource
+        )
 
 
 def test_the_tree_has_no_write_routes_but_those(client: TestClient) -> None:

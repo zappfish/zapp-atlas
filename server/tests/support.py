@@ -135,6 +135,11 @@ def add_experiment(client: TestClient, study_id: int, **parts: object) -> Respon
     return client.post(collection_url("Experiment", study_id), json=experiment_body(**parts))
 
 
+def in_study(experiment: dict) -> dict:
+    """An experiment as its study's tree gives it, without the count of its saves."""
+    return {name: value for name, value in experiment.items() if name != "edit_version"}
+
+
 def only_group(experiment: dict) -> dict:
     [group] = experiment["treatment_groups"]
     return group

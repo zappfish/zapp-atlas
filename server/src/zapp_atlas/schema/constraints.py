@@ -8,11 +8,14 @@ the same reason. Delete this module once the generator supports them.
 
 A slot naming several rows elsewhere is rendered as a relationship to those
 rows alone. The ids the schema says the slot holds are added here.
+
+So is what the server keeps for itself and the schema has no slot for: the
+count of an experiment's saves.
 """
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Column, DateTime, Index, Table, inspect
+from sqlalchemy import Column, DateTime, Index, Integer, Table, inspect
 
 from zapp_atlas.schema._gen.sqla import Base
 from zapp_atlas.schema.meta import CLASSES
@@ -119,6 +122,12 @@ def _apply_link_ids(model: type, definition: SchemaClass) -> None:
             setattr(model, column_name(definition.name, slot.name), ids)
 
 
+def _apply_edit_version(experiment: type) -> None:
+    """Count the saves made to an experiment, starting from the one that created it."""
+    if "edit_version" not in experiment.__table__.c:
+        experiment.edit_version = Column(Integer, nullable=False, default=1)
+
+
 def apply_schema_constraints() -> None:
     """Attach schema-declared unique keys, timestamps, cascades and link ids.
 
@@ -139,3 +148,4 @@ def apply_schema_constraints() -> None:
         _apply_link_ids(model, definition)
         if TIMESTAMPED in definition.annotations:
             _apply_timestamps(model)
+    _apply_edit_version(models["Experiment"])

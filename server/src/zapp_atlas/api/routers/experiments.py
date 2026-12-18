@@ -10,6 +10,7 @@ from fastapi import APIRouter, status
 
 from zapp_atlas.api.authz import SignedIn
 from zapp_atlas.api.deps import SessionDep, StorageDep
+from zapp_atlas.api.models import ExperimentOut
 from zapp_atlas.api.resources import readable, writable
 from zapp_atlas.api.services import levels
 from zapp_atlas.schema import models
@@ -24,7 +25,7 @@ WritableParent = Annotated[Study, writable("Study")]
 
 @router.post(
     "/studies/{study_id}/experiments",
-    response_model=models.Experiment,
+    response_model=ExperimentOut,
     status_code=status.HTTP_201_CREATED,
 )
 def create_experiment(
@@ -33,7 +34,7 @@ def create_experiment(
     return levels.create(session, "Experiment", body, parent=parent, by=identity)
 
 
-@router.get("/experiments/{experiment_id}", response_model=models.Experiment)
+@router.get("/experiments/{experiment_id}", response_model=ExperimentOut)
 def read_experiment(experiment: Readable) -> Experiment:
     return experiment
 

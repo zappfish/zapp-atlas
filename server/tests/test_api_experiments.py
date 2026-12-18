@@ -1,7 +1,7 @@
 """Experiments: created beneath a study with everything they own, and read by id."""
 
 from fastapi.testclient import TestClient
-from support import add_experiment, only_group, study_fields
+from support import add_experiment, in_study, only_group, study_fields
 
 AB = {"background_zfin_id": "ZFIN:ZDB-GENO-960809-7", "background_name": "AB"}
 BPA = {
@@ -79,6 +79,18 @@ def test_an_experiment_is_created_with_its_groups_and_what_they_hold(
     read = client.get(f"/api/experiments/{created['id']}")
     assert read.status_code == 200, read.text
     assert read.json() == created
+
+
+def test_an_experiments_own_routes_count_its_saves(client: TestClient, group: int) -> None:
+    study_id = _create_study(client, group)
+    created = add_experiment(client, study_id).json()
+    assert created["edit_version"] == 1
+    assert client.get(f"/api/experiments/{created['id']}").json() == created
+
+    # The count belongs to the experiment's routes, not to the study's tree.
+    assert client.get(f"/api/studies/{study_id}").json()["experiments"] == [in_study(created)]
+    revision = client.get(f"/api/studies/{study_id}/revisions/2").json()
+    assert revision["document"]["experiments"] == [in_study(created)]
 
 
 def test_an_experiment_needs_no_name(client: TestClient, group: int) -> None:
