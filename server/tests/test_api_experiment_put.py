@@ -23,8 +23,6 @@ from support import (
 )
 from test_api_controls import ids_in
 
-from zapp_atlas.schema.sqla import Image
-
 
 @pytest.fixture
 def study_id(tree: dict) -> int:
@@ -49,10 +47,8 @@ def revisions(client: TestClient, study_id: int) -> list[dict]:
 
 def pair(client: TestClient, image_id: int, *beside: int) -> None:
     """Have an image shown beside others, and no more."""
-    with client.app_state["write_session_factory"]() as session:
-        image = session.get(Image, image_id)
-        image.control_images = [session.get(Image, other) for other in beside]
-        session.commit()
+    res = client.put(item_url("Image", image_id), json={"control_images": list(beside)})
+    assert res.status_code == 200, res.text
 
 
 def numbered(experiment: dict) -> dict[str, list[int]]:

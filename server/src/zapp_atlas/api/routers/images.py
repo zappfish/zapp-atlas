@@ -9,6 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
 from fastapi.responses import RedirectResponse
+from pydantic import BeforeValidator
 
 from zapp_atlas.api.authz import SignedIn
 from zapp_atlas.api.deps import SessionDep, SettingsDep, StorageDep
@@ -16,6 +17,7 @@ from zapp_atlas.api.resources import readable, writable
 from zapp_atlas.api.services import study_tree
 from zapp_atlas.db.image_storage import StoredObject
 from zapp_atlas.schema import models
+from zapp_atlas.schema.ids import RowId
 from zapp_atlas.schema.sqla import Image, Observation
 
 router = APIRouter(tags=["images"])
@@ -48,10 +50,21 @@ def image_type(data: bytes) -> ImageType | None:
     return next((kind for start, kind in _SIGNATURES.items() if data.startswith(start)), None)
 
 
+def _id_from_text(value: object) -> object:
+    """A form field is text, so an id in one is written in decimal digits."""
+    if isinstance(value, str) and value.isascii() and value.isdigit():
+        return int(value)
+    return value
+
+
 class ImageUpload(models.ImageInput):
-    """An image's description, sent as form fields alongside its file."""
+    """An image's description, sent as form fields alongside its file.
+
+    ``control_images`` is sent as a field for each image named.
+    """
 
     file: UploadFile
+    control_images: list[Annotated[RowId, BeforeValidator(_id_from_text)]] | None = None
 
 
 @router.post(

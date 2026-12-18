@@ -169,7 +169,8 @@ def put_experiment(
 PNG = b"\x89PNG\r\n\x1a\n not really a picture"
 
 
-def upload(client: TestClient, observation_id: int, **fields: str) -> Response:
+def upload(client: TestClient, observation_id: int, **fields: str | list[str]) -> Response:
+    """Upload an image. A field given a list is sent once for each value."""
     return client.post(
         f"/api/observations/{observation_id}/images",
         files={"file": ("fish.png", PNG, "image/png")},

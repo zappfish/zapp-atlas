@@ -210,8 +210,13 @@ Three of those classes are **resources**, saved through routes of their own:
   id yet, so its entry gives itself a key below zero (`"id": -1`) and
   `controls` names that. The key means nothing outside the request: the
   response carries the ids the database assigned. No other new row takes an
-  `id`. `api/controls.py` makes the links. `control_images` is returned but
-  cannot be set yet.
+  `id`.
+- A control image is an image of a control group of the same experiment, other
+  than the image's own group, named by its id. Once the image's observation
+  names controls, it is an image of one of those. An upload sends
+  `control_images` as a form field for each id, and an image's `PUT` as a
+  list; either gives the whole set, and naming none clears it. Both links
+  read back as ids in ascending order. `api/controls.py` makes them.
 
 `api/layout.py` is the only hand-written statement of this structure. It names
 the resources and the classes outside the study tree. What a resource owns,

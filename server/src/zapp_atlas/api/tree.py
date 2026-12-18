@@ -21,7 +21,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from zapp_atlas.api.controls import link_controls, no_control_images_yet
+from zapp_atlas.api.controls import link_control_images, link_controls
 from zapp_atlas.api.errors import SchemaRuleViolation, at
 from zapp_atlas.api.fish import describe_from_zfin
 from zapp_atlas.api.layout import Slot, SlotKind, layout
@@ -43,7 +43,7 @@ _DERIVE: dict[str, Callable[[Session, Base], None]] = {
 # owns, once the body has been stored on its row.
 _LINK: dict[str, Callable[[Session, Base, BaseModel], None]] = {
     "Experiment": link_controls,
-    "Image": no_control_images_yet,
+    "Image": link_control_images,
 }
 
 

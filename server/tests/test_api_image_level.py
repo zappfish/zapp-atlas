@@ -105,13 +105,6 @@ def test_an_image_may_say_it_has_no_control_images(client: TestClient, image: di
     assert res.json()["control_images"] == []
 
 
-def test_control_images_cannot_be_set_yet(client: TestClient, tree: dict, image: dict) -> None:
-    other = upload(client, tree["Observation"]["id"]).json()
-    res = client.put(item_url("Image", image["id"]), json={"control_images": [other["id"]]})
-    assert res.status_code == 422
-    assert res.json()["detail"][0]["type"] == "schema_rule"
-
-
 def test_an_image_is_not_paired_under_the_name_its_ids_are_kept_in(
     client: TestClient, tree: dict, image: dict
 ) -> None:

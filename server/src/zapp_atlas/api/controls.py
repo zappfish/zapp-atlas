@@ -6,9 +6,11 @@ entry in the body gives itself a key below zero, and ``controls`` names that.
 The key lasts for the one request: the rows are linked and the database
 numbers them.
 
-An image names the images it is shown beside, one at a time. Those pairings
-are not part of an experiment's body, so saving an experiment leaves them as
-they are, and is refused if it would leave one that could not have been made.
+An image names the images it is shown beside by their ids, in
+``control_images``: images of a control group of the same experiment and, once
+its observation names controls, of one of those. The pairings are not part of
+an experiment's body, so saving an experiment leaves them as they are, and is
+refused if it would leave one that could not have been made.
 
 Unlike the rest of ``api`` this names slots, since which group may be a
 control of which observation is about these in particular.
@@ -115,6 +117,40 @@ def _check(
         raise SchemaRuleViolation(problem, (*loc, index))
 
 
-def no_control_images_yet(_session: Session, _image: Image, body: models.ImageInput) -> None:
-    if body.control_images:
-        raise SchemaRuleViolation("Image: control_images cannot be set yet", ("control_images",))
+def link_control_images(session: Session, image: Image, body: models.ImageInput) -> None:
+    """Pair a stored image with the control images its body names, and no others.
+
+    ``image`` is in its observation by now.
+    """
+    named = body.control_images or []
+    if not named:
+        image.control_images = []
+        return
+    observation = session.get_one(Observation, image.Observation_id)
+    experiment_id = session.get_one(TreatmentGroup, observation.TreatmentGroup_id).Experiment_id
+    paired = []
+    for index, key in enumerate(named):
+        target = session.get(Image, key)
+        group = target and _group_of(session, target)
+        if key in named[:index]:
+            problem = f"Image {key} is named twice."
+        elif key == image.id:
+            problem = "An image is not shown beside itself."
+        elif group is None or group.Experiment_id != experiment_id:
+            problem = f"No image of this experiment has the id {key}."
+        elif group.id == observation.TreatmentGroup_id:
+            problem = "An image is not shown beside one of its own treatment group."
+        elif group.control_type is None:
+            problem = f"Image {key} is not a control's: its treatment group has no control_type."
+        elif not may_pair(observation, group):
+            problem = f"Image {key} is of a control its observation is not compared against."
+        else:
+            paired.append(target)
+            continue
+        raise SchemaRuleViolation(problem, ("control_images", index))
+    image.control_images = paired
+
+
+def _group_of(session: Session, image: Image) -> TreatmentGroup:
+    observation = session.get_one(Observation, image.Observation_id)
+    return session.get_one(TreatmentGroup, observation.TreatmentGroup_id)
