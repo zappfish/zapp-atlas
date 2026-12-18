@@ -5,7 +5,10 @@ from collections.abc import Callable
 import pytest
 from doses import dosed, untreated
 from fastapi.testclient import TestClient
-from support import as_body, collection_url, item_url, put_experiment, upload
+from sqlalchemy import select
+from support import as_body, as_seen, collection_url, item_url, put_experiment, upload
+
+from zapp_atlas.schema.sqla import ImageControlImages
 
 
 @pytest.fixture
@@ -262,3 +265,83 @@ class TestOnceAnObservationNamesItsControls:
         )
 
         assert res.status_code == 200, res.text
+
+
+class TestDeletingAnImageOthersAreShownBeside:
+    @pytest.fixture
+    def paired(self, client: TestClient, images: dict) -> dict:
+        """The dosed image beside A's first, which is itself beside B's."""
+        for image, beside in (("dosed", "a1"), ("a1", "b1")):
+            res = client.put(
+                item_url("Image", images[image]), json={"control_images": [images[beside]]}
+            )
+            assert res.status_code == 200, res.text
+        return images
+
+    def test_it_is_refused_with_the_images_paired_with_it(
+        self, client: TestClient, study_id: int, experiment: dict, paired: dict
+    ) -> None:
+        before = client.get(item_url("Experiment", experiment["id"])).json()
+        history = client.get(f"/api/studies/{study_id}/revisions").json()
+
+        res = client.delete(item_url("Image", paired["a1"]))
+
+        assert res.status_code == 409
+        assert res.json() == {
+            "detail": {"code": "image_referenced", "referenced_by": [paired["dosed"]]}
+        }
+        assert client.get(item_url("Experiment", experiment["id"])).json() == before
+        assert client.get(f"/api/studies/{study_id}/revisions").json() == history
+        assert client.get(item_url("Image", paired["a1"])).status_code == 200
+
+    def test_told_to_it_unpairs_every_image_paired_by_then(
+        self, client: TestClient, study_id: int, experiment: dict, observed: dict, paired: dict
+    ) -> None:
+        url = item_url("Image", paired["a1"])
+        assert client.delete(url).json()["detail"]["referenced_by"] == [paired["dosed"]]
+        # Another image is paired with it after the refusal, and with A's second.
+        later = upload(
+            client, observed["late"], control_images=[str(paired["a1"]), str(paired["a2"])]
+        ).json()["id"]
+        history = client.get(f"/api/studies/{study_id}/revisions").json()
+
+        res = client.delete(url, params={"remove_references": "true"})
+
+        assert res.status_code == 204, res.text
+        assert client.get(url).status_code == 404
+        read = client.get(item_url("Experiment", experiment["id"])).json()
+        # Both images that named it are still there, without it.
+        assert paired_in(read, paired["dosed"]) == []
+        assert paired_in(read, later) == [paired["a2"]]
+        # What it named is untouched, and so is who is compared against whom.
+        assert paired_in(read, paired["b1"]) == []
+        dose, a, b = read["treatment_groups"]
+        assert dose["observations"][1]["controls"] == [a["id"], b["id"]]
+        assert len(client.get(f"/api/studies/{study_id}/revisions").json()) == len(history) + 1
+        with client.app_state["session_factory"]() as session:
+            links = session.execute(select(ImageControlImages)).scalars().all()
+        assert [(link.Image_id, link.control_images_id) for link in links] == [
+            (later, paired["a2"])
+        ]
+
+    def test_an_image_nothing_is_paired_with_needs_no_telling(
+        self, client: TestClient, paired: dict
+    ) -> None:
+        # The dosed image names another, and nothing names it.
+        assert client.delete(item_url("Image", paired["dosed"])).status_code == 204
+        # With it gone nothing names A's first either, which names B's.
+        assert client.delete(item_url("Image", paired["a1"])).status_code == 204
+        assert client.get(item_url("Image", paired["b1"])).status_code == 200
+
+    @pytest.mark.parametrize("resource", ["Experiment", "Study"])
+    def test_deleting_what_holds_the_images_takes_their_pairings(
+        self, client: TestClient, tree: dict, experiment: dict, paired: dict, resource: str
+    ) -> None:
+        held = {"Experiment": experiment, "Study": tree["Study"]}[resource]
+
+        res = client.delete(item_url(resource, held["id"]), headers=as_seen(experiment))
+
+        assert res.status_code == 204, res.text
+        with client.app_state["session_factory"]() as session:
+            assert session.execute(select(ImageControlImages)).all() == []
+        assert not [path for path in (client.app_state["settings"].upload_dir / "images").iterdir()]

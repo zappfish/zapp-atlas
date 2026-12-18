@@ -217,6 +217,10 @@ Three of those classes are **resources**, saved through routes of their own:
   `control_images` as a form field for each id, and an image's `PUT` as a
   list; either gives the whole set, and naming none clears it. Both links
   read back as ids in ascending order. `api/controls.py` makes them.
+- Deleting an image that others name as a control image is refused with 409
+  and `{"code": "image_referenced", "referenced_by": [...]}`. With
+  `?remove_references=true` it is deleted and every image naming it at that
+  moment is unpaired from it, in the one save.
 
 `api/layout.py` is the only hand-written statement of this structure. It names
 the resources and the classes outside the study tree. What a resource owns,

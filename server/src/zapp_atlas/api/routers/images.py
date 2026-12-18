@@ -7,11 +7,12 @@ an observation, and never replaced; the description can be.
 from enum import StrEnum
 from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
 from fastapi.responses import RedirectResponse
 from pydantic import BeforeValidator
 
 from zapp_atlas.api.authz import SignedIn
+from zapp_atlas.api.controls import paired_with
 from zapp_atlas.api.deps import SessionDep, SettingsDep, StorageDep
 from zapp_atlas.api.resources import readable, writable
 from zapp_atlas.api.services import study_tree
@@ -119,8 +120,36 @@ def replace_image(
     return study_tree.replace(session, "Image", image, body, by=identity, returning=models.Image)
 
 
-@router.delete("/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/images/{image_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": "Other images are paired with this one (`image_referenced`)."
+        }
+    },
+)
 def delete_image(
-    image: Writable, identity: SignedIn, session: SessionDep, storage: StorageDep
+    image: Writable,
+    identity: SignedIn,
+    session: SessionDep,
+    storage: StorageDep,
+    remove_references: Annotated[
+        bool, Query(description="Unpair the images shown beside this one, and delete it.")
+    ] = False,
 ) -> None:
+    """Delete an image and its file.
+
+    An image others are shown beside is deleted only when the request says to
+    unpair them: whichever are paired with it by then, not those an earlier
+    refusal listed.
+    """
+    beside = paired_with(session, image)
+    if beside and not remove_references:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            {"code": "image_referenced", "referenced_by": [other.id for other in beside]},
+        )
+    for other in beside:
+        other.control_images.remove(image)
     study_tree.delete(session, "Image", image, storage, by=identity)

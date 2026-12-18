@@ -17,11 +17,18 @@ control of which observation is about these in particular.
 """
 
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.schema import models
-from zapp_atlas.schema.sqla import Experiment, Image, Observation, TreatmentGroup
+from zapp_atlas.schema.sqla import (
+    Experiment,
+    Image,
+    ImageControlImages,
+    Observation,
+    TreatmentGroup,
+)
 
 
 def link_controls(_session: Session, experiment: Experiment, body: models.ExperimentInput) -> None:
@@ -149,6 +156,18 @@ def link_control_images(session: Session, image: Image, body: models.ImageInput)
             continue
         raise SchemaRuleViolation(problem, ("control_images", index))
     image.control_images = paired
+
+
+def paired_with(session: Session, image: Image) -> list[Image]:
+    """The images that name ``image`` as one they are shown beside."""
+    return list(
+        session.scalars(
+            select(Image)
+            .join(ImageControlImages, ImageControlImages.Image_id == Image.id)
+            .where(ImageControlImages.control_images_id == image.id)
+            .order_by(Image.id)
+        )
+    )
 
 
 def _group_of(session: Session, image: Image) -> TreatmentGroup:
