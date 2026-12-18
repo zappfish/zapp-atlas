@@ -1,60 +1,38 @@
-from __future__ import annotations
-
 """Tests for the dev seed script."""
 
-from sqlalchemy import create_engine, func
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-from zapp_atlas.db import init_db
-from zapp_atlas.seed import seed
+from zapp_atlas.schema.sqla import (
+    ChemicalCabinetEntry,
+    FishTankEntry,
+    ResearchGroup,
+    ResearchGroupMember,
+)
+from zapp_atlas.seed import DEV_GROUP_NAME, DEV_MEMBER, seed
 
-
-def _session_factory():
-    engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    init_db(engine)
-    return sessionmaker(bind=engine)
+SEEDED = (ResearchGroup, ResearchGroupMember, FishTankEntry, ChemicalCabinetEntry)
 
 
-def test_seed_creates_studies_with_full_graph() -> None:
-    from zapp_atlas.schema.sqla import (
-        Experiment,
-        ExposureEvent,
-        Phenotype,
-        Study,
-    )
+def _counts(session: Session) -> list[int]:
+    return [session.scalar(select(func.count()).select_from(model)) for model in SEEDED]
 
-    Session = _session_factory()
-    session = Session()
+
+def test_seed_creates_the_dev_group_with_its_tank_and_cabinet(session: Session) -> None:
     seed(session)
 
-    assert session.query(func.count(Study.id)).scalar() >= 1
-    assert session.query(func.count(Experiment.id)).scalar() >= 1
-    assert session.query(func.count(ExposureEvent.id)).scalar() >= 1
-    assert session.query(func.count(Phenotype.id)).scalar() >= 1
-
-    study = session.query(Study).first()
-    assert study is not None
-    assert study.publication
-    assert study.experiment  # relationship collection populated
-    session.close()
+    group = session.scalars(select(ResearchGroup)).one()
+    assert group.name == DEV_GROUP_NAME
+    member = session.scalars(select(ResearchGroupMember)).one()
+    assert (member.member, member.role) == (DEV_MEMBER, "admin")
+    assert session.scalars(select(FishTankEntry)).one().fish.background_name == "AB"
+    assert session.scalar(select(func.count()).select_from(ChemicalCabinetEntry)) == 4
 
 
-def test_seed_is_idempotent() -> None:
-    from zapp_atlas.schema.sqla import Study
-
-    Session = _session_factory()
-    session = Session()
+def test_seed_is_idempotent(session: Session) -> None:
+    seed(session)
+    first = _counts(session)
 
     seed(session)
-    first = session.query(func.count(Study.id)).scalar()
 
-    seed(session)
-    second = session.query(func.count(Study.id)).scalar()
-
-    assert first == second
-    session.close()
+    assert _counts(session) == first
