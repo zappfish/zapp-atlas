@@ -31,6 +31,7 @@ def get_engine(db_path: Path, *, busy_timeout: float = BUSY_TIMEOUT_SECONDS) -> 
     )
     event.listen(engine, "connect", _leave_begin_to_the_engine)
     event.listen(engine, "begin", _begin)
+    event.listen(engine, "reset", _end_transaction)
     return engine
 
 
@@ -62,6 +63,17 @@ def is_busy(error: OperationalError) -> bool:
 
 def _leave_begin_to_the_engine(dbapi_connection: sqlite3.Connection, _record: object) -> None:
     dbapi_connection.isolation_level = None
+
+
+def _end_transaction(dbapi_connection: sqlite3.Connection, _record: object, _state: object) -> None:
+    """Leave no transaction open on a connection going back to the pool.
+
+    SQLite keeps a transaction open when its COMMIT is refused because a
+    reader is in the way. SQLAlchemy takes a commit that failed to have ended
+    it, and would hand the connection, still holding the write lock, to the
+    next request.
+    """
+    dbapi_connection.rollback()
 
 
 def _begin(connection: Connection) -> None:

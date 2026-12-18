@@ -116,6 +116,38 @@ def test_a_write_that_cannot_have_the_lock_is_answered_503(
     assert client.post("/api/studies", json=body("Study", group)).status_code == 201
 
 
+@contextmanager
+def reader(engine: Engine) -> Iterator[None]:
+    """Be partway through reading, as a GET in another process would be."""
+    with closing(sqlite3.connect(engine.url.database, isolation_level=None)) as other:
+        other.execute("BEGIN")
+        other.execute("SELECT count(*) FROM Study").fetchall()
+        yield
+        other.execute("ROLLBACK")
+
+
+def test_a_commit_a_reader_holds_up_is_answered_503_and_can_be_sent_again(
+    client: TestClient, engine: Engine
+) -> None:
+    signin(client, CURATOR)
+    group = make_group(client, "Test Lab")
+    study = client.post("/api/studies", json=body("Study", group)).json()["id"]
+    url = collection_url("Experiment", study)
+    history = client.get(f"/api/studies/{study}/revisions").json()
+
+    with reader(engine):
+        refused = client.post(url, json=body("Experiment", group))
+
+    assert refused.status_code == 503
+    assert refused.json() == {"detail": {"code": "database_busy"}}
+    assert client.get(f"/api/studies/{study}/revisions").json() == history
+    assert client.get(f"/api/studies/{study}").json()["experiments"] == []
+
+    # The refused save left nothing held: the same request goes through.
+    assert client.post(url, json=body("Experiment", group)).status_code == 201
+    assert len(client.get(f"/api/studies/{study}/revisions").json()) == len(history) + 1
+
+
 @pytest.mark.parametrize("sent", [{"nickname": 3}, None], ids=["invalid", "not a member"])
 def test_a_write_that_is_refused_gives_the_lock_back(
     client: TestClient, engine: Engine, sent: dict | None
