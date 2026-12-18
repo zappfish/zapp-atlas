@@ -20,7 +20,7 @@ from functools import cache
 
 from zapp_atlas.schema.meta import CLASSES
 from zapp_atlas.schema.metamodel import SchemaSlot
-from zapp_atlas.schema.view import column_name, is_reference
+from zapp_atlas.schema.view import column_name, is_link, is_reference
 
 # The classes of the study tree with routes of their own, outermost first.
 RESOURCES = (
@@ -161,10 +161,10 @@ class Layout:
 def _kind(slot: SchemaSlot) -> SlotKind:
     if slot.readonly:
         return SlotKind.DERIVED
-    if slot.range not in CLASSES:
+    if is_link(slot):
+        return SlotKind.LINK
+    if slot.range not in CLASSES or not slot.inlined:
         return SlotKind.VALUE
-    if not slot.inlined:
-        return SlotKind.LINK if slot.multivalued else SlotKind.VALUE
     if slot.range in RESOURCES:
         return SlotKind.RESOURCE
     if is_reference(slot.range):

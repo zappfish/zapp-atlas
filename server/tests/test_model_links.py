@@ -32,6 +32,25 @@ def test_pairing_an_image_with_a_control_image_goes_one_way(session: Session) ->
     assert control.control_images == []
 
 
+def test_a_rows_links_are_also_given_as_ids_lowest_first(session: Session) -> None:
+    first, second, third = TreatmentGroup(), TreatmentGroup(), TreatmentGroup()
+    session.add_all([first, second, third])
+    session.flush()
+    observation = Observation(controls=[third, first])
+    paired = Image(control_images=[Image(), Image()])
+    third.observations.append(observation)
+    session.add(paired)
+    session.flush()
+
+    assert observation.controls_id == [first.id, third.id]
+    assert paired.control_images_id == sorted(image.id for image in paired.control_images)
+
+
+def test_a_row_with_no_links_has_an_empty_list_of_ids(session: Session) -> None:
+    assert Observation().controls_id == []
+    assert Image().control_images_id == []
+
+
 def test_deleting_an_image_removes_its_pairings_and_keeps_the_control(session: Session) -> None:
     control, treated = Image(), Image()
     treated.control_images.append(control)
