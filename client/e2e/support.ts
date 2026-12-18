@@ -105,6 +105,25 @@ export async function uploadImage(page: Page, observationId: number): Promise<nu
   );
 }
 
+/**
+ * Holds back one request until it is let go, as a slow server would. `sent`
+ * answers once the page has made it.
+ */
+export async function holdBack(page: Page, method: string, path: RegExp) {
+  let release = () => {};
+  let arrive = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  const sent = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route(path, async (route) => {
+    if (route.request().method() === method) {
+      arrive();
+      await released;
+    }
+    await route.continue();
+  });
+  return { sent, release };
+}
+
 /** Chooses a file in an image's card, as one dropped on it is chosen. */
 export const chooseImage = (image: Locator) =>
   image.locator('input[type="file"]').evaluate((input: HTMLInputElement, hex) => {

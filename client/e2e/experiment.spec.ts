@@ -10,6 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   card,
   chooseImage,
+  holdBack,
   newStudy,
   pressSave,
   save,
@@ -699,6 +700,35 @@ test("an image is uploaded, changed and removed apart from the experiment", asyn
   await observation.getByRole("button", { name: "Remove observation 1" }).click();
   await dialog.getByRole("button", { name: "Remove" }).click();
   expect((await save(page)).treatment_groups).toMatchObject([{ observations: [] }]);
+});
+
+test("a reload that is cancelled leaves the form alone", async ({ page }) => {
+  const study = await newStudy(page, "Cancelled");
+  const experiment = await study.addExperiment({ treatment_groups: [group({ fish: AB })] });
+  await page.goto(experiment.path);
+  const name = page.getByRole("textbox", { name: "Experiment name" });
+  await name.fill("Mine");
+  await experiment.replace({ name: "Theirs", treatment_groups: [] });
+  expect((await pressSave(page)).status()).toBe(412);
+
+  const read = await holdBack(page, "GET", /\/api\/experiments\/\d+$/);
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Reload" }).click();
+  await dialog.getByRole("button", { name: "Discard changes" }).click();
+  await read.sent;
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await name.fill("Mine, and more");
+  const answered = page.waitForResponse(/\/api\/experiments\/\d+$/);
+  read.release();
+  await (await answered).finished();
+  // Long enough for the page to have taken the answer, if it were going to.
+  await page.waitForTimeout(300);
+  await expect(name).toHaveValue("Mine, and more");
+  await expect(card(page, "Treatment group 1")).toBeVisible();
+
+  await page.getByRole("button", { name: "Reload" }).click();
+  await dialog.getByRole("button", { name: "Discard changes" }).click();
+  await expect(name).toHaveValue("Theirs");
 });
 
 test("a save that would delete an image uploaded meanwhile is refused", async ({ page }) => {

@@ -96,6 +96,14 @@ interface Stored {
   values: Values;
 }
 
+/** A way off the form as it is, which the user is asked about. */
+interface Leaving {
+  /** Gets ready to go, and answers with what does. Nothing is lost until then. */
+  go: () => (() => unknown) | Promise<() => unknown>;
+  isPending?: boolean;
+  error?: string;
+}
+
 /** What to say of a save the server did not take. */
 const refusalOf = (error: Error | null, stored: Stored | null): string | undefined => {
   if (!error) return undefined;
@@ -141,8 +149,8 @@ const ExperimentEditor = ({
   /** Null for an experiment that has not been saved yet. */
   saved: ExperimentOut | null;
   onCreated: (id: number) => void;
-  /** Discards the form and starts again from what the server has. */
-  onReload: () => Promise<void>;
+  /** Reads the experiment again, and answers with what starts a new form from it. */
+  onReload: () => Promise<() => void>;
 }) => {
   const [active, setActive] = useState<SectionSlug>(SECTIONS[0].slug);
   const navigate = useNavigate();
@@ -185,7 +193,23 @@ const ExperimentEditor = ({
   const hasUnsaved = () =>
     pending.size > 0 ||
     !sameBody("Experiment", form.getValues(), stored?.values ?? newExperiment());
-  const [leaving, setLeaving] = useState<{ go: () => unknown; error?: string } | null>(null);
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
+  // Counts the answers given to the dialog, so that one can be taken back
+  // while what it asked for is still being read.
+  const answers = useRef(0);
+  const discard = async ({ go }: Leaving) => {
+    const answer = ++answers.current;
+    setLeaving({ go, isPending: true });
+    try {
+      const finish = await go();
+      if (answer !== answers.current) return;
+      setLeaving(null);
+      finish();
+    } catch (error) {
+      if (answer !== answers.current) return;
+      setLeaving({ go, error: (error as Error).message });
+    }
+  };
 
   const unsaved = useRef(hasUnsaved);
   useEffect(() => {
@@ -207,7 +231,7 @@ const ExperimentEditor = ({
       if (!unsaved.current()) return;
       event.preventDefault();
       const { pathname, search, hash } = link;
-      setLeaving({ go: () => navigate(`${pathname}${search}${hash}`) });
+      setLeaving({ go: () => () => navigate(`${pathname}${search}${hash}`) });
     };
     window.addEventListener("beforeunload", warn);
     document.addEventListener("click", ask, true);
@@ -327,16 +351,14 @@ const ExperimentEditor = ({
           title="Discard changes"
           message="What you entered since the last save will be lost, with any image not uploaded."
           confirmLabel="Discard changes"
+          pendingLabel="Reading…"
+          isPending={leaving?.isPending}
           error={leaving?.error}
-          onConfirm={async () => {
-            if (!leaving) return;
-            try {
-              await leaving.go();
-            } catch (error) {
-              setLeaving({ ...leaving, error: (error as Error).message });
-            }
+          onConfirm={() => leaving && void discard(leaving)}
+          onClose={() => {
+            answers.current++;
+            setLeaving(null);
           }}
-          onClose={() => setLeaving(null)}
         />
       </FormProvider>
     </EditorProvider>

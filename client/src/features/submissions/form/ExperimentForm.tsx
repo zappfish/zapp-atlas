@@ -75,7 +75,8 @@ const ExperimentForm = ({
   const reload = async () => {
     const { data, error } = await experiment.refetch();
     if (!data || error) throw error ?? new Error("The experiment could not be read");
-    setOpened({ from: data.id, id: data.id, saved: data, visit: opened.visit + 1 });
+    return () =>
+      setOpened({ from: data.id, id: data.id, saved: data, visit: opened.visit + 1 });
   };
 
   return (
