@@ -2,6 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, event
 from support import (
     CURATOR,
     JSON_RESOURCES,
@@ -94,9 +95,27 @@ def test_a_missing_row_is_a_404(client: TestClient, group: int) -> None:
 
 def test_listing_studies_gives_summaries(client: TestClient, tree: dict) -> None:
     [listed] = client.get("/api/studies").json()
-    assert listed["id"] == tree["Study"]["id"]
-    assert listed["nickname"] == tree["Study"]["nickname"]
-    assert "experiments" not in listed
+    study = client.get(item_url("Study", tree["Study"]["id"])).json()
+    assert listed == {name: value for name, value in study.items() if name != "experiments"}
+
+
+def test_listing_studies_does_not_read_their_experiments(client: TestClient, tree: dict) -> None:
+    statements: list[str] = []
+
+    def record(_connection, _cursor, statement: str, *_rest: object) -> None:
+        statements.append(statement)
+
+    event.listen(Engine, "before_cursor_execute", record)
+    try:
+        client.get("/api/studies")
+        listing, statements = statements, []
+        client.get(item_url("Study", tree["Study"]["id"]))
+    finally:
+        event.remove(Engine, "before_cursor_execute", record)
+
+    assert listing
+    assert not any('"Experiment"' in statement for statement in listing)
+    assert any('"Experiment"' in statement for statement in statements)
 
 
 def test_studies_can_be_listed_by_research_group(client: TestClient, tree: dict) -> None:

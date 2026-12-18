@@ -12,12 +12,12 @@ from sqlalchemy import or_, select
 
 from zapp_atlas.api.authz import SignedIn, groups_of, require_membership
 from zapp_atlas.api.deps import SessionDep, StorageDep
-from zapp_atlas.api.models import Revision, RevisionSummary
+from zapp_atlas.api.models import Revision, RevisionSummary, StudySummary
 from zapp_atlas.api.resources import readable, writable
 from zapp_atlas.api.services import levels
 from zapp_atlas.auth.deps import CurrentIdentity
 from zapp_atlas.db.revisions import StudyRevision
-from zapp_atlas.schema.models import StudyInput, StudyRead, StudyStatusEnum, StudySummary
+from zapp_atlas.schema import models
 from zapp_atlas.schema.sqla import Study
 
 router = APIRouter(prefix="/studies", tags=["studies"])
@@ -36,7 +36,7 @@ def list_studies(
 ) -> list[Study]:
     """Published studies, and the drafts of the caller's own research groups."""
     visible = or_(
-        Study.status == StudyStatusEnum.published.value,
+        Study.status == models.StudyStatusEnum.published.value,
         Study.research_group_id.in_(groups_of(session, identity)),
     )
     query = select(Study).where(visible).order_by(Study.id).offset(offset).limit(limit)
@@ -45,20 +45,20 @@ def list_studies(
     return list(session.scalars(query))
 
 
-@router.post("", response_model=StudyRead, status_code=status.HTTP_201_CREATED)
-def create_study(body: StudyInput, identity: SignedIn, session: SessionDep) -> Study:
+@router.post("", response_model=models.Study, status_code=status.HTTP_201_CREATED)
+def create_study(body: models.StudyInput, identity: SignedIn, session: SessionDep) -> Study:
     require_membership(session, body.research_group, identity)
     return levels.create(session, "Study", body, parent=None, by=identity)
 
 
-@router.get("/{study_id}", response_model=StudyRead)
+@router.get("/{study_id}", response_model=models.Study)
 def read_study(study: Readable) -> Study:
     return study
 
 
-@router.put("/{study_id}", response_model=StudyRead)
+@router.put("/{study_id}", response_model=models.Study)
 def replace_study(
-    study: Writable, body: StudyInput, identity: SignedIn, session: SessionDep
+    study: Writable, body: models.StudyInput, identity: SignedIn, session: SessionDep
 ) -> Study:
     # Moving a study to another group takes membership of both.
     require_membership(session, body.research_group, identity)

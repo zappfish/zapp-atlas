@@ -55,7 +55,7 @@ def test_every_resource_has_its_routes_with_the_derived_models(client: TestClien
     routes = _api_routes(client)
     for resource in RESOURCES:
         body = getattr(models, f"{resource}Input")
-        read = getattr(models, f"{resource}Read")
+        read = getattr(models, resource)
 
         create = routes["POST", _collection(resource)]
         assert issubclass(create.body_field.field_info.annotation, body), resource

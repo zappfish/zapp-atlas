@@ -1,16 +1,13 @@
 """Pydantic model generator for the API's request and response shapes.
 
-Extends LinkML's PydanticGenerator to emit, beside each class, the variants the
-API speaks in:
+LinkML's own model of a class is what the API returns for it, read from ORM
+rows. This generator adds two things to LinkML's output:
 
+* A field holding the id of a row elsewhere is read from where a row keeps
+  that id (``Slot.attribute``), since the row's attribute of the slot's own
+  name is the other row itself.
 * ``Input`` -- what the API accepts for a class: the slots the API layout
   says a body carries, with nested entities as their own Input variants.
-* ``Read`` -- what the API returns: every field, nested classes as their Read
-  variants, built straight from ORM rows (``from_attributes=True``). A field
-  holding the id of a row elsewhere is read from where the row keeps that id
-  (``Slot.attribute``), since the row's attribute of the slot's own name is
-  the other row itself.
-* ``Summary`` -- a Read without the resources beneath it, for listing.
 """
 
 import re
@@ -26,15 +23,7 @@ from linkml.generators.pydanticgen.template import (
     PydanticModule,
 )
 from linkml_runtime.utils.schemaview import SchemaView
-from zapp_atlas.api.layout import SlotKind, layout
-
-READBASEMODEL_SRC = """class ReadBaseModel(BaseModel):
-    model_config = ConfigDict(
-        from_attributes=True,
-        extra="ignore",
-        arbitrary_types_allowed=True,
-        use_enum_values=True,
-    )"""
+from zapp_atlas.api.layout import layout
 
 
 def _descendants(template: PydanticModule, sv: SchemaView, bases: set[str]) -> set[str]:
@@ -46,42 +35,27 @@ def _descendants(template: PydanticModule, sv: SchemaView, bases: set[str]) -> s
     }
 
 
-def _variant(
-    cls: PydanticClass,
-    suffix: str,
-    *,
-    base: str,
-    description: str,
-    without: set[str],
-    nested: set[str],
-    nested_suffix: str,
-    read_from: dict[str, str] | None = None,
-) -> PydanticClass:
-    """A copy of ``cls`` minus some attributes, its nested classes swapped for theirs.
-
-    ``read_from`` names, for a variant built from ORM rows, the row attribute
-    behind each field that is not kept under the field's own name.
-    """
+def _input(cls: PydanticClass, carried: set[str], entities: set[str]) -> PydanticClass:
+    """A copy of ``cls`` with the slots a body carries, its nested classes swapped for theirs."""
     return PydanticClass(
-        name=f"{cls.name}{suffix}",
-        bases=base,
-        description=description,
+        name=f"{cls.name}Input",
+        bases="ConfiguredBaseModel",
+        description=f"What the API accepts for {cls.name}.",
         attributes={
-            name: _read_from(
-                _with_nested_variants(attr, nested, nested_suffix), (read_from or {}).get(name)
-            )
+            name: _with_nested_variants(attr, entities, "Input")
             for name, attr in (cls.attributes or {}).items()
-            if name not in without
+            if name in carried
         }
         or None,
     )
 
 
-def _read_from(attr: PydanticAttribute, row_attribute: str | None) -> PydanticAttribute:
-    if row_attribute is None:
-        return attr
-    annotated = f'Annotated[{attr.range}, Field(validation_alias="{row_attribute}")]'
-    return attr.model_copy(update={"range": annotated})
+def _read_from_rows(cls: PydanticClass, kept_elsewhere: dict[str, str]) -> None:
+    """Have each field a row keeps under another name read from there too."""
+    for name, row_attribute in kept_elsewhere.items():
+        attr = cls.attributes[name]
+        annotated = f'Annotated[{attr.range}, Field(validation_alias="{row_attribute}")]'
+        cls.attributes[name] = attr.model_copy(update={"range": annotated})
 
 
 def _with_nested_variants(
@@ -101,56 +75,26 @@ def _with_nested_variants(
 
 @dataclass
 class ModelGenerator(PydanticGenerator):
-    """PydanticGenerator subclass that adds the Input, Read and Summary variants."""
+    """PydanticGenerator subclass that adds the Input variants."""
 
     def before_render_template(self, template: PydanticModule, sv: SchemaView) -> PydanticModule:
         lay = layout()
         entities = _descendants(template, sv, {"ZappEntity"})
-        readable = _descendants(template, sv, {"ZappEntity", "OntologyEntity", "QuantityValue"})
 
-        classes: dict[str, PydanticClass] = {}
+        # Before the classes are made readable from rows: a body names a slot
+        # by its own name only.
+        inputs = {
+            f"{name}Input": _input(cls, {s.name for s in lay.body_slots(name)}, entities)
+            for name, cls in template.classes.items()
+            if name in entities
+        }
         for name, cls in template.classes.items():
-            classes[name] = cls
-            beneath = {s.name for s in lay.slots(name) if s.kind is SlotKind.RESOURCE}
-            carried = {s.name for s in lay.body_slots(name)}
-            kept_elsewhere = {s.name: s.attribute for s in lay.slots(name) if s.attribute != s.name}
+            _read_from_rows(
+                cls, {s.name: s.attribute for s in lay.slots(name) if s.attribute != s.name}
+            )
 
-            if name in entities:
-                classes[f"{name}Input"] = _variant(
-                    cls,
-                    "Input",
-                    base="ConfiguredBaseModel",
-                    description=f"What the API accepts for {name}.",
-                    without=set(cls.attributes or {}) - carried,
-                    nested=entities,
-                    nested_suffix="Input",
-                )
-            if name in readable:
-                classes[f"{name}Read"] = _variant(
-                    cls,
-                    "Read",
-                    base="ReadBaseModel",
-                    description=f"What the API returns for {name}, with everything beneath it.",
-                    without=set(),
-                    nested=readable,
-                    nested_suffix="Read",
-                    read_from=kept_elsewhere,
-                )
-            if beneath:
-                classes[f"{name}Summary"] = _variant(
-                    cls,
-                    "Summary",
-                    base="ReadBaseModel",
-                    description=f"What the API returns for {name} alone.",
-                    without=beneath,
-                    nested=readable,
-                    nested_suffix="Read",
-                    read_from=kept_elsewhere,
-                )
-
-        template.injected_classes = [*(template.injected_classes or []), READBASEMODEL_SRC]
         template.python_imports += Import(module="typing", objects=[ObjectImport(name="Annotated")])
-        template.classes = classes
+        template.classes = {**template.classes, **inputs}
         return template
 
 

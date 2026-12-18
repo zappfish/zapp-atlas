@@ -14,7 +14,7 @@ from zapp_atlas.api.authz import SignedIn
 from zapp_atlas.api.deps import SessionDep, SettingsDep, StorageDep
 from zapp_atlas.api.resources import readable, writable
 from zapp_atlas.api.services import levels
-from zapp_atlas.schema.models import ImageInput, ImageRead
+from zapp_atlas.schema import models
 from zapp_atlas.schema.sqla import Image, Observation
 
 router = APIRouter(tags=["images"])
@@ -47,7 +47,7 @@ def image_type(data: bytes) -> ImageType | None:
     return next((kind for start, kind in _SIGNATURES.items() if data.startswith(start)), None)
 
 
-class ImageUpload(ImageInput):
+class ImageUpload(models.ImageInput):
     """An image's description, sent as form fields alongside its file."""
 
     file: UploadFile
@@ -55,7 +55,7 @@ class ImageUpload(ImageInput):
 
 @router.post(
     "/observations/{observation_id}/images",
-    response_model=ImageRead,
+    response_model=models.Image,
     status_code=status.HTTP_201_CREATED,
 )
 async def upload_image(
@@ -79,7 +79,7 @@ async def upload_image(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "The file is not a PNG, JPEG or TIFF image"
         )
 
-    body = ImageInput.model_validate(upload.model_dump(exclude={"file"}))
+    body = models.ImageInput.model_validate(upload.model_dump(exclude={"file"}))
     image = levels.create(session, "Image", body, parent=parent, by=identity)
     storage.put(levels.image_key(image.id), data, kind)
     return image
@@ -98,9 +98,9 @@ def fetch_image(image: Readable, storage: StorageDep) -> Response:
     return Response(content=stored.data, media_type=stored.content_type)
 
 
-@router.put("/images/{image_id}", response_model=ImageRead)
+@router.put("/images/{image_id}", response_model=models.Image)
 def replace_image(
-    image: Writable, body: ImageInput, identity: SignedIn, session: SessionDep
+    image: Writable, body: models.ImageInput, identity: SignedIn, session: SessionDep
 ) -> Image:
     return levels.replace(session, "Image", image, body, by=identity)
 

@@ -8,11 +8,14 @@ the link removes the link and leaves the row it named.
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from zapp_atlas.schema import models
 from zapp_atlas.schema.sqla import (
+    Experiment,
     Image,
     ImageControlImages,
     Observation,
     ObservationControls,
+    Study,
     TreatmentGroup,
 )
 
@@ -44,6 +47,31 @@ def test_a_rows_links_are_also_given_as_ids_lowest_first(session: Session) -> No
 
     assert observation.controls_id == [first.id, third.id]
     assert paired.control_images_id == sorted(image.id for image in paired.control_images)
+
+
+def test_links_read_as_ids_from_rows_and_from_a_document(session: Session) -> None:
+    control_image = Image()
+    control = TreatmentGroup(
+        control_type="negative_control", observations=[Observation(images=[control_image])]
+    )
+    image = Image(control_images=[control_image])
+    treated = TreatmentGroup(observations=[Observation(controls=[control], images=[image])])
+    study = Study(
+        research_group_id=1,
+        status="draft",
+        experiments=[Experiment(treatment_groups=[control, treated])],
+    )
+    session.add(study)
+    session.flush()
+
+    read = models.Study.model_validate(study, from_attributes=True)
+    document = read.model_dump(mode="json")
+    [_, treated_group] = document["experiments"][0]["treatment_groups"]
+    [observation] = treated_group["observations"]
+
+    assert observation["controls"] == [control.id]
+    assert observation["images"][0]["control_images"] == [control_image.id]
+    assert models.Study.model_validate(document) == read
 
 
 def test_a_row_with_no_links_has_an_empty_list_of_ids(session: Session) -> None:

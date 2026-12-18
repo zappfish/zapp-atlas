@@ -3,6 +3,8 @@
 from fastapi.testclient import TestClient
 from support import add_experiment, only_group, study_fields
 
+from zapp_atlas.schema import models
+
 
 def test_get_study_returns_nested_experiments_groups_exposures_observations(
     client: TestClient,
@@ -65,6 +67,24 @@ def test_get_study_returns_nested_experiments_groups_exposures_observations(
     [got_ee] = got_group["exposures"]
     assert got_ee["exposure_start_stage"] == "ZFS:0000011"
     assert got_ee["stressors"][0]["chemical_id"] == "CHEBI:33216"
+    assert got_ee["stressors"][0]["concentration"] == {"numeric_value": 100, "unit": "µg/L"}
     [got_obs] = got_group["observations"]
     assert got_obs["time"] == {"numeric_value": 72, "unit": "hour"}
+    assert got_obs["stage"] == "ZFS:0000035"
     assert got_obs["phenotypes"][0]["severity"] == "moderate"
+
+    # What a body does not carry: ids, the group, what the server works out,
+    # the bundle's label for a term, and links that are empty.
+    assert got_group["id"] == only_group(created.json())["id"]
+    assert body["research_group"] == group
+    assert got_group["fish"]["genotype_zfin_id"] == "ZFIN:ZDB-GENO-960809-7"
+    assert got_obs["phenotypes"][0]["phenotype_term_id"] == {
+        "term_uri": "ZP:0105827",
+        "term_label": "edematous pericardial region",
+    }
+    assert got_obs["controls"] == []
+
+    # The study is recorded as it is served, and the record reads back the same.
+    revision = client.get(f"/api/studies/{study['id']}/revisions/2").json()
+    assert revision["document"] == body
+    assert models.Study.model_validate(revision["document"]).model_dump(mode="json") == body

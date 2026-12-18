@@ -237,7 +237,7 @@ and regenerate, never edit the outputs.
 | Output | Generator | Used by |
 |--------|-----------|---------|
 | `schema/_gen/meta.py` | `meta_gen.py` (custom) | what the server reads of the schema: each class's slots, identifier, unique keys and rules, and each enum's values |
-| `schema/_gen/models.py` | `models_gen.py` (custom) | request/response validation: the Pydantic models, plus the API's `Input` / `Read` / `Summary` variants |
+| `schema/_gen/models.py` | `models_gen.py` (custom) | request/response validation: the Pydantic models, plus the API's `Input` variants |
 | `schema/_gen/sqla.py` | `gen-sqla` + `sqla_post` | ORM tables |
 | `client/src/schema/index.ts` | `gen-typescript` + `typescript_post` | React app's types |
 
@@ -251,10 +251,13 @@ pages plus a diagram page, drawn as `schema/docs/diagram-layout.yaml` lays it
 out. Every concrete class has to be drawn or excluded there, so a new class
 fails `schema/tests/test_diagram_gen.py` until it is placed.
 
-The custom generator emits three variants of each class. `Input` is what the
-API accepts: the slots the layout says a body carries, so no `id` and no
-resource beneath. `Read` is what it returns, with everything below it.
-`Summary` is a `Read` without the resources beneath.
+The API returns LinkML's own model of a class, read from ORM rows; the same
+model is what a study's revisions are recorded as. The custom generator adds an
+`Input` variant of each class, which is what the API accepts: the slots the
+layout says a body carries, so no `id` and no resource beneath. A response
+that is not a class as the schema has it is modelled by hand in
+`api/models.py`: `StudySummary` is a study without its experiments, for
+listing.
 
 Two more generated files come from the running API, not from the schema:
 `client/src/api/openapi.json`, the server's OpenAPI document, and

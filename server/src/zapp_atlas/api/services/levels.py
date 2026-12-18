@@ -19,7 +19,7 @@ from zapp_atlas.api.tree import assign, build, images_within, study_of
 from zapp_atlas.auth.models import OrcidIdentity
 from zapp_atlas.db.image_storage import Storage
 from zapp_atlas.db.revisions import StudyRevision
-from zapp_atlas.schema.models import StudyRead
+from zapp_atlas.schema import models
 from zapp_atlas.schema.sqla import Base, Study
 
 NICKNAME_TAKEN = "That nickname is already used by another study in this research group"
@@ -102,7 +102,12 @@ def _record(session: Session, study: Study, by: OrcidIdentity) -> None:
         StudyRevision(
             study_id=study.id,
             version=(latest or 0) + 1,
-            document=StudyRead.model_validate(study).model_dump(mode="json"),
+            document=_document(study),
             saved_by=saved_by,
         )
     )
+
+
+def _document(study: Study) -> dict[str, object]:
+    """A study and everything beneath it, as the API returns it."""
+    return models.Study.model_validate(study, from_attributes=True).model_dump(mode="json")

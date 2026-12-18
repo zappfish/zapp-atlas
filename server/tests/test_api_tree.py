@@ -19,7 +19,7 @@ SPARSE["Study"]["nickname"] = "a working name"
 
 def _stored(class_name: str, row: sqla.Base) -> dict[str, object]:
     """What a row reads back as, reduced to the slots a body carries."""
-    read = getattr(models, f"{class_name}Read").model_validate(row).model_dump()
+    read = getattr(models, class_name).model_validate(row, from_attributes=True).model_dump()
     return {slot.name: comparable(read[slot.name]) for slot in layout().body_slots(class_name)}
 
 
