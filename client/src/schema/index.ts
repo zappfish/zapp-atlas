@@ -7,17 +7,10 @@ export type StudyId = number;
 export type ExperimentId = number;
 export type TreatmentGroupId = number;
 export type ObservationId = number;
-export type PhenotypeId = number;
 export type ExposureEventId = number;
-export type RegimenId = number;
-export type StressorChemicalId = number;
-export type VehicleId = number;
 export type ImageId = number;
 export type PhenotypeTermTermUri = string;
 export type ExposureTypeTermUri = string;
-export type FishId = number;
-export type AlleleId = number;
-export type TransientReagentId = number;
 export type ResearchGroupId = number;
 export type ResearchGroupMemberId = number;
 export type ChemicalCabinetEntryId = number;
@@ -293,7 +286,7 @@ export enum ReagentTypeEnum {
 
 
 /**
- * Internal entities with auto-generated integer IDs.
+ * A record with an integer id the server assigns. A class that is only ever part of another, such as a phenotype or a stressor, is not one.
  */
 export interface ZappEntity {
     /** Auto-generated integer identifier. */
@@ -381,7 +374,7 @@ export interface Observation extends ZappEntity {
 /**
  * A measurable or visible trait observed in the fish.
  */
-export interface Phenotype extends ZappEntity {
+export interface Phenotype {
     /** The percentage of subjects exhibiting this phenotype, from 0 to 100. */
     prevalence?: number,
     /** The intensity of the observed phenotype. */
@@ -407,7 +400,7 @@ export interface ExposureEvent extends ZappEntity {
     exposure_start_time?: DevelopmentalTime,
     /** The developmental stage of fish when exposure started, as one of ZFIN's stages. */
     exposure_start_stage?: string,
-    /** The age of the fish when exposure ended. */
+    /** The age of the fish when exposure ended. Not one earlier than the age it started at. */
     exposure_end_time?: DevelopmentalTime,
     /** The developmental stage of fish when exposure ended, as one of ZFIN's stages. Not one that comes before the stage it started at. */
     exposure_end_stage?: string,
@@ -423,7 +416,7 @@ export interface ExposureEvent extends ZappEntity {
 /**
  * The schedule and pattern of an exposure event.
  */
-export interface Regimen extends ZappEntity {
+export interface Regimen {
     /** The type of exposure regimen (e.g., continuous or repeated). */
     exposure_regimen_type?: string,
     /** Interval between individual exposures. */
@@ -440,7 +433,7 @@ export interface Regimen extends ZappEntity {
 /**
  * A chemical whose effects on the subject are being investigated.
  */
-export interface StressorChemical extends ZappEntity {
+export interface StressorChemical {
     /** The chemical's ChEBI identifier. */
     chemical_id?: string,
     /** CAS identifier for the chemical. */
@@ -463,7 +456,7 @@ export interface StressorChemical extends ZappEntity {
 /**
  * A substance or medium used to deliver a stressor or administered on its own.
  */
-export interface Vehicle extends ZappEntity {
+export interface Vehicle {
     /** The type of vehicle used to deliver a stressor, drawn from a controlled vocabulary. */
     vehicle_type: string,
     /** The chemical's ChEBI identifier. */
@@ -527,7 +520,7 @@ export interface ExposureType extends OntologyEntity {
 /**
  * A zebrafish line as the curator describes it: alleles on a wild-type background, plus any transient reagents injected into the embryos. The server sets fish_zfin_id and genotype_zfin_id when the fish is saved, by matching the description against ZFIN's registered records; they are absent when ZFIN has no such record.
  */
-export interface Fish extends ZappEntity {
+export interface Fish {
     /** ZFIN's id for the registered fish this description matches (ZDB-FISH-…), when it matches one. */
     fish_zfin_id?: string,
     /** ZFIN's id for the registered genotype this description matches (ZDB-GENO-…), when it matches one. */
@@ -548,7 +541,7 @@ export interface Fish extends ZappEntity {
 /**
  * An allele the fish carries, mutant or transgenic: the gene it alters or the construct it holds, and its zygosity in the fish and, when known, the parents. ``alteration_type`` says which kind it is.
  */
-export interface Allele extends ZappEntity {
+export interface Allele {
     /** ZFIN's id for the allele (ZDB-ALT-…). */
     allele_zfin_id?: string,
     /** The allele's designation as ZFIN writes it, e.g. ti282a, fh111, w200Tg. */
@@ -575,7 +568,7 @@ export interface Allele extends ZappEntity {
 /**
  * A sequence-targeting reagent injected into the embryos (a morpholino, CRISPR or TALEN). Transient and not heritable, so part of the fish and not of its genotype. Dose and injection stage belong to the experiment.
  */
-export interface TransientReagent extends ZappEntity {
+export interface TransientReagent {
     /** ZFIN's id for the reagent (ZDB-MRPHLNO-, ZDB-CRISPR- or ZDB-TALEN-…). */
     reagent_zfin_id?: string,
     /** The reagent's name as ZFIN writes it, e.g. MO1-fgf8a. */

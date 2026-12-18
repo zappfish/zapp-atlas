@@ -8,8 +8,6 @@ name the row records no recoverable identity at all, which is what the rules
 exist to prevent.
 """
 
-from __future__ import annotations
-
 from zapp_atlas.api.errors import SchemaRuleViolation
 
 OTHER_NOT_LISTED = "other_not_listed"
@@ -25,5 +23,6 @@ def check_escape_hatch(payload: object, choice_slot: str, name_slot: str, noun: 
         return
     if not getattr(payload, name_slot, None):
         raise SchemaRuleViolation(
-            f"{noun} is '{OTHER_NOT_LISTED}', so {name_slot} is required to record which one."
+            f"{noun} is '{OTHER_NOT_LISTED}', so {name_slot} is required to record which one.",
+            (name_slot,),
         )

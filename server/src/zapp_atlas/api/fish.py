@@ -20,7 +20,7 @@ these ones in particular.
 
 from sqlalchemy.orm import Session
 
-from zapp_atlas.api.errors import SchemaRuleViolation
+from zapp_atlas.api.errors import Loc, SchemaRuleViolation
 from zapp_atlas.schema.sqla import Fish
 from zapp_atlas.schema.view import value_for_meaning
 from zapp_atlas.zfin import Resolution, Zfin
@@ -35,9 +35,9 @@ def describe_from_zfin(session: Session, fish: Fish) -> None:
     fish.fish_zfin_id = found.fish.fish_id if found.fish else None
 
 
-def _known[Record](record: Record | None, zfin_id: str, kind: str) -> Record:
+def _known[Record](record: Record | None, zfin_id: str, kind: str, loc: Loc) -> Record:
     if record is None:
-        raise SchemaRuleViolation(f"{zfin_id} is not {kind} ZFIN has.")
+        raise SchemaRuleViolation(f"{zfin_id} is not {kind} ZFIN has.", loc)
     return record
 
 
@@ -49,13 +49,21 @@ def _name_parts(zfin: Zfin, fish: Fish) -> None:
     """
     if fish.background_zfin_id is not None:
         line = _known(
-            zfin.wildtype(fish.background_zfin_id), fish.background_zfin_id, "a wild-type line"
+            zfin.wildtype(fish.background_zfin_id),
+            fish.background_zfin_id,
+            "a wild-type line",
+            ("background_zfin_id",),
         )
         fish.background_name = line.abbreviation
 
-    for allele in fish.allele:
+    for index, allele in enumerate(fish.alleles):
         if allele.allele_zfin_id is not None:
-            known = _known(zfin.allele(allele.allele_zfin_id), allele.allele_zfin_id, "an allele")
+            known = _known(
+                zfin.allele(allele.allele_zfin_id),
+                allele.allele_zfin_id,
+                "an allele",
+                ("alleles", index, "allele_zfin_id"),
+            )
             allele.allele_symbol = known.symbol
             allele.alteration_type = value_for_meaning("SequenceAlterationTypeEnum", known.so_id)
         if allele.construct_zfin_id is not None:
@@ -63,20 +71,28 @@ def _name_parts(zfin: Zfin, fish: Fish) -> None:
                 zfin.construct_name(allele.construct_zfin_id),
                 allele.construct_zfin_id,
                 "a construct",
+                ("alleles", index, "construct_zfin_id"),
             )
 
-    for reagent in fish.transient_reagent:
+    for index, reagent in enumerate(fish.transient_reagents):
         if reagent.reagent_zfin_id is not None:
             known = _known(
-                zfin.reagent(reagent.reagent_zfin_id), reagent.reagent_zfin_id, "a reagent"
+                zfin.reagent(reagent.reagent_zfin_id),
+                reagent.reagent_zfin_id,
+                "a reagent",
+                ("transient_reagents", index, "reagent_zfin_id"),
             )
             reagent.reagent_symbol = known.symbol
             reagent.reagent_type = known.kind
 
-    for part in (*fish.allele, *fish.transient_reagent):
+    parts = {"alleles": fish.alleles, "transient_reagents": fish.transient_reagents}
+    for slot, index, part in ((s, i, p) for s, held in parts.items() for i, p in enumerate(held)):
         if part.affected_gene_zfin_id is not None:
             part.affected_gene_symbol = _known(
-                zfin.gene_symbol(part.affected_gene_zfin_id), part.affected_gene_zfin_id, "a gene"
+                zfin.gene_symbol(part.affected_gene_zfin_id),
+                part.affected_gene_zfin_id,
+                "a gene",
+                (slot, index, "affected_gene_zfin_id"),
             )
 
 
@@ -87,8 +103,13 @@ def _registered(zfin: Zfin, fish: Fish) -> Resolution:
     reagent has no ZFIN id, or an allele is listed twice: matching the rest
     of the description would name a fish that differs from this one.
     """
-    alleles = {allele.allele_zfin_id: allele.zygosity for allele in fish.allele}
-    reagents = {reagent.reagent_zfin_id for reagent in fish.transient_reagent}
-    if not zfin.available or None in alleles or None in reagents or len(alleles) < len(fish.allele):
+    alleles = {allele.allele_zfin_id: allele.zygosity for allele in fish.alleles}
+    reagents = {reagent.reagent_zfin_id for reagent in fish.transient_reagents}
+    if (
+        not zfin.available
+        or None in alleles
+        or None in reagents
+        or len(alleles) < len(fish.alleles)
+    ):
         return Resolution(())
     return zfin.resolve(alleles, fish.background_zfin_id, reagents)

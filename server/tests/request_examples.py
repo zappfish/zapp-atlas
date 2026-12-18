@@ -29,11 +29,11 @@ from sqlalchemy.pool import StaticPool
 from support import LABELS_FIXTURES, ZFIN_FIXTURE, body, built
 
 from zapp_atlas.api.errors import SchemaRuleViolation
-from zapp_atlas.api.layout import LEVELS, SlotKind, layout
+from zapp_atlas.api.layout import RESOURCES, SlotKind, layout
 from zapp_atlas.api.tree import build
 from zapp_atlas.db import init_db
 from zapp_atlas.labels import Labels
-from zapp_atlas.schema import pydantic_crud as models
+from zapp_atlas.schema import models
 from zapp_atlas.zfin import Zfin
 
 CLIENT_COPY = (
@@ -42,28 +42,37 @@ CLIENT_COPY = (
 
 
 def _bodies() -> dict[str, tuple[str, dict]]:
-    """Bodies to try, by name: each level's fullest and barest, then variations."""
+    """Bodies to try, by name: each resource's fullest and barest, then variations."""
     cases: dict[str, tuple[str, dict]] = {}
-    for level in LEVELS:
-        full = body(level, 1)
-        cases[f"{level}: every slot"] = (level, full)
-        cases[f"{level}: required slots only"] = (level, body(level, 1, full=False))
-        cases[f"{level}: an unknown field"] = (level, full | {"colour": 1})
-        cases[f"{level}: an id"] = (level, full | {"id": 1})
-        for slot in layout().slots(level):
-            if slot.kind is SlotKind.LEVEL:
-                cases[f"{level}: the level beneath it"] = (level, full | {slot.name: []})
+    for resource in RESOURCES:
+        full = body(resource, 1)
+        cases[f"{resource}: every slot"] = (resource, full)
+        cases[f"{resource}: required slots only"] = (resource, body(resource, 1, full=False))
+        cases[f"{resource}: an unknown field"] = (resource, full | {"colour": 1})
+        cases[f"{resource}: an id"] = (resource, full | {"id": 1})
+        for slot in layout().slots(resource):
+            if slot.kind is SlotKind.RESOURCE:
+                cases[f"{resource}: the resource beneath it"] = (resource, full | {slot.name: []})
 
-    def varied(name: str, level: str, change: Callable[[dict], object]) -> None:
-        made = copy.deepcopy(body(level, 1))
+    def varied(name: str, resource: str, change: Callable[[dict], object]) -> None:
+        made = copy.deepcopy(body(resource, 1))
         change(made)
-        cases[name] = (level, made)
+        cases[name] = (resource, made)
+
+    def group(made: dict) -> dict:
+        return made["treatment_groups"][0]
+
+    def exposure(made: dict) -> dict:
+        return group(made)["exposures"][0]
 
     def stressor(made: dict) -> dict:
-        return made["stressor"][0]
+        return exposure(made)["stressors"][0]
+
+    def observation(made: dict) -> dict:
+        return group(made)["observations"][0]
 
     def phenotype(made: dict) -> dict:
-        return made["phenotype"][0]
+        return observation(made)["phenotypes"][0]
 
     # Class-level rules.
     varied(
@@ -79,15 +88,13 @@ def _bodies() -> dict[str, tuple[str, dict]]:
     varied("a published study with no nickname", "Study", lambda b: b.pop("nickname"))
     varied(
         "a stressor with no identity",
-        "ExposureEvent",
+        "Experiment",
         lambda b: [stressor(b).pop("chemical_id"), stressor(b).pop("unrecognized_chemical_name")],
     )
-    varied(
-        "a stressor known only by name", "ExposureEvent", lambda b: stressor(b).pop("chemical_id")
-    )
+    varied("a stressor known only by name", "Experiment", lambda b: stressor(b).pop("chemical_id"))
     varied(
         "an unnamed other manufacturer",
-        "ExposureEvent",
+        "Experiment",
         lambda b: [
             stressor(b).update(manufacturer="other_not_listed"),
             stressor(b).pop("unrecognized_manufacturer_name"),
@@ -95,55 +102,89 @@ def _bodies() -> dict[str, tuple[str, dict]]:
     )
     varied(
         "an unnamed other vehicle",
-        "ExposureEvent",
+        "Experiment",
         lambda b: [
-            b["vehicle"][0].update(vehicle_type="other_not_listed"),
-            b["vehicle"][0].pop("unrecognized_chemical_name"),
+            exposure(b)["vehicles"][0].update(vehicle_type="other_not_listed"),
+            exposure(b)["vehicles"][0].pop("unrecognized_chemical_name"),
         ],
     )
     # Patterns, enums, types and ranges.
     varied("a nickname that is too long", "Study", lambda b: b.update(nickname="x" * 201))
     varied("a status that does not exist", "Study", lambda b: b.update(status="finished"))
     varied("a publication that is neither kind", "Study", lambda b: b.update(publication="soon"))
-    varied("a route that does not exist", "ExposureEvent", lambda b: b.update(route="osmosis"))
+    varied(
+        "a route that does not exist", "Experiment", lambda b: exposure(b).update(route="osmosis")
+    )
     varied(
         "a concentration below zero",
-        "ExposureEvent",
+        "Experiment",
         lambda b: stressor(b)["concentration"].update(numeric_value=-1),
     )
     varied(
         "a severity that does not exist",
-        "PhenotypeObservationSet",
+        "Experiment",
         lambda b: phenotype(b).update(severity="awful"),
     )
     varied(
         "a prevalence over a hundred",
-        "PhenotypeObservationSet",
+        "Experiment",
         lambda b: phenotype(b).update(prevalence=120),
+    )
+    varied(
+        "an age in a unit that does not exist",
+        "Experiment",
+        lambda b: observation(b)["time"].update(unit="hpf"),
     )
     varied(
         "text where a flag belongs",
         "Experiment",
-        lambda b: b.update(standard_rearing_condition="maybe"),
+        lambda b: group(b).update(standard_rearing_condition="maybe"),
     )
-    # What only the server may set.
+    # What only the server may set, and what is saved through other routes.
     varied(
-        "a study that names its annotator",
+        "a study that names its annotators",
         "Study",
-        lambda b: b.update(annotator=["ORCID:0000-0002-1825-0097"]),
+        lambda b: b.update(annotators=["ORCID:0000-0002-1825-0097"]),
     )
-    varied("an id on an owned part", "ExposureEvent", lambda b: stressor(b).update(id=7))
+    varied("an id on an owned part", "Experiment", lambda b: stressor(b).update(id=7))
+    varied(
+        "an observation that carries its images",
+        "Experiment",
+        lambda b: observation(b).update(images=[]),
+    )
+    # The rows that keep their ids: their lists are always given, and an
+    # entry may say which row it is.
+    varied("no list of groups", "Experiment", lambda b: b.pop("treatment_groups"))
+    varied("an empty list of groups", "Experiment", lambda b: b.update(treatment_groups=[]))
+    varied("no list of exposures", "Experiment", lambda b: group(b).pop("exposures"))
+    varied(
+        "a null list of observations", "Experiment", lambda b: group(b).update(observations=None)
+    )
+    varied("a new group given a key", "Experiment", lambda b: group(b).update(id=-1))
+    varied("a new exposure given a key", "Experiment", lambda b: exposure(b).update(id=-1))
+    varied("a group named by text", "Experiment", lambda b: group(b).update(id="1"))
+    varied(
+        "an observation with no controls",
+        "Experiment",
+        lambda b: observation(b).update(controls=[]),
+    )
+    varied("a control named by text", "Experiment", lambda b: observation(b).update(controls=["1"]))
+    varied("a control image that is no id", "Image", lambda b: b.update(control_images=[0]))
     # Optional slots sent as null, as a form that clears a field may send them.
-    varied("a null optional enum", "ExposureEvent", lambda b: stressor(b).update(manufacturer=None))
-    varied("a null optional object", "ExposureEvent", lambda b: b.update(regimen=None))
-    varied("a null optional list", "ExposureEvent", lambda b: b.update(vehicle=None))
-    varied("a null optional text", "Experiment", lambda b: b.update(rearing_condition_comment=None))
+    varied("a null optional enum", "Experiment", lambda b: stressor(b).update(manufacturer=None))
+    varied("a null optional object", "Experiment", lambda b: exposure(b).update(regimen=None))
+    varied("a null optional list", "Experiment", lambda b: exposure(b).update(vehicles=None))
+    varied(
+        "a null optional text",
+        "Experiment",
+        lambda b: group(b).update(rearing_condition_comment=None),
+    )
     return cases
 
 
-def _accepted(session: Session, level: str, made: dict) -> bool:
+def _accepted(session: Session, resource: str, made: dict) -> bool:
     try:
-        build(session, level, getattr(models, f"{level}Input").model_validate(made))
+        build(session, resource, getattr(models, f"{resource}Input").model_validate(made))
     except (ValidationError, SchemaRuleViolation):
         return False
     finally:
@@ -152,7 +193,7 @@ def _accepted(session: Session, level: str, made: dict) -> bool:
 
 
 def request_examples() -> list[dict[str, object]]:
-    """Every body tried, with the level it is for and whether the server accepts it."""
+    """Every body tried, with the resource it is for and whether the server accepts it."""
     engine = create_engine("sqlite:///:memory:", poolclass=StaticPool)
     init_db(engine)
     with tempfile.TemporaryDirectory() as bundle, Session(engine) as session:
@@ -167,11 +208,11 @@ def request_examples() -> list[dict[str, object]]:
         return [
             {
                 "name": name,
-                "level": level,
+                "resource": resource,
                 "body": made,
-                "accepted": _accepted(session, level, made),
+                "accepted": _accepted(session, resource, made),
             }
-            for name, (level, made) in _bodies().items()
+            for name, (resource, made) in _bodies().items()
         ]
 
 

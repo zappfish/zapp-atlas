@@ -30,7 +30,7 @@ from zapp_atlas.api.services.research_groups import (
 )
 from zapp_atlas.auth.models import OrcidIdentity
 from zapp_atlas.auth.services import prefetch_orcid_identity
-from zapp_atlas.schema.pydantic_crud import ResearchGroupInput, ResearchGroupRead
+from zapp_atlas.schema import models
 from zapp_atlas.schema.sqla import ResearchGroup, ResearchGroupMember
 from zapp_atlas.settings import AppSettings
 
@@ -41,39 +41,35 @@ SettingsDep = Annotated[AppSettings, Depends(get_app_settings)]
 CurrentIdentity = Annotated[OrcidIdentity, Depends(require_current_identity)]
 
 
-def _group_read(group: ResearchGroup) -> ResearchGroupRead:
-    return ResearchGroupRead.model_validate(group, from_attributes=True)
-
-
 def _member_out(membership: ResearchGroupMember, name: str | None) -> MemberOut:
     return MemberOut.model_validate(membership).model_copy(update={"name": name})
 
 
-@router.post("", response_model=ResearchGroupRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=models.ResearchGroup, status_code=status.HTTP_201_CREATED)
 def create_group_endpoint(
-    payload: ResearchGroupInput,
+    payload: models.ResearchGroupInput,
     session: SessionDep,
     identity: CurrentIdentity,
-) -> ResearchGroupRead:
-    return _group_read(create_group(session, payload.name, identity))
+) -> ResearchGroup:
+    return create_group(session, payload.name, identity)
 
 
-@router.get("", response_model=list[ResearchGroupRead])
+@router.get("", response_model=list[models.ResearchGroup])
 def list_my_groups_endpoint(
     session: SessionDep,
     identity: CurrentIdentity,
-) -> list[ResearchGroupRead]:
-    return [_group_read(g) for g in list_groups_for(session, identity)]
+) -> list[ResearchGroup]:
+    return list_groups_for(session, identity)
 
 
-@router.get("/{group_id}", response_model=ResearchGroupRead)
+@router.get("/{group_id}", response_model=models.ResearchGroup)
 def get_group_endpoint(
     group_id: int,
     session: SessionDep,
     _: GroupMember,
-) -> ResearchGroupRead:
+) -> ResearchGroup:
     # GroupMember has already loaded the group and enforced access.
-    return _group_read(session.get(ResearchGroup, group_id))
+    return session.get(ResearchGroup, group_id)
 
 
 @router.get("/{group_id}/members", response_model=list[MemberOut])
@@ -97,12 +93,13 @@ def add_member_endpoint(
     settings: SettingsDep,
     _: GroupAdmin,
 ) -> MemberOut:
+    # The person may never have signed in; give them an identity row now so
+    # there is a display name to show before their first login (#142). It is
+    # committed with the membership.
+    identity = prefetch_orcid_identity(session, payload.member.removeprefix("ORCID:"), settings)
     membership = add_member(
         session, group_id, payload.member, payload.role.value, title=payload.title
     )
-    # The person may never have signed in; give them an identity row now so
-    # there is a display name to show before their first login (#142).
-    identity = prefetch_orcid_identity(session, payload.member.removeprefix("ORCID:"), settings)
     return _member_out(membership, identity.name)
 
 

@@ -1,87 +1,93 @@
-"""API tests for image upload/fetch.
+"""Images: a file uploaded beneath an observation, and a row describing it."""
 
-Local-filesystem backend only; S3/Tigris path is env-gated and not
-exercised here.
-"""
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from support import study_fields
-
-# Tiny valid PNG: 1x1 pixel, red. Small enough to embed.
-_PNG_1X1_RED = bytes.fromhex(
-    "89504E470D0A1A0A0000000D49484452000000010000000108020000"
-    "00907753DE0000000C4944415408D76368F8FF1F0000040100017F3F"
-    "8F180000000049454E44AE426082"
+from sampling import sample
+from support import (
+    OUTSIDER,
+    PNG,
+    as_body,
+    comparable,
+    item_url,
+    only_group,
+    put_experiment,
+    signin,
+    signout,
+    upload,
 )
 
-
-def _create_observation(client: TestClient, group: int) -> int:
-    study = client.post(
-        "/api/studies",
-        json={
-            "publication": "PMID:1003",
-            "lab": "ZFIN:ZDB-LAB-1-1",
-            **study_fields(group),
-        },
-    ).json()
-    exp = client.post(
-        f"/api/studies/{study['id']}/experiments",
-        json={
-            "standard_rearing_condition": True,
-            "fish": {"background_zfin_id": "ZFIN:ZDB-GENO-960809-7", "background_name": "AB"},
-            "control": [],
-        },
-    ).json()
-    exposure = client.post(
-        f"/api/experiments/{exp['id']}/exposures",
-        json={"stressor": []},
-    ).json()
-    obs = client.post(
-        f"/api/exposures/{exposure['id']}/observations",
-        json={"phenotype": [], "control_image": []},
-    ).json()
-    return obs["id"]
+from zapp_atlas.db.image_storage import LocalFilesystemStorage
 
 
-def test_upload_image_and_fetch_round_trip(client: TestClient, group: int) -> None:
-    obs_id = _create_observation(client, group)
-
-    upload = client.post(
-        f"/api/observations/{obs_id}/images",
-        files={"file": ("fish.png", _PNG_1X1_RED, "image/png")},
-        data={"magnification": "40x", "resolution": "1024x1024", "scale_bar": "100um"},
-    )
-    assert upload.status_code == 201, upload.text
-    created = upload.json()
-    assert "id" in created
-    assert created["magnification"] == "40x"
-
-    fetch = client.get(f"/api/images/{created['id']}")
-    assert fetch.status_code == 200
-    assert fetch.headers["content-type"] == "image/png"
-    assert fetch.content == _PNG_1X1_RED
+@pytest.fixture
+def image(client: TestClient, tree: dict) -> dict:
+    res = upload(client, tree["Observation"]["id"], **sample("Image", full=True))
+    assert res.status_code == 201, res.text
+    return res.json()
 
 
-def test_uploaded_image_appears_in_observation_read(client: TestClient, group: int) -> None:
-    obs_id = _create_observation(client, group)
-    upload = client.post(
-        f"/api/observations/{obs_id}/images",
-        files={"file": ("a.png", _PNG_1X1_RED, "image/png")},
-    ).json()
-
-    got = client.get(f"/api/observations/{obs_id}").json()
-    assert len(got["image"]) == 1
-    assert got["image"][0]["id"] == upload["id"]
+def _stored_files(client: TestClient) -> list[Path]:
+    return [p for p in Path(client.app_state["settings"].upload_dir).rglob("*") if p.is_file()]
 
 
-def test_upload_rejects_a_file_that_is_not_an_image(client: TestClient, group: int) -> None:
-    obs_id = _create_observation(client, group)
+def test_an_upload_stores_the_file_and_every_field_describing_it(
+    client: TestClient, tree: dict, image: dict
+) -> None:
+    assert comparable(image) == sample("Image", full=True)
+
+    fetched = client.get(item_url("Image", image["id"]))
+    assert fetched.content == PNG
+    assert fetched.headers["content-type"] == "image/png"
+
+    experiment = client.get(item_url("Experiment", tree["Experiment"]["id"])).json()
+    [observation] = only_group(experiment)["observations"]
+    assert [listed["id"] for listed in observation["images"]] == [image["id"]]
+
+
+def test_an_images_description_can_be_replaced(client: TestClient, image: dict) -> None:
+    res = client.put(item_url("Image", image["id"]), json={"magnification": "40x"})
+    assert res.status_code == 200
+    assert comparable(res.json()) == {
+        "magnification": "40x",
+        "resolution": None,
+        "scale_bar": None,
+        "image_scope": None,
+    }
+    assert client.get(item_url("Image", image["id"])).content == PNG
+
+
+def test_deleting_an_image_deletes_its_file(client: TestClient, image: dict) -> None:
+    assert _stored_files(client)
+    assert client.delete(item_url("Image", image["id"])).status_code == 204
+    assert client.get(item_url("Image", image["id"])).status_code == 404
+    assert not _stored_files(client)
+
+
+def test_deleting_a_study_deletes_the_files_of_its_images(
+    client: TestClient, tree: dict, image: dict
+) -> None:
+    assert client.delete(item_url("Study", tree["Study"]["id"])).status_code == 204
+    assert not _stored_files(client)
+
+
+def test_only_images_are_accepted(client: TestClient, tree: dict) -> None:
     res = client.post(
-        f"/api/observations/{obs_id}/images",
-        files={"file": ("fish.png", b"hello", "image/png")},
+        f"/api/observations/{tree['Observation']['id']}/images",
+        files={"file": ("notes.txt", b"hello", "text/plain")},
     )
     assert res.status_code == 415
+
+
+class TestWithASmallUploadLimit:
+    @pytest.fixture
+    def settings(self, settings):
+        return settings.model_copy(update={"max_upload_bytes": 4})
+
+    def test_an_oversized_file_is_refused(self, client: TestClient, tree: dict) -> None:
+        assert upload(client, tree["Observation"]["id"]).status_code == 413
+        assert not _stored_files(client)
 
 
 @pytest.mark.parametrize(
@@ -92,43 +98,87 @@ def test_upload_rejects_a_file_that_is_not_an_image(client: TestClient, group: i
         (b"MM\x00*", "image/tiff"),
     ],
 )
-def test_upload_is_typed_by_its_bytes_not_its_header(
-    client: TestClient, group: int, start: bytes, served_as: str
+def test_an_upload_is_typed_by_its_bytes_not_its_header(
+    client: TestClient, tree: dict, start: bytes, served_as: str
 ) -> None:
     """Some systems send a .tif with no type at all."""
-    obs_id = _create_observation(client, group)
-    upload = client.post(
-        f"/api/observations/{obs_id}/images",
+    res = client.post(
+        f"/api/observations/{tree['Observation']['id']}/images",
         files={"file": ("fish", start + b"...", "application/octet-stream")},
     )
-    assert upload.status_code == 201, upload.text
+    assert res.status_code == 201, res.text
 
-    fetch = client.get(f"/api/images/{upload.json()['id']}")
-    assert fetch.headers["content-type"] == served_as
-
-
-class TestWithASmallUploadLimit:
-    @pytest.fixture
-    def settings(self, settings):
-        return settings.model_copy(update={"max_upload_bytes": 64})
-
-    def test_upload_rejects_oversized(self, client: TestClient, group: int) -> None:
-        obs_id = _create_observation(client, group)
-        big = b"\x89PNG\r\n\x1a\n" + (b"\x00" * 1024)
-        res = client.post(
-            f"/api/observations/{obs_id}/images",
-            files={"file": ("big.png", big, "image/png")},
-        )
-        assert res.status_code == 413
+    fetched = client.get(item_url("Image", res.json()["id"]))
+    assert fetched.headers["content-type"] == served_as
 
 
-def test_upload_missing_observation_404(client: TestClient, group: int) -> None:
-    res = client.post(
-        "/api/observations/999999/images",
-        files={"file": ("a.png", _PNG_1X1_RED, "image/png")},
-    )
-    assert res.status_code == 404
+@pytest.mark.usefixtures("group")
+def test_an_observation_or_image_that_is_not_there_is_a_404(client: TestClient) -> None:
+    assert upload(client, 999999).status_code == 404
+    assert client.get(item_url("Image", 999999)).status_code == 404
 
 
-def test_get_missing_image_404(client: TestClient, group: int) -> None:
-    assert client.get("/api/images/999999").status_code == 404
+def test_an_upload_the_storage_refuses_leaves_no_image(
+    client: TestClient, tree: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    study, experiment = tree["Study"]["id"], tree["Experiment"]
+    observation = tree["Observation"]["id"]
+    history = client.get(f"/api/studies/{study}/revisions").json()
+
+    def full(*_args: object) -> None:
+        raise OSError("No space left on device")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(LocalFilesystemStorage, "put", full)
+        with pytest.raises(OSError, match="No space left"):
+            upload(client, observation)
+
+    read = client.get(item_url("Experiment", experiment["id"])).json()
+    assert only_group(read)["observations"][0]["images"] == []
+    assert client.get(f"/api/studies/{study}/revisions").json() == history
+
+    # Sent again, it is stored, and the experiment did not have to be saved first.
+    again = upload(client, observation)
+    assert again.status_code == 201, again.text
+    assert client.get(item_url("Image", again.json()["id"])).content == PNG
+    assert put_experiment(client, experiment, as_body("Experiment", experiment)).status_code == 200
+
+
+def test_an_unknown_field_is_refused(client: TestClient, tree: dict) -> None:
+    assert upload(client, tree["Observation"]["id"], colour="red").status_code == 422
+
+
+@pytest.mark.parametrize("value", [0, -1, True, 1.0, "1", 2**63])
+def test_a_control_image_is_named_by_the_id_of_a_saved_image(
+    client: TestClient, image: dict, value: object
+) -> None:
+    res = client.put(item_url("Image", image["id"]), json={"control_images": [value]})
+    assert res.status_code == 422
+    assert ["body", "control_images", 0] in [error["loc"] for error in res.json()["detail"]]
+
+
+def test_an_image_may_say_it_has_no_control_images(client: TestClient, image: dict) -> None:
+    res = client.put(item_url("Image", image["id"]), json={"control_images": []})
+    assert res.status_code == 200, res.text
+    assert res.json()["control_images"] == []
+
+
+def test_an_image_is_not_paired_under_the_name_its_ids_are_kept_in(
+    client: TestClient, tree: dict, image: dict
+) -> None:
+    put = client.put(item_url("Image", image["id"]), json={"control_images_id": []})
+    assert put.status_code == 422
+    assert upload(client, tree["Observation"]["id"], control_images_id="1").status_code == 422
+
+
+@pytest.mark.parametrize(("who", "status"), [(None, 401), (OUTSIDER, 403)])
+def test_only_a_member_may_change_images(
+    client: TestClient, tree: dict, image: dict, who: str | None, status: int
+) -> None:
+    signout(client)
+    if who is not None:
+        signin(client, who)
+    assert upload(client, tree["Observation"]["id"]).status_code == status
+    assert client.put(item_url("Image", image["id"]), json={}).status_code == status
+    assert client.delete(item_url("Image", image["id"])).status_code == status
+    assert client.get(item_url("Image", image["id"])).status_code == 200

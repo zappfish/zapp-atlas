@@ -1,0 +1,17 @@
+id: 1
+name: Ethanol dose response
+treatment_groups:
+  - id: 101
+    control_type: negative_control
+    exposures: []
+    observations: []
+  - id: 102
+    exposures:
+      - id: 301
+        stressors:
+          - chemical_id: CHEBI:16236
+    observations:
+      - id: 201
+        controls: [101]
+        time: {numeric_value: 120, unit: hour}
+        phenotypes: []

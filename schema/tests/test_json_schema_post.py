@@ -136,9 +136,9 @@ def test_a_blank_publication_counts_as_unpublished_on_the_client(study, valid) -
 TERM_SLOTS = [
     ("ExposureEvent", "exposure_start_stage", "ZFS"),
     ("ExposureEvent", "exposure_end_stage", "ZFS"),
-    ("Phenotype", "stage", "ZFS"),
+    ("Observation", "stage", "ZFS"),
     ("StressorChemical", "chemical_id", "CHEBI"),
-    ("VehicleOfTransmission", "chemical_id", "CHEBI"),
+    ("Vehicle", "chemical_id", "CHEBI"),
     ("ChemicalCabinetEntry", "chemical_id", "CHEBI"),
     ("PhenotypeTerm", "term_uri", "ZP"),
     ("ExposureType", "term_uri", "ECTO"),

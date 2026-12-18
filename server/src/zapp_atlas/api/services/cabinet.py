@@ -13,17 +13,15 @@ picker lists the chemical under, so no two entries in a group may share one:
 a reused nickname is a 409, backed by the ``cabinet_nickname_grain`` index.
 """
 
-from __future__ import annotations
-
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from zapp_atlas.api.errors import SchemaRuleViolation
+from zapp_atlas.api.errors import SchemaRuleViolation, at
 from zapp_atlas.api.layout import layout
 from zapp_atlas.api.persistence import commit_or_conflict
 from zapp_atlas.api.rules import OTHER_NOT_LISTED, check_escape_hatch
 from zapp_atlas.api.terms import checked
-from zapp_atlas.schema.pydantic_crud import ManufacturerEnum, VehicleEnum
+from zapp_atlas.schema.models import ManufacturerEnum, VehicleEnum
 from zapp_atlas.schema.sqla import ChemicalCabinetEntry
 
 _CHEMICAL_TAKEN = "That chemical from the same supplier is already in this cabinet"
@@ -99,7 +97,8 @@ def _check_vehicle_is_nameable(vehicle_type: object) -> None:
     if vehicle_type == OTHER_NOT_LISTED:
         raise SchemaRuleViolation(
             f"vehicle_type '{OTHER_NOT_LISTED}' is not accepted in the cabinet: "
-            "a cabinet entry has no slot to name an unlisted vehicle."
+            "a cabinet entry has no slot to name an unlisted vehicle.",
+            ("vehicle_type",),
         )
 
 
@@ -108,7 +107,8 @@ def _check_chemical(session: Session, chemical_id: str) -> None:
     ``chemical_id`` slot says: the routes here store it outside the generic
     save path, which makes this check for the study tree."""
     [slot] = [s for s in layout().slots("ChemicalCabinetEntry") if s.name == "chemical_id"]
-    checked(session.info["labels"], slot.prefixes, chemical_id)
+    with at(slot.name):
+        checked(session.info["labels"], slot.prefixes, chemical_id)
 
 
 def _commit(session: Session) -> None:
@@ -140,7 +140,6 @@ def add_entry(
     check_escape_hatch(entry, "manufacturer", "unrecognized_manufacturer_name", "manufacturer")
     session.add(entry)
     _commit(session)
-    session.refresh(entry)
     return entry
 
 
@@ -184,7 +183,6 @@ def update_entry(
     # manufacturer to other_not_listed still counts a name set earlier.
     check_escape_hatch(entry, "manufacturer", "unrecognized_manufacturer_name", "manufacturer")
     _commit(session)
-    session.refresh(entry)
     return entry
 
 

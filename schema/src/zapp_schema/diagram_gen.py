@@ -25,7 +25,7 @@ from linkml_runtime import SchemaView
 TEMPLATE = "page.md.jinja"
 STYLESHEET = "diagram.css"
 
-# One tint per level: Study > Experiment > Exposure Event > Phenotype outcomes.
+# One tint per level: Study > Experiment > Treatment Group > what is recorded of it.
 MAX_TINTED_DEPTH = 4
 
 

@@ -5,16 +5,24 @@ read back out of the schema and attached to the generated tables, so the YAML
 stays the single source of truth. It also emits the child tables it builds for
 multivalued scalar slots without a delete cascade, which is fixed up here for
 the same reason. Delete this module once the generator supports them.
+
+A slot naming several rows elsewhere is rendered as a relationship to those
+rows alone. The ids the schema says the slot holds are added here.
+
+So is what the server keeps for itself and the schema has no slot for: the
+count of an experiment's saves.
+
+An id the database assigns is never assigned twice.
 """
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Column, DateTime, Index, Table, inspect
+from sqlalchemy import Column, DateTime, Index, Integer, Table, inspect
 
 from zapp_atlas.schema._gen.sqla import Base
 from zapp_atlas.schema.meta import CLASSES
 from zapp_atlas.schema.metamodel import SchemaClass
-from zapp_atlas.schema.view import column_name, owned_slots
+from zapp_atlas.schema.view import column_name, is_link, owned_slots
 
 TIMESTAMPED = "timestamped"
 
@@ -97,8 +105,46 @@ def _apply_timestamps(model: type) -> None:
     model.updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 
 
+def _linked_ids(slot_name: str, identifier: str) -> property:
+    def ids(row: Base) -> list[int]:
+        return sorted(getattr(linked, identifier) for linked in getattr(row, slot_name))
+
+    return property(ids)
+
+
+def _apply_link_ids(model: type, definition: SchemaClass) -> None:
+    """Give a row the ids of the rows each of its links names, lowest first.
+
+    They go where a slot naming a single row keeps its id (``column_name``),
+    read-only. The rows must have been flushed, or they have no ids to sort.
+    """
+    for slot in definition.slots:
+        if is_link(slot):
+            ids = _linked_ids(slot.name, CLASSES[slot.range].identifier)
+            setattr(model, column_name(definition.name, slot.name), ids)
+
+
+def _apply_lasting_ids(model: type) -> None:
+    """Keep the id of a deleted row from being given to a new one.
+
+    SQLite reuses the highest id once its row is gone, unless the table is
+    told to count on. An id can outlast its row: an upload on its way names
+    the observation it is for, and an image's file is kept under its id.
+    """
+    table = model.__table__
+    [*others, key] = table.primary_key.columns
+    if not others and isinstance(key.type, Integer):
+        table.dialect_options["sqlite"]["autoincrement"] = True
+
+
+def _apply_edit_version(experiment: type) -> None:
+    """Count the saves made to an experiment, starting from the one that created it."""
+    if "edit_version" not in experiment.__table__.c:
+        experiment.edit_version = Column(Integer, nullable=False, default=1)
+
+
 def apply_schema_constraints() -> None:
-    """Attach schema-declared unique keys, timestamps, and cascades.
+    """Attach schema-declared unique keys, timestamps, cascades and link ids.
 
     Idempotent.
     """
@@ -114,5 +160,8 @@ def apply_schema_constraints() -> None:
     for model, definition in mapped:
         _apply_unique_keys(model, definition)
         _apply_child_cascades(model)
+        _apply_link_ids(model, definition)
+        _apply_lasting_ids(model)
         if TIMESTAMPED in definition.annotations:
             _apply_timestamps(model)
+    _apply_edit_version(models["Experiment"])

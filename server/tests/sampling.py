@@ -21,11 +21,17 @@ def sample(class_name: str, *, full: bool) -> dict[str, object]:
     """A body for a class: every slot it carries, or only the required ones."""
     lay = layout()
     carried = lay.slots(class_name) if lay.is_shared(class_name) else lay.body_slots(class_name)
-    return {
-        slot.name: [_value(class_name, slot)] if slot.multivalued else _value(class_name, slot)
-        for slot in carried
-        if full or CLASSES[class_name].slot(slot.name).required
-    }
+    made: dict[str, object] = {}
+    for slot in carried:
+        if slot.kind is SlotKind.LINK:
+            # A link names rows that have to exist before it is made.
+            continue
+        if full or CLASSES[class_name].slot(slot.name).required:
+            value = _value(class_name, slot)
+            made[slot.name] = [value] if slot.multivalued else value
+        elif lay.is_replacement_list(slot):
+            made[slot.name] = []
+    return made
 
 
 def _value(class_name: str, slot: Slot) -> object:

@@ -379,8 +379,8 @@ CLASSES: dict[str, SchemaClass] = {
     "Phenotype": SchemaClass(
         name="Phenotype",
         abstract=False,
-        ancestors=("Phenotype", "ZappEntity"),
-        identifier="id",
+        ancestors=("Phenotype",),
+        identifier=None,
         id_prefixes=(),
         slots=(
             SchemaSlot(
@@ -412,17 +412,6 @@ CLASSES: dict[str, SchemaClass] = {
                 inlined=True,
                 required=False,
                 readonly=False,
-                pattern=None,
-                id_prefixes=(),
-                examples=(),
-            ),
-            SchemaSlot(
-                name="id",
-                range="integer",
-                multivalued=False,
-                inlined=False,
-                required=True,
-                readonly=True,
                 pattern=None,
                 id_prefixes=(),
                 examples=(),
@@ -579,8 +568,8 @@ CLASSES: dict[str, SchemaClass] = {
     "Regimen": SchemaClass(
         name="Regimen",
         abstract=False,
-        ancestors=("Regimen", "ZappEntity"),
-        identifier="id",
+        ancestors=("Regimen",),
+        identifier=None,
         id_prefixes=(),
         slots=(
             SchemaSlot(
@@ -638,17 +627,6 @@ CLASSES: dict[str, SchemaClass] = {
                 id_prefixes=(),
                 examples=(),
             ),
-            SchemaSlot(
-                name="id",
-                range="integer",
-                multivalued=False,
-                inlined=False,
-                required=True,
-                readonly=True,
-                pattern=None,
-                id_prefixes=(),
-                examples=(),
-            ),
         ),
         unique_keys=(),
         annotations=(),
@@ -657,8 +635,8 @@ CLASSES: dict[str, SchemaClass] = {
     "StressorChemical": SchemaClass(
         name="StressorChemical",
         abstract=False,
-        ancestors=("StressorChemical", "ZappEntity"),
-        identifier="id",
+        ancestors=("StressorChemical",),
+        identifier=None,
         id_prefixes=(),
         slots=(
             SchemaSlot(
@@ -749,17 +727,6 @@ CLASSES: dict[str, SchemaClass] = {
                 id_prefixes=(),
                 examples=(),
             ),
-            SchemaSlot(
-                name="id",
-                range="integer",
-                multivalued=False,
-                inlined=False,
-                required=True,
-                readonly=True,
-                pattern=None,
-                id_prefixes=(),
-                examples=(),
-            ),
         ),
         unique_keys=(),
         annotations=(),
@@ -784,8 +751,8 @@ CLASSES: dict[str, SchemaClass] = {
     "Vehicle": SchemaClass(
         name="Vehicle",
         abstract=False,
-        ancestors=("Vehicle", "ZappEntity"),
-        identifier="id",
+        ancestors=("Vehicle",),
+        identifier=None,
         id_prefixes=(),
         slots=(
             SchemaSlot(
@@ -883,17 +850,6 @@ CLASSES: dict[str, SchemaClass] = {
                 inlined=False,
                 required=False,
                 readonly=False,
-                pattern=None,
-                id_prefixes=(),
-                examples=(),
-            ),
-            SchemaSlot(
-                name="id",
-                range="integer",
-                multivalued=False,
-                inlined=False,
-                required=True,
-                readonly=True,
                 pattern=None,
                 id_prefixes=(),
                 examples=(),
@@ -1063,8 +1019,8 @@ CLASSES: dict[str, SchemaClass] = {
     "Fish": SchemaClass(
         name="Fish",
         abstract=False,
-        ancestors=("Fish", "ZappEntity"),
-        identifier="id",
+        ancestors=("Fish",),
+        identifier=None,
         id_prefixes=(),
         slots=(
             SchemaSlot(
@@ -1144,17 +1100,6 @@ CLASSES: dict[str, SchemaClass] = {
                 id_prefixes=(),
                 examples=(),
             ),
-            SchemaSlot(
-                name="id",
-                range="integer",
-                multivalued=False,
-                inlined=False,
-                required=True,
-                readonly=True,
-                pattern=None,
-                id_prefixes=(),
-                examples=(),
-            ),
         ),
         unique_keys=(),
         annotations=(),
@@ -1163,8 +1108,8 @@ CLASSES: dict[str, SchemaClass] = {
     "Allele": SchemaClass(
         name="Allele",
         abstract=False,
-        ancestors=("Allele", "ZappEntity"),
-        identifier="id",
+        ancestors=("Allele",),
+        identifier=None,
         id_prefixes=(),
         slots=(
             SchemaSlot(
@@ -1277,17 +1222,6 @@ CLASSES: dict[str, SchemaClass] = {
                 id_prefixes=(),
                 examples=(),
             ),
-            SchemaSlot(
-                name="id",
-                range="integer",
-                multivalued=False,
-                inlined=False,
-                required=True,
-                readonly=True,
-                pattern=None,
-                id_prefixes=(),
-                examples=(),
-            ),
         ),
         unique_keys=(),
         annotations=(),
@@ -1296,8 +1230,8 @@ CLASSES: dict[str, SchemaClass] = {
     "TransientReagent": SchemaClass(
         name="TransientReagent",
         abstract=False,
-        ancestors=("TransientReagent", "ZappEntity"),
-        identifier="id",
+        ancestors=("TransientReagent",),
+        identifier=None,
         id_prefixes=(),
         slots=(
             SchemaSlot(
@@ -1354,17 +1288,6 @@ CLASSES: dict[str, SchemaClass] = {
                 pattern=None,
                 id_prefixes=(),
                 examples=("fgf8a",),
-            ),
-            SchemaSlot(
-                name="id",
-                range="integer",
-                multivalued=False,
-                inlined=False,
-                required=True,
-                readonly=True,
-                pattern=None,
-                id_prefixes=(),
-                examples=(),
             ),
         ),
         unique_keys=(),

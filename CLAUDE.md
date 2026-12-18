@@ -41,7 +41,7 @@ files carry a `DO NOT EDIT` header.
 `schema/` is a uv project of its own, holding the YAML and the generators
 (`zapp_schema`). LinkML is its dependency, not the server's: the server reads
 only what is generated. Two generators import the server (`meta_gen` its
-`schema.metamodel` types, `crud_pydanticgen` its API layout), so `schema/`
+`schema.metamodel` types, `models_gen` its API layout), so `schema/`
 installs it as a path dependency.
 
 Two things about that codegen are easy to get wrong:
@@ -73,28 +73,27 @@ Two things about that codegen are easy to get wrong:
   ignores; `zapp_schema/json_schema_post.py` hoists those so the client enforces
   them.
 
-**A schema change is not finished until the deployed database can take it.**
-`create_all` adds missing tables but never alters an existing one, and the
-deployed app keeps its database on a persistent disk — so renaming or adding a
-column leaves production asking for columns its file does not have, and every
-query on that table fails. `db/migrate.py` runs from `init_db` and closes the
-gap: new optional columns are added generically, and anything else (a value
-rename, data moved between columns) needs its own idempotent step there. It is
-deliberately not a migration framework; if these start accumulating, that is
-the signal to adopt Alembic instead of extending it.
+**There are no database migrations yet.** `init_db` creates the tables the
+models declare and never alters one that exists, so after a schema change a
+database made before it no longer matches: delete the dev database
+(`server/src/zapp_atlas/db/data/`) and let it be recreated. Nothing is deployed
+with data to keep. Once something is, a schema change is not finished until
+that database can take it, and that is the time to adopt Alembic.
 
 **Hand-written API code names generated classes and never lists their
-fields.** The study tree is saved one level at a time (study, experiment,
-exposure event, observation, image). `api/layout.py` names the levels, and
-what each one owns is read from the schema, so a slot added to the YAML is
-accepted, stored and returned with no Python edit. If you find yourself
-copying slot names into a router or service, change the generic code in
-`api/tree.py` instead. A new class has to be placed in `api/layout.py`, or
+fields.** Three classes of the study tree are saved through routes of their
+own: a study, an experiment with everything it owns (treatment groups, their
+exposure events and observations), and an image. `api/layout.py` names those
+resources, and what each one owns is read from the schema, so a slot added to
+the YAML is accepted, stored and returned with no Python edit. If you find
+yourself copying slot names into a router or service, change the generic code
+in `api/tree.py` instead. A new class has to be placed in `api/layout.py`, or
 `tests/test_api_layout.py` fails.
 
-**Routes take the row they work on from `api/resources.py`.** `readable(...)`
-and `writable(...)` load it and apply the access rules: writes need a member
-of the study's research group, and a draft study is hidden from everyone else.
+**Routes take the row they work on from `api/resources.py`.** `readable(...)`,
+`writable(...)` and `private(...)` load it and apply the access rules: writes
+need a member of the study's research group, a draft study is hidden from
+everyone else, and a study's history is its group's alone.
 A route that fetches its own row skips those checks. Tests fail on a write
 route that does not require sign-in and on a route that bypasses the loader.
 

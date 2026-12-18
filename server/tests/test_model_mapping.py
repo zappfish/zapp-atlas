@@ -11,6 +11,8 @@ without ``__tablename__``, breaking ``uv run pytest`` at conftest import.
 """
 
 import importlib
+import subprocess
+import sys
 
 from sqlalchemy.orm import configure_mappers
 
@@ -23,6 +25,20 @@ def test_models_import_and_configure():
     # Resolves every mapper and relationship; raises on any misconfiguration
     # (missing table, unresolvable foreign_keys, ambiguous join, ...).
     configure_mappers()
+
+
+def test_models_configure_without_warnings():
+    """In a process of its own: here the mappers are configured already."""
+    subprocess.run(
+        [
+            sys.executable,
+            "-W",
+            "error",
+            "-c",
+            "import zapp_atlas.db, sqlalchemy.orm; sqlalchemy.orm.configure_mappers()",
+        ],
+        check=True,
+    )
 
 
 def test_every_mapped_class_has_a_table():

@@ -2,20 +2,19 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from fastapi.testclient import TestClient
-from support import body, collection_url, make_group, make_tree, signout
+from support import add_experiment, body, make_group, make_tree, only_group, signout
 
 from zapp_atlas.html.atlas import PAGE_SIZE, describe_fish
 from zapp_atlas.schema.sqla import Allele, Fish, TransientReagent
 
 
-def _add_observations(client: TestClient, group: int, exposure_id: int, count: int) -> None:
-    for _ in range(count):
-        res = client.post(
-            collection_url("PhenotypeObservationSet", exposure_id),
-            json=body("PhenotypeObservationSet", group),
-        )
-        assert res.status_code == 201, res.text
+def _add_observations(client: TestClient, group: int, study_id: int, count: int) -> None:
+    """Add an experiment to a study, with one group observed ``count`` times."""
+    observation = only_group(body("Experiment", group))["observations"][0]
+    res = add_experiment(client, study_id, observations=[observation] * count)
+    assert res.status_code == 201, res.text
 
 
 def test_an_empty_atlas_says_it_has_no_records(client: TestClient) -> None:
@@ -45,6 +44,61 @@ def test_a_published_observation_is_a_record(client: TestClient, tree: dict[str,
     assert "<dd>ti282a; MO1-fgf8a (AB)</dd>" in res.text
     assert "<dd>PMID:22194820</dd>" in res.text
     assert "<dd>Larval:Protruding-mouth</dd>" in res.text
+
+
+def test_a_record_names_the_chemicals_of_every_exposure_of_its_group(
+    client: TestClient, tree: dict[str, dict]
+) -> None:
+    res = add_experiment(
+        client,
+        tree["Study"]["id"],
+        exposures=[
+            {"stressors": [{"chemical_id": "CHEBI:33216"}]},
+            {"stressors": [{"chemical_id": "CHEBI:16236"}, {"chemical_id": "CHEBI:33216"}]},
+        ],
+        observations=[{}],
+    )
+    assert res.status_code == 201, res.text
+
+    atlas = client.get("/").text
+    assert "<dd>bisphenol A, ethanol</dd>" in atlas
+    # The observation is one record, however many exposures its group had.
+    assert "<strong>2</strong> records" in atlas
+
+
+def test_an_observation_of_an_unexposed_group_is_a_record(
+    client: TestClient, tree: dict[str, dict]
+) -> None:
+    res = add_experiment(client, tree["Study"]["id"], observations=[{}])
+    assert res.status_code == 201, res.text
+
+    assert "<strong>2</strong> records" in client.get("/").text
+
+
+@pytest.mark.parametrize(
+    ("time", "shown"),
+    [((5, "day"), "5 days"), ((1, "day"), "1 day"), ((0.5, "hour"), "0.5 hours")],
+)
+def test_an_observation_with_no_stage_shows_its_age(
+    client: TestClient, tree: dict[str, dict], time: tuple[float, str], shown: str
+) -> None:
+    value, unit = time
+    res = add_experiment(
+        client,
+        tree["Study"]["id"],
+        observations=[{"time": {"numeric_value": value, "unit": unit}}],
+    )
+    assert res.status_code == 201, res.text
+
+    assert f"<dt>Age</dt><dd>{shown}</dd>" in client.get("/").text
+
+
+def test_an_observation_with_neither_stage_nor_time_shows_a_dash(
+    client: TestClient, tree: dict[str, dict]
+) -> None:
+    add_experiment(client, tree["Study"]["id"], observations=[{}])
+
+    assert "<dt>Age</dt><dd>–</dd>" in client.get("/").text
 
 
 def test_the_banner_counts_what_is_published(
@@ -86,7 +140,7 @@ def test_the_list_view_shows_the_same_records(client: TestClient, tree: dict[str
 def test_records_come_a_page_at_a_time(
     client: TestClient, group: int, tree: dict[str, dict]
 ) -> None:
-    _add_observations(client, group, tree["ExposureEvent"]["id"], PAGE_SIZE)
+    _add_observations(client, group, tree["Study"]["id"], PAGE_SIZE)
 
     first = client.get("/").text
     second = client.get("/?page=2").text
@@ -100,7 +154,7 @@ def test_records_come_a_page_at_a_time(
 def test_a_page_past_the_last_shows_the_last(
     client: TestClient, group: int, tree: dict[str, dict]
 ) -> None:
-    _add_observations(client, group, tree["ExposureEvent"]["id"], PAGE_SIZE)
+    _add_observations(client, group, tree["Study"]["id"], PAGE_SIZE)
 
     res = client.get("/?page=99")
 
@@ -109,7 +163,7 @@ def test_a_page_past_the_last_shows_the_last(
 
 def test_a_fish_is_described_as_the_client_describes_it() -> None:
     def fish(**kwargs: object) -> Fish:
-        return Fish(**{"allele": [], "transient_reagent": [], **kwargs})
+        return Fish(**{"alleles": [], "transient_reagents": [], **kwargs})
 
     assert describe_fish(fish(background_name="AB")) == "AB"
     assert describe_fish(fish()) == "Fish"
@@ -117,11 +171,11 @@ def test_a_fish_is_described_as_the_client_describes_it() -> None:
         describe_fish(
             fish(
                 background_name="TU",
-                allele=[
+                alleles=[
                     Allele(allele_symbol="b1", zygosity="homozygous"),
                     Allele(allele_symbol="b2", zygosity="heterozygous"),
                 ],
-                transient_reagent=[TransientReagent(reagent_symbol="MO1-fgf8a")],
+                transient_reagents=[TransientReagent(reagent_symbol="MO1-fgf8a")],
             )
         )
         == "b1/b1; b2/+; MO1-fgf8a (TU)"

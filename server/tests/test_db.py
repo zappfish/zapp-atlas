@@ -5,12 +5,13 @@ from zapp_atlas.schema.sqla import (
     Experiment,
     ExposureEvent,
     Fish,
+    Observation,
     Phenotype,
-    PhenotypeObservationSet,
     PhenotypeTerm,
     QuantityValue,
     StressorChemical,
     Study,
+    TreatmentGroup,
 )
 
 
@@ -22,16 +23,19 @@ def test_init_db_creates_expected_tables():
     expected = {
         "Study",
         "Experiment",
+        "TreatmentGroup",
         "ExposureEvent",
+        "Observation",
+        "Observation_controls",
         "Phenotype",
-        "PhenotypeObservationSet",
-        "Control",
         "Fish",
         "PhenotypeTerm",
         "QuantityValue",
+        "DevelopmentalTime",
         "Image",
-        "ControlImage",
+        "Image_control_images",
         "StressorChemical",
+        "Vehicle",
         "Regimen",
     }
     missing = expected - tables
@@ -81,14 +85,14 @@ def test_study_round_trip():
         status="published",
         publication="PMID:22194820",
         lab="Gong Lab, National University of Singapore",
-        annotator=["Lam SH", "Gong Z"],
+        annotators=["Lam SH", "Gong Z"],
     )
 
-    experiment = Experiment(
-        standard_rearing_condition=True,
-        fish=fish,
-    )
-    study.experiment.append(experiment)
+    experiment = Experiment(name="BPA early-life exposure")
+    study.experiments.append(experiment)
+
+    group = TreatmentGroup(standard_rearing_condition=True, fish=fish)
+    experiment.treatment_groups.append(group)
 
     # --- exposure event with stressor chemical ----------------------------
 
@@ -96,33 +100,25 @@ def test_study_round_trip():
         exposure_start_stage="ZFS:0000011",  # Blastula:1k-cell (~3 hpf)
         exposure_end_stage="ZFS:0000039",  # Larval:Days 7-13 (~7 dpf)
     )
-    experiment.exposure_event.append(exposure)
+    group.exposures.append(exposure)
 
     stressor = StressorChemical(
         chemical_id="CHEBI:33216",
         cas_id="80-05-7",
-        synonym=["bisphenol A"],
+        synonyms=["bisphenol A"],
         concentration=concentration,
         manufacturer="sigma_aldrich",
     )
-    exposure.stressor.append(stressor)
+    exposure.stressors.append(stressor)
 
     # --- phenotype observations -------------------------------------------
 
-    obs_set = PhenotypeObservationSet()
-    exposure.phenotype_observation.append(obs_set)
+    observation = Observation(stage="ZFS:0000035")  # Larval:Protruding-mouth (~72 hpf)
+    group.observations.append(observation)
 
-    pheno_edema = Phenotype(
-        stage="ZFS:0000035",  # Larval:Protruding-mouth (~72 hpf)
-        severity="moderate",
-        phenotype_term_id=zp_pericardial_edema,
-    )
-    pheno_craniofacial = Phenotype(
-        stage="ZFS:0000035",  # Larval:Protruding-mouth (~72 hpf)
-        severity="mild",
-        phenotype_term_id=zp_craniofacial,
-    )
-    obs_set.phenotype.extend([pheno_edema, pheno_craniofacial])
+    pheno_edema = Phenotype(severity="moderate", phenotype_term_id=zp_pericardial_edema)
+    pheno_craniofacial = Phenotype(severity="mild", phenotype_term_id=zp_craniofacial)
+    observation.phenotypes.extend([pheno_edema, pheno_craniofacial])
 
     # --- persist ----------------------------------------------------------
 
@@ -134,37 +130,37 @@ def test_study_round_trip():
     loaded_study = session.query(Study).one()
     assert loaded_study.publication == "PMID:22194820"
     assert loaded_study.lab == "Gong Lab, National University of Singapore"
-    assert set(loaded_study.annotator) == {"Lam SH", "Gong Z"}
+    assert set(loaded_study.annotators) == {"Lam SH", "Gong Z"}
 
-    [loaded_exp] = loaded_study.experiment
-    assert loaded_exp.standard_rearing_condition is True
-    assert loaded_exp.fish.background_zfin_id == "ZFIN:ZDB-GENO-960809-7"
-    assert loaded_exp.fish.background_name == "AB"
+    [loaded_exp] = loaded_study.experiments
+    [loaded_group] = loaded_exp.treatment_groups
+    assert loaded_group.standard_rearing_condition is True
+    assert loaded_group.fish.background_zfin_id == "ZFIN:ZDB-GENO-960809-7"
+    assert loaded_group.fish.background_name == "AB"
 
-    [loaded_ee] = loaded_exp.exposure_event
+    [loaded_ee] = loaded_group.exposures
     assert loaded_ee.exposure_start_stage == "ZFS:0000011"
     assert loaded_ee.exposure_end_stage == "ZFS:0000039"
 
-    [loaded_stressor] = loaded_ee.stressor
-    assert list(loaded_stressor.synonym) == ["bisphenol A"]
+    [loaded_stressor] = loaded_ee.stressors
+    assert list(loaded_stressor.synonyms) == ["bisphenol A"]
     assert loaded_stressor.chemical_id == "CHEBI:33216"
     assert loaded_stressor.cas_id == "80-05-7"
     assert loaded_stressor.concentration.numeric_value == 100
     assert loaded_stressor.concentration.unit == "µg/L"
     assert loaded_stressor.manufacturer == "sigma_aldrich"
 
-    [loaded_obs] = loaded_ee.phenotype_observation
-    phenotypes = sorted(loaded_obs.phenotype, key=lambda p: p.phenotype_term_id.term_label)
+    [loaded_obs] = loaded_group.observations
+    assert loaded_obs.stage == "ZFS:0000035"
+    phenotypes = sorted(loaded_obs.phenotypes, key=lambda p: p.phenotype_term_id.term_label)
     assert len(phenotypes) == 2
 
     assert phenotypes[0].phenotype_term_id.term_label == "head morphology, abnormal"
     assert phenotypes[0].phenotype_term_id.term_uri == "ZP:0001609"
     assert phenotypes[0].severity == "mild"
-    assert phenotypes[0].stage == "ZFS:0000035"
 
     assert phenotypes[1].phenotype_term_id.term_label == "pericardial region edematous, abnormal"
     assert phenotypes[1].phenotype_term_id.term_uri == "ZP:0105827"
     assert phenotypes[1].severity == "moderate"
-    assert phenotypes[1].stage == "ZFS:0000035"
 
     session.close()

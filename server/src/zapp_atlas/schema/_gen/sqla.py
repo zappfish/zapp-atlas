@@ -29,7 +29,7 @@ metadata = Base.metadata
 
 class ZappEntity(Base):
     """
-    Internal entities with auto-generated integer IDs.
+    A record with an integer id the server assigns. A class that is only ever part of another, such as a phenotype or a stressor, is not one.
     """
 
     __tablename__ = "ZappEntity"
@@ -51,6 +51,171 @@ class OntologyEntity(Base):
 
     def __repr__(self):
         return f"OntologyEntity(id={self.id},)"
+
+
+class Phenotype(Base):
+    """
+    A measurable or visible trait observed in the fish.
+    """
+
+    __tablename__ = "Phenotype"
+
+    id: Mapped[int] = mapped_column(Integer(), primary_key=True, autoincrement=True)
+    prevalence: Mapped[float | None] = mapped_column(Float())
+    severity: Mapped[str | None] = mapped_column(Enum('mild', 'moderate', 'severe', name='SeverityEnum'))
+    Observation_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Observation.id"))
+    phenotype_term_id_term_uri: Mapped[str | None] = mapped_column(Text(), ForeignKey("PhenotypeTerm.term_uri"))
+    phenotype_term_id: Mapped[PhenotypeTerm | None] = relationship(foreign_keys=[phenotype_term_id_term_uri])
+
+    def __repr__(self):
+        return f"Phenotype(id={self.id},prevalence={self.prevalence},severity={self.severity},Observation_id={self.Observation_id},phenotype_term_id_term_uri={self.phenotype_term_id_term_uri},)"
+
+
+class Regimen(Base):
+    """
+    The schedule and pattern of an exposure event.
+    """
+
+    __tablename__ = "Regimen"
+
+    id: Mapped[int] = mapped_column(Integer(), primary_key=True, autoincrement=True)
+    exposure_regimen_type: Mapped[str | None] = mapped_column(Enum('single', 'continuous', 'repeated', name='ExposureRegimenTypeEnum'))
+    number_of_individual_exposure: Mapped[int | None] = mapped_column(Integer())
+    interval_between_individual_exposures_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
+    interval_between_individual_exposures: Mapped[QuantityValue | None] = relationship(foreign_keys=[interval_between_individual_exposures_id])
+    total_exposure_duration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
+    total_exposure_duration: Mapped[QuantityValue | None] = relationship(foreign_keys=[total_exposure_duration_id])
+    individual_exposure_duration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
+    individual_exposure_duration: Mapped[QuantityValue | None] = relationship(foreign_keys=[individual_exposure_duration_id])
+
+    def __repr__(self):
+        return f"Regimen(id={self.id},exposure_regimen_type={self.exposure_regimen_type},number_of_individual_exposure={self.number_of_individual_exposure},interval_between_individual_exposures_id={self.interval_between_individual_exposures_id},total_exposure_duration_id={self.total_exposure_duration_id},individual_exposure_duration_id={self.individual_exposure_duration_id},)"
+
+
+class StressorChemical(Base):
+    """
+    A chemical whose effects on the subject are being investigated.
+    """
+
+    __tablename__ = "StressorChemical"
+
+    id: Mapped[int] = mapped_column(Integer(), primary_key=True, autoincrement=True)
+    chemical_id: Mapped[str | None] = mapped_column(Text())
+    cas_id: Mapped[str | None] = mapped_column(Text())
+    unrecognized_chemical_name: Mapped[str | None] = mapped_column(Text())
+    manufacturer: Mapped[str | None] = mapped_column(Enum('sigma_aldrich', 'merck_kgaa', 'millipore_sigma', 'thermo_fisher_scientific', 'fisher_scientific', 'avantor', 'vwr', 'new_england_biolabs', 'bio_rad_laboratories', 'promega_corporation', 'corning_life_sciences', 'lonza_group', 'tocris_bioscience', 'cayman_chemical_company', 'selleck_chemicals', 'medchemexpress', 'enzo_life_sciences', 'aquaneering_inc', 'pentair_aquatic_eco_systems', 'tecniplast', 'zebrafish_international_resource_center', 'tokyo_chemical_industry', 'alfa_aesar', 'acros_organics', 'honeywell', 'abcam', 'cell_signaling_technology', 'genscript', 'addgene', 'thomas_scientific', 'cole_parmer', 'other_not_listed', name='ManufacturerEnum'))
+    unrecognized_manufacturer_name: Mapped[str | None] = mapped_column(Text())
+    comment: Mapped[str | None] = mapped_column(Text())
+    ExposureEvent_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("ExposureEvent.id"))
+    concentration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
+    concentration: Mapped[QuantityValue | None] = relationship(foreign_keys=[concentration_id])
+
+    synonyms_rel: Mapped[list[StressorChemicalSynonyms]] = relationship()
+    synonyms: AssociationProxy[list[str]] = association_proxy(
+        "synonyms_rel",
+        "synonyms",
+        creator=lambda x_: StressorChemicalSynonyms(synonyms=x_),
+    )
+
+    def __repr__(self):
+        return f"StressorChemical(id={self.id},chemical_id={self.chemical_id},cas_id={self.cas_id},unrecognized_chemical_name={self.unrecognized_chemical_name},manufacturer={self.manufacturer},unrecognized_manufacturer_name={self.unrecognized_manufacturer_name},comment={self.comment},ExposureEvent_id={self.ExposureEvent_id},concentration_id={self.concentration_id},)"
+
+
+class Vehicle(Base):
+    """
+    A substance or medium used to deliver a stressor or administered on its own.
+    """
+
+    __tablename__ = "Vehicle"
+
+    id: Mapped[int] = mapped_column(Integer(), primary_key=True, autoincrement=True)
+    vehicle_type: Mapped[str] = mapped_column(Enum('acetone', 'acetonitrile', 'bsa', 'butanone_mek', 'cyclodextrin_hpbcd', 'dimethyl_formamide', 'dmso', 'embryonic_media', 'ethanol', 'glycerol', 'isopropanol', 'methanol', 'methylcellulose', 'pbs', 'polyethylene_glycol', 'propylene_glycol', 'solketal', 'water', 'other_not_listed', name='VehicleEnum'))
+    chemical_id: Mapped[str | None] = mapped_column(Text())
+    cas_id: Mapped[str | None] = mapped_column(Text())
+    unrecognized_chemical_name: Mapped[str | None] = mapped_column(Text())
+    manufacturer: Mapped[str | None] = mapped_column(Enum('sigma_aldrich', 'merck_kgaa', 'millipore_sigma', 'thermo_fisher_scientific', 'fisher_scientific', 'avantor', 'vwr', 'new_england_biolabs', 'bio_rad_laboratories', 'promega_corporation', 'corning_life_sciences', 'lonza_group', 'tocris_bioscience', 'cayman_chemical_company', 'selleck_chemicals', 'medchemexpress', 'enzo_life_sciences', 'aquaneering_inc', 'pentair_aquatic_eco_systems', 'tecniplast', 'zebrafish_international_resource_center', 'tokyo_chemical_industry', 'alfa_aesar', 'acros_organics', 'honeywell', 'abcam', 'cell_signaling_technology', 'genscript', 'addgene', 'thomas_scientific', 'cole_parmer', 'other_not_listed', name='ManufacturerEnum'))
+    unrecognized_manufacturer_name: Mapped[str | None] = mapped_column(Text())
+    comment: Mapped[str | None] = mapped_column(Text())
+    ExposureEvent_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("ExposureEvent.id"))
+    concentration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
+    concentration: Mapped[QuantityValue | None] = relationship(foreign_keys=[concentration_id])
+
+    synonyms_rel: Mapped[list[VehicleSynonyms]] = relationship()
+    synonyms: AssociationProxy[list[str]] = association_proxy(
+        "synonyms_rel",
+        "synonyms",
+        creator=lambda x_: VehicleSynonyms(synonyms=x_),
+    )
+
+    def __repr__(self):
+        return f"Vehicle(id={self.id},vehicle_type={self.vehicle_type},chemical_id={self.chemical_id},cas_id={self.cas_id},unrecognized_chemical_name={self.unrecognized_chemical_name},manufacturer={self.manufacturer},unrecognized_manufacturer_name={self.unrecognized_manufacturer_name},comment={self.comment},ExposureEvent_id={self.ExposureEvent_id},concentration_id={self.concentration_id},)"
+
+
+class Fish(Base):
+    """
+    A zebrafish line as the curator describes it: alleles on a wild-type background, plus any transient reagents injected into the embryos. The server sets fish_zfin_id and genotype_zfin_id when the fish is saved, by matching the description against ZFIN's registered records; they are absent when ZFIN has no such record.
+    """
+
+    __tablename__ = "Fish"
+
+    id: Mapped[int] = mapped_column(Integer(), primary_key=True, autoincrement=True)
+    fish_zfin_id: Mapped[str | None] = mapped_column(Text())
+    genotype_zfin_id: Mapped[str | None] = mapped_column(Text())
+    background_zfin_id: Mapped[str | None] = mapped_column(Text())
+    background_name: Mapped[str | None] = mapped_column(Text())
+    line_description: Mapped[str | None] = mapped_column(Text())
+
+    # One-To-Many: OneToAnyMapping(source_class='Fish', source_slot='alleles', mapping_type=None, target_class='Allele', target_slot='Fish_id', join_class=None, uses_join_table=None, multivalued=False)
+    alleles: Mapped[list[Allele]] = relationship(foreign_keys="[Allele.Fish_id]")
+
+    # One-To-Many: OneToAnyMapping(source_class='Fish', source_slot='transient_reagents', mapping_type=None, target_class='TransientReagent', target_slot='Fish_id', join_class=None, uses_join_table=None, multivalued=False)
+    transient_reagents: Mapped[list[TransientReagent]] = relationship(foreign_keys="[TransientReagent.Fish_id]")
+
+    def __repr__(self):
+        return f"Fish(id={self.id},fish_zfin_id={self.fish_zfin_id},genotype_zfin_id={self.genotype_zfin_id},background_zfin_id={self.background_zfin_id},background_name={self.background_name},line_description={self.line_description},)"
+
+
+class Allele(Base):
+    """
+    An allele the fish carries, mutant or transgenic: the gene it alters or the construct it holds, and its zygosity in the fish and, when known, the parents. ``alteration_type`` says which kind it is.
+    """
+
+    __tablename__ = "Allele"
+
+    id: Mapped[int] = mapped_column(Integer(), primary_key=True, autoincrement=True)
+    allele_zfin_id: Mapped[str | None] = mapped_column(Text())
+    allele_symbol: Mapped[str] = mapped_column(Text())
+    alteration_type: Mapped[str | None] = mapped_column(Enum('point_mutation', 'substitution', 'deletion', 'insertion', 'indel', 'mnv', 'inversion', 'duplication', 'transgenic_insertion', 'complex_substitution', 'deficiency', 'translocation', 'multiple_variants', 'unknown', name='SequenceAlterationTypeEnum'))
+    affected_gene_zfin_id: Mapped[str | None] = mapped_column(Text())
+    affected_gene_symbol: Mapped[str | None] = mapped_column(Text())
+    construct_zfin_id: Mapped[str | None] = mapped_column(Text())
+    construct_name: Mapped[str | None] = mapped_column(Text())
+    zygosity: Mapped[str] = mapped_column(Enum('unknown', 'heterozygous', 'homozygous', 'complex', name='ZygosityEnum'))
+    mother_zygosity: Mapped[str | None] = mapped_column(Enum('unknown', 'heterozygous', 'homozygous', 'complex', 'wild_type', name='ParentZygosityEnum'))
+    father_zygosity: Mapped[str | None] = mapped_column(Enum('unknown', 'heterozygous', 'homozygous', 'complex', 'wild_type', name='ParentZygosityEnum'))
+    Fish_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Fish.id"))
+
+    def __repr__(self):
+        return f"Allele(id={self.id},allele_zfin_id={self.allele_zfin_id},allele_symbol={self.allele_symbol},alteration_type={self.alteration_type},affected_gene_zfin_id={self.affected_gene_zfin_id},affected_gene_symbol={self.affected_gene_symbol},construct_zfin_id={self.construct_zfin_id},construct_name={self.construct_name},zygosity={self.zygosity},mother_zygosity={self.mother_zygosity},father_zygosity={self.father_zygosity},Fish_id={self.Fish_id},)"
+
+
+class TransientReagent(Base):
+    """
+    A sequence-targeting reagent injected into the embryos (a morpholino, CRISPR or TALEN). Transient and not heritable, so part of the fish and not of its genotype. Dose and injection stage belong to the experiment.
+    """
+
+    __tablename__ = "TransientReagent"
+
+    id: Mapped[int] = mapped_column(Integer(), primary_key=True, autoincrement=True)
+    reagent_zfin_id: Mapped[str | None] = mapped_column(Text())
+    reagent_symbol: Mapped[str] = mapped_column(Text())
+    reagent_type: Mapped[str | None] = mapped_column(Enum('morpholino', 'crispr', 'talen', name='ReagentTypeEnum'))
+    affected_gene_zfin_id: Mapped[str | None] = mapped_column(Text())
+    affected_gene_symbol: Mapped[str | None] = mapped_column(Text())
+    Fish_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Fish.id"))
+
+    def __repr__(self):
+        return f"TransientReagent(id={self.id},reagent_zfin_id={self.reagent_zfin_id},reagent_symbol={self.reagent_symbol},reagent_type={self.reagent_type},affected_gene_zfin_id={self.affected_gene_zfin_id},affected_gene_symbol={self.affected_gene_symbol},Fish_id={self.Fish_id},)"
 
 
 class QuantityValue(Base):
@@ -182,7 +347,7 @@ class Experiment(ZappEntity):
     Study_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Study.id"))
 
     # One-To-Many: OneToAnyMapping(source_class='Experiment', source_slot='treatment_groups', mapping_type=None, target_class='TreatmentGroup', target_slot='Experiment_id', join_class=None, uses_join_table=None, multivalued=False)
-    treatment_groups: Mapped[list[TreatmentGroup]] = relationship(foreign_keys="[TreatmentGroup.Experiment_id]")
+    treatment_groups: Mapped[list[TreatmentGroup]] = relationship(foreign_keys="[TreatmentGroup.Experiment_id]", order_by="TreatmentGroup.position, TreatmentGroup.id")
 
     def __repr__(self):
         return f"Experiment(name={self.name},id={self.id},Study_id={self.Study_id},)"
@@ -197,6 +362,8 @@ class TreatmentGroup(ZappEntity):
 
     __tablename__ = "TreatmentGroup"
 
+    position: Mapped[int] = mapped_column(Integer(), default=0)
+
     standard_rearing_condition: Mapped[bool | None] = mapped_column(Boolean())
     rearing_condition_comment: Mapped[str | None] = mapped_column(Text())
     control_type: Mapped[str | None] = mapped_column(Enum('negative_control', 'vehicle_control', name='ControlTypeEnum'))
@@ -206,10 +373,10 @@ class TreatmentGroup(ZappEntity):
     fish: Mapped[Fish | None] = relationship(foreign_keys=[fish_id])
 
     # One-To-Many: OneToAnyMapping(source_class='TreatmentGroup', source_slot='exposures', mapping_type=None, target_class='ExposureEvent', target_slot='TreatmentGroup_id', join_class=None, uses_join_table=None, multivalued=False)
-    exposures: Mapped[list[ExposureEvent]] = relationship(foreign_keys="[ExposureEvent.TreatmentGroup_id]")
+    exposures: Mapped[list[ExposureEvent]] = relationship(foreign_keys="[ExposureEvent.TreatmentGroup_id]", order_by="ExposureEvent.position, ExposureEvent.id")
 
     # One-To-Many: OneToAnyMapping(source_class='TreatmentGroup', source_slot='observations', mapping_type=None, target_class='Observation', target_slot='TreatmentGroup_id', join_class=None, uses_join_table=None, multivalued=False)
-    observations: Mapped[list[Observation]] = relationship(foreign_keys="[Observation.TreatmentGroup_id]")
+    observations: Mapped[list[Observation]] = relationship(foreign_keys="[Observation.TreatmentGroup_id]", order_by="Observation.position, Observation.id")
 
     def __repr__(self):
         return f"TreatmentGroup(standard_rearing_condition={self.standard_rearing_condition},rearing_condition_comment={self.rearing_condition_comment},control_type={self.control_type},id={self.id},Experiment_id={self.Experiment_id},fish_id={self.fish_id},)"
@@ -223,6 +390,8 @@ class Observation(ZappEntity):
     """
 
     __tablename__ = "Observation"
+
+    position: Mapped[int] = mapped_column(Integer(), default=0)
 
     stage: Mapped[str | None] = mapped_column(Text())
     id: Mapped[int] = mapped_column(Integer(), primary_key=True)
@@ -245,32 +414,14 @@ class Observation(ZappEntity):
     __mapper_args__ = {"concrete": True}
 
 
-class Phenotype(ZappEntity):
-    """
-    A measurable or visible trait observed in the fish.
-    """
-
-    __tablename__ = "Phenotype"
-
-    prevalence: Mapped[float | None] = mapped_column(Float())
-    severity: Mapped[str | None] = mapped_column(Enum('mild', 'moderate', 'severe', name='SeverityEnum'))
-    id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    Observation_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Observation.id"))
-    phenotype_term_id_term_uri: Mapped[str | None] = mapped_column(Text(), ForeignKey("PhenotypeTerm.term_uri"))
-    phenotype_term_id: Mapped[PhenotypeTerm | None] = relationship(foreign_keys=[phenotype_term_id_term_uri])
-
-    def __repr__(self):
-        return f"Phenotype(prevalence={self.prevalence},severity={self.severity},id={self.id},Observation_id={self.Observation_id},phenotype_term_id_term_uri={self.phenotype_term_id_term_uri},)"
-
-    __mapper_args__ = {"concrete": True}
-
-
 class ExposureEvent(ZappEntity):
     """
     An exposure of a treatment group to one or more stressors, a vehicle, or a combination of the two.
     """
 
     __tablename__ = "ExposureEvent"
+
+    position: Mapped[int] = mapped_column(Integer(), default=0)
 
     route: Mapped[str | None] = mapped_column(Enum('aquatic_environment', 'ingestion', 'gavage', 'injection', name='ExposureRouteEnum'))
     exposure_start_stage: Mapped[str | None] = mapped_column(Text())
@@ -300,92 +451,6 @@ class ExposureEvent(ZappEntity):
     __mapper_args__ = {"concrete": True}
 
 
-class Regimen(ZappEntity):
-    """
-    The schedule and pattern of an exposure event.
-    """
-
-    __tablename__ = "Regimen"
-
-    exposure_regimen_type: Mapped[str | None] = mapped_column(Enum('single', 'continuous', 'repeated', name='ExposureRegimenTypeEnum'))
-    number_of_individual_exposure: Mapped[int | None] = mapped_column(Integer())
-    id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    interval_between_individual_exposures_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
-    interval_between_individual_exposures: Mapped[QuantityValue | None] = relationship(foreign_keys=[interval_between_individual_exposures_id])
-    total_exposure_duration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
-    total_exposure_duration: Mapped[QuantityValue | None] = relationship(foreign_keys=[total_exposure_duration_id])
-    individual_exposure_duration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
-    individual_exposure_duration: Mapped[QuantityValue | None] = relationship(foreign_keys=[individual_exposure_duration_id])
-
-    def __repr__(self):
-        return f"Regimen(exposure_regimen_type={self.exposure_regimen_type},number_of_individual_exposure={self.number_of_individual_exposure},id={self.id},interval_between_individual_exposures_id={self.interval_between_individual_exposures_id},total_exposure_duration_id={self.total_exposure_duration_id},individual_exposure_duration_id={self.individual_exposure_duration_id},)"
-
-    __mapper_args__ = {"concrete": True}
-
-
-class StressorChemical(ZappEntity):
-    """
-    A chemical whose effects on the subject are being investigated.
-    """
-
-    __tablename__ = "StressorChemical"
-
-    chemical_id: Mapped[str | None] = mapped_column(Text())
-    cas_id: Mapped[str | None] = mapped_column(Text())
-    unrecognized_chemical_name: Mapped[str | None] = mapped_column(Text())
-    manufacturer: Mapped[str | None] = mapped_column(Enum('sigma_aldrich', 'merck_kgaa', 'millipore_sigma', 'thermo_fisher_scientific', 'fisher_scientific', 'avantor', 'vwr', 'new_england_biolabs', 'bio_rad_laboratories', 'promega_corporation', 'corning_life_sciences', 'lonza_group', 'tocris_bioscience', 'cayman_chemical_company', 'selleck_chemicals', 'medchemexpress', 'enzo_life_sciences', 'aquaneering_inc', 'pentair_aquatic_eco_systems', 'tecniplast', 'zebrafish_international_resource_center', 'tokyo_chemical_industry', 'alfa_aesar', 'acros_organics', 'honeywell', 'abcam', 'cell_signaling_technology', 'genscript', 'addgene', 'thomas_scientific', 'cole_parmer', 'other_not_listed', name='ManufacturerEnum'))
-    unrecognized_manufacturer_name: Mapped[str | None] = mapped_column(Text())
-    comment: Mapped[str | None] = mapped_column(Text())
-    id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    ExposureEvent_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("ExposureEvent.id"))
-    concentration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
-    concentration: Mapped[QuantityValue | None] = relationship(foreign_keys=[concentration_id])
-
-    synonyms_rel: Mapped[list[StressorChemicalSynonyms]] = relationship()
-    synonyms: AssociationProxy[list[str]] = association_proxy(
-        "synonyms_rel",
-        "synonyms",
-        creator=lambda x_: StressorChemicalSynonyms(synonyms=x_),
-    )
-
-    def __repr__(self):
-        return f"StressorChemical(chemical_id={self.chemical_id},cas_id={self.cas_id},unrecognized_chemical_name={self.unrecognized_chemical_name},manufacturer={self.manufacturer},unrecognized_manufacturer_name={self.unrecognized_manufacturer_name},comment={self.comment},id={self.id},ExposureEvent_id={self.ExposureEvent_id},concentration_id={self.concentration_id},)"
-
-    __mapper_args__ = {"concrete": True}
-
-
-class Vehicle(ZappEntity):
-    """
-    A substance or medium used to deliver a stressor or administered on its own.
-    """
-
-    __tablename__ = "Vehicle"
-
-    vehicle_type: Mapped[str] = mapped_column(Enum('acetone', 'acetonitrile', 'bsa', 'butanone_mek', 'cyclodextrin_hpbcd', 'dimethyl_formamide', 'dmso', 'embryonic_media', 'ethanol', 'glycerol', 'isopropanol', 'methanol', 'methylcellulose', 'pbs', 'polyethylene_glycol', 'propylene_glycol', 'solketal', 'water', 'other_not_listed', name='VehicleEnum'))
-    chemical_id: Mapped[str | None] = mapped_column(Text())
-    cas_id: Mapped[str | None] = mapped_column(Text())
-    unrecognized_chemical_name: Mapped[str | None] = mapped_column(Text())
-    manufacturer: Mapped[str | None] = mapped_column(Enum('sigma_aldrich', 'merck_kgaa', 'millipore_sigma', 'thermo_fisher_scientific', 'fisher_scientific', 'avantor', 'vwr', 'new_england_biolabs', 'bio_rad_laboratories', 'promega_corporation', 'corning_life_sciences', 'lonza_group', 'tocris_bioscience', 'cayman_chemical_company', 'selleck_chemicals', 'medchemexpress', 'enzo_life_sciences', 'aquaneering_inc', 'pentair_aquatic_eco_systems', 'tecniplast', 'zebrafish_international_resource_center', 'tokyo_chemical_industry', 'alfa_aesar', 'acros_organics', 'honeywell', 'abcam', 'cell_signaling_technology', 'genscript', 'addgene', 'thomas_scientific', 'cole_parmer', 'other_not_listed', name='ManufacturerEnum'))
-    unrecognized_manufacturer_name: Mapped[str | None] = mapped_column(Text())
-    comment: Mapped[str | None] = mapped_column(Text())
-    id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    ExposureEvent_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("ExposureEvent.id"))
-    concentration_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("QuantityValue.id"))
-    concentration: Mapped[QuantityValue | None] = relationship(foreign_keys=[concentration_id])
-
-    synonyms_rel: Mapped[list[VehicleSynonyms]] = relationship()
-    synonyms: AssociationProxy[list[str]] = association_proxy(
-        "synonyms_rel",
-        "synonyms",
-        creator=lambda x_: VehicleSynonyms(synonyms=x_),
-    )
-
-    def __repr__(self):
-        return f"Vehicle(vehicle_type={self.vehicle_type},chemical_id={self.chemical_id},cas_id={self.cas_id},unrecognized_chemical_name={self.unrecognized_chemical_name},manufacturer={self.manufacturer},unrecognized_manufacturer_name={self.unrecognized_manufacturer_name},comment={self.comment},id={self.id},ExposureEvent_id={self.ExposureEvent_id},concentration_id={self.concentration_id},)"
-
-    __mapper_args__ = {"concrete": True}
-
-
 class Image(ZappEntity):
     """
     An image recorded during an observation.
@@ -401,7 +466,7 @@ class Image(ZappEntity):
     Observation_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Observation.id"))
 
     # ManyToMany
-    control_images: Mapped[list[Image]] = relationship(secondary="Image_control_images")
+    control_images: Mapped[list[Image]] = relationship(secondary="Image_control_images", primaryjoin="Image.id == Image_control_images.c.Image_id", secondaryjoin="Image.id == Image_control_images.c.control_images_id")
 
     def __repr__(self):
         return f"Image(magnification={self.magnification},resolution={self.resolution},scale_bar={self.scale_bar},image_scope={self.image_scope},id={self.id},Observation_id={self.Observation_id},)"
@@ -437,79 +502,6 @@ class ExposureType(OntologyEntity):
 
     def __repr__(self):
         return f"ExposureType(term_uri={self.term_uri},term_label={self.term_label},)"
-
-    __mapper_args__ = {"concrete": True}
-
-
-class Fish(ZappEntity):
-    """
-    A zebrafish line as the curator describes it: alleles on a wild-type background, plus any transient reagents injected into the embryos. The server sets fish_zfin_id and genotype_zfin_id when the fish is saved, by matching the description against ZFIN's registered records; they are absent when ZFIN has no such record.
-    """
-
-    __tablename__ = "Fish"
-
-    fish_zfin_id: Mapped[str | None] = mapped_column(Text())
-    genotype_zfin_id: Mapped[str | None] = mapped_column(Text())
-    background_zfin_id: Mapped[str | None] = mapped_column(Text())
-    background_name: Mapped[str | None] = mapped_column(Text())
-    line_description: Mapped[str | None] = mapped_column(Text())
-    id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-
-    # One-To-Many: OneToAnyMapping(source_class='Fish', source_slot='alleles', mapping_type=None, target_class='Allele', target_slot='Fish_id', join_class=None, uses_join_table=None, multivalued=False)
-    alleles: Mapped[list[Allele]] = relationship(foreign_keys="[Allele.Fish_id]")
-
-    # One-To-Many: OneToAnyMapping(source_class='Fish', source_slot='transient_reagents', mapping_type=None, target_class='TransientReagent', target_slot='Fish_id', join_class=None, uses_join_table=None, multivalued=False)
-    transient_reagents: Mapped[list[TransientReagent]] = relationship(foreign_keys="[TransientReagent.Fish_id]")
-
-    def __repr__(self):
-        return f"Fish(fish_zfin_id={self.fish_zfin_id},genotype_zfin_id={self.genotype_zfin_id},background_zfin_id={self.background_zfin_id},background_name={self.background_name},line_description={self.line_description},id={self.id},)"
-
-    __mapper_args__ = {"concrete": True}
-
-
-class Allele(ZappEntity):
-    """
-    An allele the fish carries, mutant or transgenic: the gene it alters or the construct it holds, and its zygosity in the fish and, when known, the parents. ``alteration_type`` says which kind it is.
-    """
-
-    __tablename__ = "Allele"
-
-    allele_zfin_id: Mapped[str | None] = mapped_column(Text())
-    allele_symbol: Mapped[str] = mapped_column(Text())
-    alteration_type: Mapped[str | None] = mapped_column(Enum('point_mutation', 'substitution', 'deletion', 'insertion', 'indel', 'mnv', 'inversion', 'duplication', 'transgenic_insertion', 'complex_substitution', 'deficiency', 'translocation', 'multiple_variants', 'unknown', name='SequenceAlterationTypeEnum'))
-    affected_gene_zfin_id: Mapped[str | None] = mapped_column(Text())
-    affected_gene_symbol: Mapped[str | None] = mapped_column(Text())
-    construct_zfin_id: Mapped[str | None] = mapped_column(Text())
-    construct_name: Mapped[str | None] = mapped_column(Text())
-    zygosity: Mapped[str] = mapped_column(Enum('unknown', 'heterozygous', 'homozygous', 'complex', name='ZygosityEnum'))
-    mother_zygosity: Mapped[str | None] = mapped_column(Enum('unknown', 'heterozygous', 'homozygous', 'complex', 'wild_type', name='ParentZygosityEnum'))
-    father_zygosity: Mapped[str | None] = mapped_column(Enum('unknown', 'heterozygous', 'homozygous', 'complex', 'wild_type', name='ParentZygosityEnum'))
-    id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    Fish_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Fish.id"))
-
-    def __repr__(self):
-        return f"Allele(allele_zfin_id={self.allele_zfin_id},allele_symbol={self.allele_symbol},alteration_type={self.alteration_type},affected_gene_zfin_id={self.affected_gene_zfin_id},affected_gene_symbol={self.affected_gene_symbol},construct_zfin_id={self.construct_zfin_id},construct_name={self.construct_name},zygosity={self.zygosity},mother_zygosity={self.mother_zygosity},father_zygosity={self.father_zygosity},id={self.id},Fish_id={self.Fish_id},)"
-
-    __mapper_args__ = {"concrete": True}
-
-
-class TransientReagent(ZappEntity):
-    """
-    A sequence-targeting reagent injected into the embryos (a morpholino, CRISPR or TALEN). Transient and not heritable, so part of the fish and not of its genotype. Dose and injection stage belong to the experiment.
-    """
-
-    __tablename__ = "TransientReagent"
-
-    reagent_zfin_id: Mapped[str | None] = mapped_column(Text())
-    reagent_symbol: Mapped[str] = mapped_column(Text())
-    reagent_type: Mapped[str | None] = mapped_column(Enum('morpholino', 'crispr', 'talen', name='ReagentTypeEnum'))
-    affected_gene_zfin_id: Mapped[str | None] = mapped_column(Text())
-    affected_gene_symbol: Mapped[str | None] = mapped_column(Text())
-    id: Mapped[int] = mapped_column(Integer(), primary_key=True)
-    Fish_id: Mapped[int | None] = mapped_column(Integer(), ForeignKey("Fish.id"))
-
-    def __repr__(self):
-        return f"TransientReagent(reagent_zfin_id={self.reagent_zfin_id},reagent_symbol={self.reagent_symbol},reagent_type={self.reagent_type},affected_gene_zfin_id={self.affected_gene_zfin_id},affected_gene_symbol={self.affected_gene_symbol},id={self.id},Fish_id={self.Fish_id},)"
 
     __mapper_args__ = {"concrete": True}
 
