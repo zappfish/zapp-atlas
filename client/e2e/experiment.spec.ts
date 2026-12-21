@@ -126,8 +126,7 @@ test("a dose series with a control is entered and saved in one request", async (
   const listed = page.locator("#experiments");
   await expect(listed.getByText("Experiment 1")).toBeVisible();
   await expect(listed.getByText("4 treatment groups")).toBeVisible();
-  await page.getByLabel("Actions for Dose series").click();
-  await page.getByRole("menuitem", { name: "Make public" }).click();
+  await page.getByRole("button", { name: "Make public" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Make public" }).click();
   await expect(page.getByText("Public, visible to everyone")).toBeVisible();
   expect((await study.experiments())[0].treatment_groups).toHaveLength(4);
