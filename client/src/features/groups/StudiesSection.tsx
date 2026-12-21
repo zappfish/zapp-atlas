@@ -8,11 +8,12 @@ import { EyeIcon } from "@/components/icons";
 import AddStudyForm from "./AddStudyForm";
 
 /** A study goes by its nickname when it has one, and its publication otherwise. */
-const toRows = (studies: StudySummary[]): Row[] =>
+const toRows = (groupId: number, studies: StudySummary[]): Row[] =>
   studies.map((study) => ({
     id: study.id,
     label: study.nickname ?? study.publication ?? `Study ${study.id}`,
     sublabel: study.nickname ? (study.publication ?? undefined) : undefined,
+    href: `/research-groups/${groupId}/studies/${study.id}`,
   }));
 
 const RowActions = ({ row, groupId }: { row: Row; groupId: number }) => {
@@ -33,7 +34,7 @@ const RowActions = ({ row, groupId }: { row: Row; groupId: number }) => {
 const StudiesSection = ({ groupId }: { groupId: number }) => {
   const [adding, setAdding] = useState(false);
   const studies = useGroupStudies(groupId);
-  const rows = toRows(studies.data ?? []);
+  const rows = toRows(groupId, studies.data ?? []);
 
   const addButton = (
     <button

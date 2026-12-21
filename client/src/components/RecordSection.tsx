@@ -9,6 +9,7 @@ import {
   RowActions,
   Row as RowBox,
   RowLabel,
+  RowLink,
   RowMain,
   RowSub,
   Rows,
@@ -28,13 +29,16 @@ export interface Row {
   id: number;
   label: string;
   sublabel?: string;
+  /** The record's own page: the whole row links to it. */
+  href?: string;
 }
 
 /** Rows shown before "View more". */
 const VISIBLE = 4;
 
 const RecordRow = ({ row, actions }: { row: Row; actions?: ReactNode }) => (
-  <RowBox>
+  <RowBox className={row.href ? "dash-row--linked" : undefined}>
+    {row.href && <RowLink to={row.href} aria-label={row.label} />}
     <RowMain>
       <RowLabel>
         {row.label}

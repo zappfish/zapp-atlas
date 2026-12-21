@@ -10,11 +10,12 @@ import EditChemicalForm from "./EditChemicalForm";
 import RecordSection, { type Row } from "@/components/RecordSection";
 
 // Only a chemical id for now; a name would become the label and this the sub.
-const toRows = (entries: CabinetEntry[]): Row[] =>
+const toRows = (groupId: number, entries: CabinetEntry[]): Row[] =>
   entries.map((entry) => ({
     id: entry.id,
     label: entry.chemical_id,
     sublabel: entry.nickname ?? undefined,
+    href: `/research-groups/${groupId}/chemical-cabinet/${entry.id}`,
   }));
 
 const RowActions = ({
@@ -74,7 +75,7 @@ const CabinetSection = ({
       <RecordSection
         id="chemical-cabinet"
         title="Chemical Cabinet"
-        rows={toRows(entries)}
+        rows={toRows(groupId, entries)}
         isPending={isPending}
         error={error}
         onRetry={onRetry}

@@ -22,11 +22,12 @@ import { ownFields } from "./studyFields";
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** An experiment goes by its name, or by its place in the study. */
-const toRows = (experiments: Experiment[]): Row[] =>
+const toRows = (here: string, experiments: Experiment[]): Row[] =>
   experiments.map((experiment, i) => ({
     id: experiment.id,
     label: experiment.name ?? `Experiment ${i + 1}`,
     sublabel: count(experiment.treatment_groups?.length ?? 0, "treatment group"),
+    href: `${here}/${experiment.id}`,
   }));
 
 /** What goes with an experiment that is removed. */
@@ -56,7 +57,7 @@ const Experiments = ({
     deleteExperiment.error instanceof ApiError && deleteExperiment.error.status === 412;
   const navigate = useNavigate();
   const here = `/research-groups/${groupId}/studies/${studyId}/experiments`;
-  const rows = toRows(experiments);
+  const rows = toRows(here, experiments);
 
   const addLink = (
     <Link className="btn btn--secondary" to={`${here}/new`}>

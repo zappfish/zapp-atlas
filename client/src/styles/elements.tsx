@@ -103,6 +103,8 @@ export const RowMain = styled("div", "dash-row__main");
 export const RowLabel = styled("span", "dash-row__label");
 export const RowSub = styled("span", "dash-row__sub");
 export const RowActions = styled("div", "dash-row__actions");
+/* Covers the row, so a click anywhere on it opens the record. */
+export const RowLink = styled(Link, "dash-row__link");
 export const MoreButton = styled("button", "dash-more");
 export const SkeletonRow = styled("div", "dash-row dash-row--skeleton");
 

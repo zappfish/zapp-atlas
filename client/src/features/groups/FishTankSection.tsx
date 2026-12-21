@@ -9,11 +9,12 @@ import { describeFish, zfinStatus } from "@/fish";
 import AddFishForm from "./AddFishForm";
 import RecordSection, { type Row } from "@/components/RecordSection";
 
-const toRows = (entries: FishTankEntry[]): Row[] =>
+const toRows = (groupId: number, entries: FishTankEntry[]): Row[] =>
   entries.map((entry) => ({
     id: entry.id,
     label: entry.nickname ?? describeFish(entry.fish),
     sublabel: zfinStatus(entry.fish),
+    href: `/research-groups/${groupId}/fish-tank/${entry.id}`,
   }));
 
 const RowActions = ({
@@ -68,7 +69,7 @@ const FishTankSection = ({
       <RecordSection
         id="fish-tank"
         title="Fish Tank"
-        rows={toRows(entries)}
+        rows={toRows(groupId, entries)}
         isPending={isPending}
         error={error}
         onRetry={onRetry}

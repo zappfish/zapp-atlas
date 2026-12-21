@@ -281,6 +281,10 @@
 }
 .mysub__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .mysub__title { font-weight: 400; }
+/* The title's link covers the row, as on the group page. */
+.mysub { position: relative; }
+.mysub__title a::after { content: ""; position: absolute; inset: 0; }
+.mysub:hover { background: var(--nav-row-hover); }
 .mysub__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: var(--text-sm); color: var(--muted); }
 .mysub__status { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; }
 .mysub__status--public { color: var(--status-published); }
@@ -437,7 +441,9 @@
 .dash-row:has(.sub-menu[open]) { position: relative; z-index: 20; }
 /* Stretched link: covers the row so it is clickable, sitting under the action
    buttons so those still receive their own clicks. */
+.dash-row--linked { position: relative; }
 .dash-row__link { position: absolute; inset: 0; z-index: 0; }
+.dash-row__link:focus-visible { outline-offset: -2px; }
 .dash-row__actions { position: relative; z-index: 1; }
 .dash-row--linked .dash-row__main { pointer-events: none; }
 .dash-row--linked .dash-row__main a { pointer-events: auto; }
