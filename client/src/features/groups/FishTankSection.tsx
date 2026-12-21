@@ -19,18 +19,16 @@ const toRows = (groupId: number, entries: FishTankEntry[]): Row[] =>
 
 const RowActions = ({
   row,
-  groupId,
   onRemove,
 }: {
   row: Row;
-  groupId: number;
   onRemove: (row: Row) => void;
 }) => {
   const navigate = useNavigate();
 
   const view = useCallback(
-    () => navigate(`/research-groups/${groupId}/fish-tank/${row.id}`),
-    [navigate, groupId, row.id],
+    () => row.href && navigate(row.href),
+    [navigate, row.href],
   );
   const remove = useCallback(() => onRemove(row), [onRemove, row]);
 
@@ -84,7 +82,7 @@ const FishTankSection = ({
           </button>
         }
         rowActions={(row) => (
-          <RowActions row={row} groupId={groupId} onRemove={setRemoving} />
+          <RowActions row={row} onRemove={setRemoving} />
         )}
       />
 

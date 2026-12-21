@@ -16,11 +16,11 @@ const toRows = (groupId: number, studies: StudySummary[]): Row[] =>
     href: `/research-groups/${groupId}/studies/${study.id}`,
   }));
 
-const RowActions = ({ row, groupId }: { row: Row; groupId: number }) => {
+const RowActions = ({ row }: { row: Row }) => {
   const navigate = useNavigate();
   const view = useCallback(
-    () => navigate(`/research-groups/${groupId}/studies/${row.id}`),
-    [navigate, groupId, row.id],
+    () => row.href && navigate(row.href),
+    [navigate, row.href],
   );
 
   return (
@@ -61,7 +61,7 @@ const StudiesSection = ({ groupId }: { groupId: number }) => {
         // With rows, the button moves up beside the title, as in the fish
         // tank; in the empty box it would otherwise appear twice.
         actions={rows.length > 0 ? addButton : undefined}
-        rowActions={(row) => <RowActions row={row} groupId={groupId} />}
+        rowActions={(row) => <RowActions row={row} />}
       />
 
       <AddStudyForm

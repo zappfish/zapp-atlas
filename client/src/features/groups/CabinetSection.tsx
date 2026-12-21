@@ -20,20 +20,18 @@ const toRows = (groupId: number, entries: CabinetEntry[]): Row[] =>
 
 const RowActions = ({
   row,
-  groupId,
   onEdit,
   onRemove,
 }: {
   row: Row;
-  groupId: number;
   onEdit: (row: Row) => void;
   onRemove: (row: Row) => void;
 }) => {
   const navigate = useNavigate();
 
   const view = useCallback(
-    () => navigate(`/research-groups/${groupId}/chemical-cabinet/${row.id}`),
-    [navigate, groupId, row.id],
+    () => row.href && navigate(row.href),
+    [navigate, row.href],
   );
   const edit = useCallback(() => onEdit(row), [onEdit, row]);
   const remove = useCallback(() => onRemove(row), [onRemove, row]);
@@ -92,7 +90,6 @@ const CabinetSection = ({
         rowActions={(row) => (
           <RowActions
             row={row}
-            groupId={groupId}
             onEdit={setEditing}
             onRemove={setRemoving}
           />

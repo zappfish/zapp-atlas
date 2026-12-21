@@ -81,7 +81,7 @@ const Experiments = ({
             <RowMenuItem
               icon={<PencilIcon />}
               label="Open"
-              onClick={() => navigate(`${here}/${row.id}`)}
+              onClick={() => row.href && navigate(row.href)}
             />
             <RowMenuItem
               icon={<TrashIcon />}
