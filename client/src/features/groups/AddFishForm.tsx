@@ -4,7 +4,8 @@ import type { FishBody, FishTankEntry } from "@/api/types";
 import Modal from "@/components/Modal";
 import FishBuilder from "@/features/fish/FishBuilder";
 import {
-  ModalBanded,
+  FishEntry,
+  FishPanel,
   ModalBody,
   ModalField,
   ModalFoot,
@@ -60,7 +61,7 @@ const AddFishForm = ({
 
   return (
     <Modal open={open} title="Add fish line" onClose={close} isWide>
-      <ModalBanded>
+      <FishPanel>
         <ModalHead>
           <ModalTitle>Add fish line</ModalTitle>
           <ModalText>
@@ -72,16 +73,18 @@ const AddFishForm = ({
         <ModalBody>
           <FishBuilder isDisabled={addFish.isPending} onChange={onChange} />
 
-          <ModalField>
-            <ModalLabel>Nickname (optional)</ModalLabel>
-            <ModalInput
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              maxLength={200}
-              placeholder="What this group calls the line"
-              disabled={addFish.isPending}
-            />
-          </ModalField>
+          <FishEntry>
+            <ModalField>
+              <ModalLabel>Nickname (optional)</ModalLabel>
+              <ModalInput
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                maxLength={200}
+                placeholder="What this group calls the line"
+                disabled={addFish.isPending}
+              />
+            </ModalField>
+          </FishEntry>
 
           {addFish.error && <ModalError role="alert">{addFish.error.message}</ModalError>}
         </ModalBody>
@@ -104,7 +107,7 @@ const AddFishForm = ({
             {addFish.isPending ? "Adding…" : "Add to tank"}
           </button>
         </ModalFoot>
-      </ModalBanded>
+      </FishPanel>
     </Modal>
   );
 };

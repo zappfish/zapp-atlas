@@ -163,6 +163,9 @@
   width: 100%;
   padding: 0.7rem 1.9rem 0.7rem 0.75rem;
   font-size: var(--text-sm);
+}
+.termsearch__type .modal__input,
+.fish-form select.modal__input {
   appearance: none;
   background-color: var(--white);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill='%236b7280' d='M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z'/%3E%3C/svg%3E");
@@ -338,6 +341,85 @@
 .termsearch__footer .termsearch__hint { margin: 0; }
 /* Alone when a chemical is chosen, and still on the right. */
 .termsearch__stage { margin-left: auto; }
+
+/* ---- Describing a fish line --------------------------------------------- */
+
+.fish-form .modal__label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+/* The chemical dialog's size for typed text. */
+.fish-form .modal__input { font-size: var(--text-sm); }
+.fish-form .modal__input::placeholder { color: var(--muted); }
+.fish-form select.modal__input { padding-right: 1.9rem; }
+
+.fish-form__status {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  font-size: var(--text-sm);
+}
+.fish-form__status:empty { display: none; }
+.fish-form__status.is-matched {
+  border-color: var(--teal-soft);
+  background: var(--teal-tint);
+}
+.fish-form__status ul { margin: 0.35rem 0 0; }
+
+.fish-form__entry {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.fish-form__alleles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.fish-allele + .fish-allele { border-top: 1px solid var(--line-strong); }
+.fish-allele__summary { padding: 0.75rem 1rem; }
+.fish-allele__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.fish-allele__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.fish-allele__symbol {
+  margin: 0;
+  font-size: var(--text-base);
+}
+.fish-allele__name a {
+  font-size: var(--text-sm);
+  color: var(--teal);
+}
+.fish-allele__description,
+.fish-allele__meta {
+  margin: 0.25rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.fish-allele__meta span + span::before { content: " · "; }
+
+/* The three zygosities, below a rule. */
+.fish-allele__choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 1rem;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 40rem) {
+  .fish-allele__choices { grid-template-columns: 1fr; }
+}
 
 /* ---- What a dialog has staged ------------------------------------------- */
 

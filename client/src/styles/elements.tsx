@@ -355,6 +355,21 @@ export const ModalSelect = styled("select", "modal__input");
 export const ModalTextArea = styled("textarea", "modal__input");
 export const ModalActions = styled("div", "modal__actions");
 
+/* ---- describing a fish line ---- */
+
+export const FishPanel = styled("div", "modal__panel modal__panel--flush fish-form");
+export const FishStatus = styled("div", "fish-form__status");
+export const FishEntry = styled("div", "fish-form__entry");
+export const AlleleList = styled("ul", "fish-form__alleles");
+export const AlleleItem = styled("li", "fish-allele");
+export const AlleleSummary = styled("div", "fish-allele__summary");
+export const AlleleTop = styled("div", "fish-allele__top");
+export const AlleleName = styled("div", "fish-allele__name");
+export const AlleleSymbol = styled("h3", "fish-allele__symbol");
+export const AlleleDescription = styled("p", "fish-allele__description");
+export const AlleleMeta = styled("p", "fish-allele__meta");
+export const AlleleChoices = styled("div", "fish-allele__choices");
+
 /* ---- searching a reference database ---- */
 
 export const TermSearch = styled("div", "termsearch");
