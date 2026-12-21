@@ -3,6 +3,7 @@
 from functools import cache
 
 from zapp_atlas.schema.meta import CLASSES, ENUMS
+from zapp_atlas.schema.metamodel import SchemaSlot
 
 # Classes whose rows are shared reference data, looked up by a natural
 # identifier, descend from this.
@@ -20,6 +21,11 @@ def column_name(class_name: str, slot_name: str) -> str:
     if range_name not in CLASSES:
         return slot_name
     return f"{slot_name}_{CLASSES[range_name].identifier}"
+
+
+def is_link(slot: SchemaSlot) -> bool:
+    """Does this slot name several rows elsewhere by their ids?"""
+    return slot.multivalued and not slot.inlined and slot.range in CLASSES
 
 
 def is_reference(class_name: str) -> bool:

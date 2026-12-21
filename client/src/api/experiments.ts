@@ -1,20 +1,42 @@
 import type { Body } from "@/schema/bodies";
 
 import { get, send } from "./client";
-import type { Experiment } from "./types";
+import type { ExperimentOut } from "./types";
 
-/** An experiment with every exposure event and observation beneath it. */
+/**
+ * The version of an experiment a save or a removal is made from. The server
+ * refuses one made from a version that someone has saved over since.
+ */
+const asOf = (version: number) => ({ "If-Experiment-Version": String(version) });
+
+/** An experiment as a save left it. */
+const saved = (stored: ExperimentOut | null): ExperimentOut => {
+  if (stored === null) throw new Error("The server did not return the saved experiment");
+  return stored;
+};
+
+/** An experiment with everything it owns, and how many times it has been saved. */
 export const fetchExperiment = (experimentId: number, signal?: AbortSignal) =>
-  get<Experiment>(`/experiments/${experimentId}`, signal);
+  get<ExperimentOut>(`/experiments/${experimentId}`, signal);
 
-export const createExperiment = (studyId: number, body: Body<"Experiment">) =>
-  send<Experiment>("POST", `/studies/${studyId}/experiments`, body);
+export const createExperiment = async (studyId: number, body: Body<"Experiment">) =>
+  saved(await send<ExperimentOut>("POST", `/studies/${studyId}/experiments`, body));
 
-/** What is sent is what the experiment becomes; its exposure events are left alone. */
-export const replaceExperiment = (
+/** What is sent is what the experiment becomes. Only its images are left alone. */
+export const replaceExperiment = async (
   experimentId: number,
+  version: number,
   body: Body<"Experiment">,
-) => send<Experiment>("PUT", `/experiments/${experimentId}`, body);
+) =>
+  saved(
+    await send<ExperimentOut>(
+      "PUT",
+      `/experiments/${experimentId}`,
+      body,
+      undefined,
+      asOf(version),
+    ),
+  );
 
-export const deleteExperiment = (experimentId: number) =>
-  send<null>("DELETE", `/experiments/${experimentId}`);
+export const deleteExperiment = (experimentId: number, version: number) =>
+  send<null>("DELETE", `/experiments/${experimentId}`, undefined, undefined, asOf(version));

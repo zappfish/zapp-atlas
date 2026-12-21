@@ -1,6 +1,6 @@
 import { MeasureRow, ShortSelect, TextInput } from "@/styles/elements";
 import Field from "./Field";
-import { useQuantity } from "./quantity";
+import { useQuantity, withSaved } from "./quantity";
 
 /** A value and the unit it is measured in, stored as one quantity. */
 const QuantityField = ({
@@ -18,7 +18,7 @@ const QuantityField = ({
   const quantity = useQuantity(name, units[0]!);
 
   return (
-    <Field label={label} name={`${name}.numeric_value`} error={quantity.error}>
+    <Field label={label} name={name} error={quantity.error}>
       {(id, _labelId, errorProps) => (
         <MeasureRow>
           <TextInput
@@ -35,7 +35,7 @@ const QuantityField = ({
             value={quantity.unit}
             onChange={(event) => quantity.choose(event.target.value)}
           >
-            {units.map((unit) => (
+            {withSaved(units, quantity.unit).map((unit) => (
               <option key={unit}>{unit}</option>
             ))}
           </ShortSelect>

@@ -10,15 +10,20 @@ Two backends:
 
 Callers get a ``Storage`` instance from ``get_storage(settings)``; backends are
 swapped without the caller noticing.
-"""
 
-from __future__ import annotations
+Storage is private. Who may read an image is decided by its study, so nothing
+here gives out an address that works without the app having first let the
+caller through.
+"""
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
 
 from zapp_atlas.settings import AppSettings
+
+# How long a signed URL works for: long enough to follow a redirect to it.
+SIGNED_URL_SECONDS = 60
 
 
 @dataclass
@@ -42,7 +47,8 @@ class Storage(ABC):
 
     @abstractmethod
     def url_for(self, key: str) -> str | None:
-        """Return a URL clients can fetch directly, or None to force streaming."""
+        """A URL good for a short while, for a caller already let through; or
+        None to have the app send the file itself."""
 
 
 class LocalFilesystemStorage(Storage):
@@ -85,14 +91,11 @@ class LocalFilesystemStorage(Storage):
 class BucketStorage(Storage):
     """S3-compatible object-store backend (Tigris, R2, MinIO, ...). Lazy-imports boto3."""
 
-    def __init__(
-        self, *, endpoint_url: str, bucket: str, public_url_prefix: str | None = None
-    ) -> None:
+    def __init__(self, *, endpoint_url: str, bucket: str) -> None:
         import boto3
 
         self._bucket = bucket
         self._client = boto3.client("s3", endpoint_url=endpoint_url)
-        self._public_url_prefix = public_url_prefix
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         self._client.put_object(Bucket=self._bucket, Key=key, Body=data, ContentType=content_type)
@@ -114,12 +117,10 @@ class BucketStorage(Storage):
             pass
 
     def url_for(self, key: str) -> str | None:
-        if self._public_url_prefix:
-            return f"{self._public_url_prefix.rstrip('/')}/{key}"
         return self._client.generate_presigned_url(
             "get_object",
             Params={"Bucket": self._bucket, "Key": key},
-            ExpiresIn=3600,
+            ExpiresIn=SIGNED_URL_SECONDS,
         )
 
 
@@ -127,9 +128,5 @@ def get_storage(settings: AppSettings) -> Storage:
     endpoint = settings.aws_endpoint_url_s3
     bucket = settings.bucket_name
     if endpoint and bucket:
-        return BucketStorage(
-            endpoint_url=endpoint,
-            bucket=bucket,
-            public_url_prefix=settings.bucket_public_url_prefix,
-        )
+        return BucketStorage(endpoint_url=endpoint, bucket=bucket)
     return LocalFilesystemStorage(root=settings.upload_dir)

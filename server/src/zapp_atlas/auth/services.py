@@ -158,6 +158,8 @@ def prefetch_orcid_identity(
     Fills the name from the public API when the row has none; when the person
     later logs in, ``store_orcid_identity`` updates this same row with the
     authoritative name rather than creating a duplicate.
+
+    The row is left for the caller to commit, with whatever it is saved for.
     """
     identity = _find_identity(session, orcid_id)
     if identity is None:
@@ -165,8 +167,7 @@ def prefetch_orcid_identity(
         session.add(identity)
     if not identity.name:
         identity.name = fetch_orcid_public_name(orcid_id, settings)
-    session.commit()
-    session.refresh(identity)
+    session.flush()
     return identity
 
 
@@ -188,7 +189,6 @@ def store_orcid_identity(session: Session, payload: dict[str, Any]) -> OrcidIden
         identity.name = name
 
     session.commit()
-    session.refresh(identity)
     return identity
 
 

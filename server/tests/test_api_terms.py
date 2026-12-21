@@ -8,37 +8,49 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from support import OUTSIDER, item_url, make_group, make_tree, signin
+from httpx import Response
+from support import OUTSIDER, add_experiment, item_url, make_group, make_tree, only_group, signin
 
 EDEMA = {"term_uri": "ZP:0105827", "term_label": "edematous pericardial region"}
 BPA_EXPOSURE = {"term_uri": "ECTO:9000057", "term_label": "exposure to bisphenol A"}
 
 
-def _phenotype(client: TestClient, tree: dict, term: dict):
-    url = item_url("PhenotypeObservationSet", tree["PhenotypeObservationSet"]["id"])
-    return client.put(url, json={"phenotype": [{"phenotype_term_id": term}]})
+def _phenotype(client: TestClient, tree: dict, term: dict) -> Response:
+    """Add an experiment to the tree's study, observing one phenotype."""
+    observation = {"phenotypes": [{"phenotype_term_id": term}]}
+    return add_experiment(client, tree["Study"]["id"], observations=[observation])
 
 
-def _exposure_type(client: TestClient, tree: dict, term: dict):
-    url = item_url("ExposureEvent", tree["ExposureEvent"]["id"])
-    return client.put(url, json={"exposure_type": term})
+def _exposure_type(client: TestClient, tree: dict, term: dict) -> Response:
+    return add_experiment(client, tree["Study"]["id"], exposures=[{"exposure_type": term}])
 
 
-def _stressor(client: TestClient, tree: dict, chemical_id: str):
-    url = item_url("ExposureEvent", tree["ExposureEvent"]["id"])
-    return client.put(url, json={"stressor": [{"chemical_id": chemical_id}]})
+def _stressor(client: TestClient, tree: dict, chemical_id: str) -> Response:
+    exposure = {"stressors": [{"chemical_id": chemical_id}]}
+    return add_experiment(client, tree["Study"]["id"], exposures=[exposure])
+
+
+def _stored_phenotype_term(res: Response) -> dict:
+    assert res.status_code == 201, res.text
+    [observation] = only_group(res.json())["observations"]
+    return observation["phenotypes"][0]["phenotype_term_id"]
+
+
+def _stored_exposure_type(res: Response) -> dict:
+    assert res.status_code == 201, res.text
+    [exposure] = only_group(res.json())["exposures"]
+    return exposure["exposure_type"]
 
 
 def test_a_terms_label_is_the_bundles_whatever_the_body_says(
     client: TestClient, tree: dict
 ) -> None:
     res = _phenotype(client, tree, {"term_uri": "ZP:0105827", "term_label": "swollen heart"})
-    assert res.status_code == 200, res.text
-    assert res.json()["phenotype"][0]["phenotype_term_id"] == EDEMA
+    assert _stored_phenotype_term(res) == EDEMA
 
     # And when the body gives no label at all.
     res = _phenotype(client, tree, {"term_uri": "ZP:0105827"})
-    assert res.json()["phenotype"][0]["phenotype_term_id"] == EDEMA
+    assert _stored_phenotype_term(res) == EDEMA
 
 
 @pytest.mark.parametrize(
@@ -59,7 +71,7 @@ def test_a_phenotype_is_a_zp_term_the_bundle_has(
 
 @pytest.mark.parametrize(
     ("chemical_id", "status"),
-    [("CHEBI:41774", 200), ("CHEBI:999999999", 422), ("CAS:10540-29-1", 422)],
+    [("CHEBI:41774", 201), ("CHEBI:999999999", 422), ("CAS:10540-29-1", 422)],
 )
 def test_a_stressors_chemical_is_a_chebi_term_the_bundle_has(
     client: TestClient, tree: dict, chemical_id: str, status: int
@@ -77,11 +89,10 @@ def test_an_exposure_types_label_is_the_bundles_whatever_the_body_says(
     client: TestClient, tree: dict
 ) -> None:
     res = _exposure_type(client, tree, BPA_EXPOSURE | {"term_label": "exposure to plastic"})
-    assert res.status_code == 200, res.text
-    assert res.json()["exposure_type"] == BPA_EXPOSURE
+    assert _stored_exposure_type(res) == BPA_EXPOSURE
 
     res = _exposure_type(client, tree, {"term_uri": "ECTO:9000057"})
-    assert res.json()["exposure_type"] == BPA_EXPOSURE
+    assert _stored_exposure_type(res) == BPA_EXPOSURE
 
 
 @pytest.mark.parametrize(
@@ -103,17 +114,17 @@ def test_no_request_rewords_a_term_another_groups_study_names(
     client: TestClient, tree: dict
 ) -> None:
     """A shared term has one row, which every study that names it shows."""
-    assert _exposure_type(client, tree, BPA_EXPOSURE).status_code == 200
+    first = _exposure_type(client, tree, BPA_EXPOSURE)
+    assert first.status_code == 201
 
     signin(client, OUTSIDER)
     theirs = make_tree(client, make_group(client, "Other Lab"), status="draft")
     res = _exposure_type(client, theirs, BPA_EXPOSURE | {"term_label": "reworded"})
-    assert res.status_code == 200, res.text
-    assert res.json()["exposure_type"] == BPA_EXPOSURE
+    assert _stored_exposure_type(res) == BPA_EXPOSURE
 
     # The first study is published, so the other group's member can read it.
-    first = client.get(item_url("ExposureEvent", tree["ExposureEvent"]["id"]))
-    assert first.json()["exposure_type"] == BPA_EXPOSURE
+    read = client.get(item_url("Experiment", first.json()["id"]))
+    assert only_group(read.json())["exposures"][0]["exposure_type"] == BPA_EXPOSURE
 
 
 @pytest.mark.parametrize(
@@ -126,26 +137,27 @@ def test_no_request_rewords_a_term_another_groups_study_names(
     ],
 )
 def test_a_stage_is_one_of_zfins(client: TestClient, tree: dict, stage: str) -> None:
-    exposure = item_url("ExposureEvent", tree["ExposureEvent"]["id"])
-    assert client.put(exposure, json={"exposure_start_stage": stage}).status_code == 422
+    study_id = tree["Study"]["id"]
+    exposure = {"exposure_start_stage": stage}
+    assert add_experiment(client, study_id, exposures=[exposure]).status_code == 422
 
-    observation = item_url("PhenotypeObservationSet", tree["PhenotypeObservationSet"]["id"])
-    assert client.put(observation, json={"phenotype": [{"stage": stage}]}).status_code == 422
+    assert add_experiment(client, study_id, observations=[{"stage": stage}]).status_code == 422
 
 
 def test_an_exposure_does_not_end_before_it_started(client: TestClient, tree: dict) -> None:
-    url = item_url("ExposureEvent", tree["ExposureEvent"]["id"])
+    study_id = tree["Study"]["id"]
     shield, day_5 = "ZFS:0000019", "ZFS:0000037"
 
     forward = {"exposure_start_stage": shield, "exposure_end_stage": day_5}
-    assert client.put(url, json=forward).status_code == 200
+    assert add_experiment(client, study_id, exposures=[forward]).status_code == 201
     # Starting and ending within one stage is an exposure shorter than the stage.
     within = {"exposure_start_stage": shield, "exposure_end_stage": shield}
-    assert client.put(url, json=within).status_code == 200
+    assert add_experiment(client, study_id, exposures=[within]).status_code == 201
 
-    backward = client.put(url, json={"exposure_start_stage": day_5, "exposure_end_stage": shield})
-    assert backward.status_code == 422, backward.text
-    assert "is before" in backward.text
+    backward = {"exposure_start_stage": day_5, "exposure_end_stage": shield}
+    refused = add_experiment(client, study_id, exposures=[backward])
+    assert refused.status_code == 422, refused.text
+    assert "is before" in refused.text
 
 
 class TestWithNoBundle:

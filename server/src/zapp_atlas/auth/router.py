@@ -15,7 +15,7 @@ from fastapi import (
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from zapp_atlas.api.deps import get_app_settings, get_session
+from zapp_atlas.api.deps import get_app_settings, get_session, get_write_session
 from zapp_atlas.auth.services import (
     ORCID_AUTH_COOKIE,
     ORCID_STATE_COOKIE,
@@ -76,7 +76,7 @@ def login_with_orcid(
 @router.get("/registered", response_class=HTMLResponse)
 def registered_orcid_callback(
     request: Request,
-    session: Annotated[Session, Depends(get_session)],
+    session: Annotated[Session, Depends(get_write_session)],
     settings: Annotated[AppSettings, Depends(get_app_settings)],
     code: Annotated[str | None, Query()] = None,
     state: Annotated[str | None, Query()] = None,

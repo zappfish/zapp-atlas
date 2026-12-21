@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "linkml>=1.12.1",
     # Two generators read the server's own code: meta_gen its schema types,
-    # crud_pydanticgen its API layout.
+    # models_gen its API layout.
     "zapp-atlas",
 ]
 

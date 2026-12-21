@@ -166,6 +166,8 @@ export const FormLayout = styled("div", "form-layout");
 export const FormMain = styled("div", "form-main");
 /** A form within the page, laid out as if its parts were the page's own. */
 export const FormPart = styled("form", "form-main__part");
+/** The same, for parts that hold forms of their own. */
+export const FormParts = styled("div", "form-main__part");
 export const FormIntro = styled("header", "form-intro");
 export const RequiredMark = styled("span", "form-required");
 
@@ -267,8 +269,6 @@ export const EntryNested = styled("div", "form-entry__nested");
 /** Names a nested list, with the button that adds to it beside the name. */
 export const EntryListHead = styled("div", "form-entry__list-head");
 export const EntryListAdd = styled("button", "form-entry__list-add");
-/** The part of a card that is its own form, when the card holds others too. */
-export const EntryPart = styled("form", "form-entry__part");
 /** A list inside a card, set apart from the fields that follow it. */
 export const EntryList = styled("div", "form-entry__list");
 export const EntryStatus = styled("p", "form-entry__status");

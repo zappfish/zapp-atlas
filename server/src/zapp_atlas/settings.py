@@ -41,7 +41,6 @@ class AppSettings(BaseSettings):
 
     aws_endpoint_url_s3: str | None = None
     bucket_name: str | None = None
-    bucket_public_url_prefix: str | None = None
 
     orcid_client_id: str = ""
     orcid_client_secret: str = ""

@@ -14,9 +14,10 @@
 # Short framing text for the top of the page. Editorial, not a definition.
 intro: |-
   Four concepts carry most of the meaning in this schema: **Study**, **Experiment**,
-  **Exposure Event**, and **Phenotype outcomes**. Each nests inside the one before it —
-  a Study contains Experiments, an Experiment contains Exposure Events, and an Exposure
-  Event produces Phenotype Outcomes.
+  **Treatment Group**, and what is recorded of each group: its **Exposure Events** and
+  its **Observations**. A Study contains Experiments and an Experiment contains Treatment
+  Groups. A Treatment Group holds the Exposure Events its fish went through and the
+  Observations made of them, side by side.
 
 # The nesting shown in the diagram.
 #
@@ -29,18 +30,18 @@ diagram:
     contains:
       - class: Experiment
         contains:
-          - class: Fish
-          - class: Control
-          - class: ExposureEvent
-            label: Exposure Event
+          - class: TreatmentGroup
+            label: Treatment Group
             contains:
-              - class: StressorChemical
-                label: Stressor chemical
-              - class: VehicleOfTransmission
-                label: Vehicle
-              - class: Regimen
-              - class: PhenotypeObservationSet
-                label: Phenotype Outcome
+              - class: Fish
+              - class: ExposureEvent
+                label: Exposure Event
+                contains:
+                  - class: StressorChemical
+                    label: Stressor chemical
+                  - class: Vehicle
+                  - class: Regimen
+              - class: Observation
                 contains:
                   - class: Phenotype
                   - class: Image
@@ -51,9 +52,9 @@ excluded:
   - Allele
   - TransientReagent
   - PhenotypeTerm
-  - ControlImage
   - ExposureType
   - QuantityValue
+  - DevelopmentalTime
   - ResearchGroup
   - ResearchGroupMember
   - ChemicalCabinetEntry

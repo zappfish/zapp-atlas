@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from zapp_atlas.api.deps import get_session
 from zapp_atlas.auth.deps import get_current_identity
 from zapp_atlas.auth.models import OrcidIdentity
-from zapp_atlas.schema.pydantic_crud import ResearchGroupRoleEnum
+from zapp_atlas.schema.models import ResearchGroupRoleEnum
 from zapp_atlas.schema.sqla import ResearchGroup, ResearchGroupMember
 
 ORCID_CURIE_PREFIX = "ORCID:"

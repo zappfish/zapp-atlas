@@ -7,21 +7,25 @@ an observation, and never replaced; the description can be.
 from enum import StrEnum
 from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
 from fastapi.responses import RedirectResponse
+from pydantic import BeforeValidator
 
 from zapp_atlas.api.authz import SignedIn
+from zapp_atlas.api.controls import paired_with
 from zapp_atlas.api.deps import SessionDep, SettingsDep, StorageDep
 from zapp_atlas.api.resources import readable, writable
-from zapp_atlas.api.services import levels
-from zapp_atlas.schema.pydantic_crud import ImageInput, ImageRead
-from zapp_atlas.schema.sqla import Image, PhenotypeObservationSet
+from zapp_atlas.api.services import study_tree
+from zapp_atlas.db.image_storage import StoredObject
+from zapp_atlas.schema import models
+from zapp_atlas.schema.ids import RowId
+from zapp_atlas.schema.sqla import Image, Observation
 
 router = APIRouter(tags=["images"])
 
 Readable = Annotated[Image, readable("Image")]
 Writable = Annotated[Image, writable("Image")]
-WritableParent = Annotated[PhenotypeObservationSet, writable("PhenotypeObservationSet")]
+WritableParent = Annotated[Observation, writable("Observation")]
 
 
 class ImageType(StrEnum):
@@ -47,26 +51,37 @@ def image_type(data: bytes) -> ImageType | None:
     return next((kind for start, kind in _SIGNATURES.items() if data.startswith(start)), None)
 
 
-class ImageUpload(ImageInput):
-    """An image's description, sent as form fields alongside its file."""
+def _id_from_text(value: object) -> object:
+    """A form field is text, so an id in one is written in decimal digits."""
+    if isinstance(value, str) and value.isascii() and value.isdigit():
+        return int(value)
+    return value
+
+
+class ImageUpload(models.ImageInput):
+    """An image's description, sent as form fields alongside its file.
+
+    ``control_images`` is sent as a field for each image named.
+    """
 
     file: UploadFile
+    control_images: list[Annotated[RowId, BeforeValidator(_id_from_text)]] | None = None
 
 
 @router.post(
     "/observations/{observation_id}/images",
-    response_model=ImageRead,
+    response_model=models.Image,
     status_code=status.HTTP_201_CREATED,
 )
-async def upload_image(
+def upload_image(
     parent: WritableParent,
     upload: Annotated[ImageUpload, File()],
     identity: SignedIn,
     session: SessionDep,
     settings: SettingsDep,
     storage: StorageDep,
-) -> Image:
-    data = await upload.file.read()
+) -> models.Image:
+    data = upload.file.file.read()
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(
             status.HTTP_413_CONTENT_TOO_LARGE,
@@ -79,15 +94,15 @@ async def upload_image(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "The file is not a PNG, JPEG or TIFF image"
         )
 
-    body = ImageInput.model_validate(upload.model_dump(exclude={"file"}))
-    image = levels.create(session, "Image", body, parent=parent, by=identity)
-    storage.put(levels.image_key(image.id), data, kind)
-    return image
+    body = models.ImageInput.model_validate(upload.model_dump(exclude={"file"}))
+    return study_tree.upload(
+        session, body, StoredObject(data, kind), storage, parent=parent, by=identity
+    )
 
 
 @router.get("/images/{image_id}")
 def fetch_image(image: Readable, storage: StorageDep) -> Response:
-    key = levels.image_key(image.id)
+    key = study_tree.image_key(image.id)
     url = storage.url_for(key)
     if url:
         return RedirectResponse(url=url, status_code=status.HTTP_302_FOUND)
@@ -98,15 +113,43 @@ def fetch_image(image: Readable, storage: StorageDep) -> Response:
     return Response(content=stored.data, media_type=stored.content_type)
 
 
-@router.put("/images/{image_id}", response_model=ImageRead)
+@router.put("/images/{image_id}", response_model=models.Image)
 def replace_image(
-    image: Writable, body: ImageInput, identity: SignedIn, session: SessionDep
-) -> Image:
-    return levels.replace(session, "Image", image, body, by=identity)
+    image: Writable, body: models.ImageInput, identity: SignedIn, session: SessionDep
+) -> models.Image:
+    return study_tree.replace(session, "Image", image, body, by=identity, returning=models.Image)
 
 
-@router.delete("/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/images/{image_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": "Other images are paired with this one (`image_referenced`)."
+        }
+    },
+)
 def delete_image(
-    image: Writable, identity: SignedIn, session: SessionDep, storage: StorageDep
+    image: Writable,
+    identity: SignedIn,
+    session: SessionDep,
+    storage: StorageDep,
+    remove_references: Annotated[
+        bool, Query(description="Unpair the images shown beside this one, and delete it.")
+    ] = False,
 ) -> None:
-    levels.delete(session, "Image", image, storage, by=identity)
+    """Delete an image and its file.
+
+    An image others are shown beside is deleted only when the request says to
+    unpair them: whichever are paired with it by then, not those an earlier
+    refusal listed.
+    """
+    beside = paired_with(session, image)
+    if beside and not remove_references:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            {"code": "image_referenced", "referenced_by": [other.id for other in beside]},
+        )
+    for other in beside:
+        other.control_images.remove(image)
+    study_tree.delete(session, "Image", image, storage, by=identity)

@@ -9,7 +9,7 @@ export const CONCENTRATION_INFO =
 export const UPLOAD_INFO = "Each image must contain only one fish.";
 
 export const PHENOTYPE_INFO =
-  "The phenotype(s) reported here must be visible on the image(s) uploaded.";
+  "Where images are uploaded, the phenotype(s) reported here must be visible on them.";
 
 export const REGIMEN_INFO: Record<string, string> = {
   "Continuous exposure":

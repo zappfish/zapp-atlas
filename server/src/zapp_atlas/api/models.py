@@ -1,12 +1,13 @@
 """Hand-written request/response models for the group-scoped API.
 
-The generated ``pydantic_crud`` classes match the *data model*, not this API
+The generated ``schema.models`` classes match the *data model*, not this API
 boundary: they carry ``research_group`` (which these nested routes take from
-the path), and their Read side can't see the ``created_at``/``updated_at``
-columns that ``schema.constraints`` injects after generation. These models are
-shaped for the endpoints instead — path-derived ``research_group`` is never
-accepted in a body, and responses expose the audit timestamps. ``ResearchGroup`` itself reuses the generated
-``ResearchGroupInput``/``ResearchGroupRead`` (they fit as-is).
+the path), and they lack the ``created_at``/``updated_at`` columns that
+``schema.constraints`` injects after generation. These models are shaped for
+the endpoints instead — path-derived ``research_group`` is never accepted in a
+body, and responses expose the audit timestamps. ``ResearchGroup`` itself
+reuses the generated ``ResearchGroupInput`` and ``ResearchGroup`` (they fit
+as-is).
 
 A cabinet entry may carry a ``nickname`` (#113): what the group calls the
 chemical, and what it is listed under when picked. ``Nickname`` is the one
@@ -26,19 +27,25 @@ from pydantic import (
     BaseModel,
     BeforeValidator,
     ConfigDict,
+    Field,
+    PositiveInt,
     StringConstraints,
     computed_field,
+    create_model,
     field_validator,
 )
 from pydantic.json_schema import SkipJsonSchema
 
+from zapp_atlas.api.layout import SlotKind, layout
 from zapp_atlas.schema.meta import CLASSES
-from zapp_atlas.schema.pydantic_crud import (
+from zapp_atlas.schema.models import (
+    Experiment,
+    Fish,
     FishInput,
-    FishRead,
     ManufacturerEnum,
     ResearchGroupRoleEnum,
     SequenceAlterationTypeEnum,
+    Study,
     VehicleEnum,
 )
 from zapp_atlas.schema.view import value_for_meaning
@@ -162,7 +169,7 @@ class TankEntryIn(BaseModel):
 
 class TankEntryOut(_FromAttributes):
     id: int
-    fish: FishRead
+    fish: Fish
     nickname: str | None
     created_at: datetime | None
     updated_at: datetime | None
@@ -345,6 +352,30 @@ class ZfinStatusOut(BaseModel):
     counts: dict[str, int]
 
 
+def _alone(model: type[BaseModel], class_name: str) -> type[BaseModel]:
+    """A class's model without the resources beneath it."""
+    beneath = {s.name for s in layout().slots(class_name) if s.kind is SlotKind.RESOURCE}
+    fields = {
+        name: (field.annotation, field)
+        for name, field in model.model_fields.items()
+        if name not in beneath
+    }
+    return create_model(f"{class_name}Summary", __config__=model.model_config, **fields)
+
+
+# A study as it is listed: reading one does not load its experiments.
+StudySummary = _alone(Study, "Study")
+
+
+class ExperimentOut(Experiment):
+    """An experiment as its own routes return it. Within a study it is the
+    schema's ``Experiment``."""
+
+    edit_version: PositiveInt = Field(
+        description="How many saves have been made to the experiment, counting the first."
+    )
+
+
 class RevisionSummary(_FromAttributes):
     """One entry in a study's history: which save it was, who made it, and when."""
 
@@ -356,8 +387,8 @@ class RevisionSummary(_FromAttributes):
 class Revision(RevisionSummary):
     """A study as it stood after one save.
 
-    The document is returned as it was stored. It was a ``StudyRead`` when it
-    was written, and may not match today's if the schema has changed since.
+    The document is returned as it was stored. It was a ``Study`` when it was
+    written, and may not match today's if the schema has changed since.
     """
 
     document: dict[str, object]

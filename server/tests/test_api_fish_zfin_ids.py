@@ -6,7 +6,7 @@ registered heterozygous on AB as ZDB-GENO-160602-1 / ZDB-FISH-160602-1.
 
 import pytest
 from fastapi.testclient import TestClient
-from support import study_fields
+from support import add_experiment, only_group, study_fields
 
 AB = {"background_zfin_id": "ZFIN:ZDB-GENO-960809-7", "background_name": "AB"}
 FH111 = {
@@ -23,7 +23,7 @@ def _tank_fish(client: TestClient, group: int, fish: dict) -> dict:
 
 
 def test_a_registered_description_gets_its_ids(client: TestClient, group: int) -> None:
-    fish = _tank_fish(client, group, {**AB, "allele": [FH111]})
+    fish = _tank_fish(client, group, {**AB, "alleles": [FH111]})
     assert fish["genotype_zfin_id"] == "ZFIN:ZDB-GENO-160602-1"
     assert fish["fish_zfin_id"] == "ZFIN:ZDB-FISH-160602-1"
 
@@ -35,7 +35,7 @@ def test_a_wild_type_line_is_its_own_genotype(client: TestClient, group: int) ->
 
 
 def test_an_unregistered_description_gets_none(client: TestClient, group: int) -> None:
-    fish = _tank_fish(client, group, {**AB, "allele": [{**FH111, "zygosity": "complex"}]})
+    fish = _tank_fish(client, group, {**AB, "alleles": [{**FH111, "zygosity": "complex"}]})
     assert (fish["genotype_zfin_id"], fish["fish_zfin_id"]) == (None, None)
 
 
@@ -45,7 +45,7 @@ def test_an_allele_zfin_does_not_have_leaves_the_fish_unmatched(
     # Matching what is left would name wild-type AB, or the fh111 line.
     novel = {"allele_symbol": "unc101", "zygosity": "homozygous"}
     for alleles in ([novel], [FH111, novel]):
-        fish = _tank_fish(client, group, {**AB, "allele": alleles})
+        fish = _tank_fish(client, group, {**AB, "alleles": alleles})
         assert (fish["genotype_zfin_id"], fish["fish_zfin_id"]) == (None, None)
 
 
@@ -57,17 +57,16 @@ def test_the_ids_cannot_be_sent(client: TestClient, group: int) -> None:
     assert res.status_code == 422
 
 
-def test_an_experiment_fish_is_matched_and_rematched(client: TestClient, group: int) -> None:
+def test_a_treatment_groups_fish_is_matched(client: TestClient, group: int) -> None:
     study = client.post(
         "/api/studies", json={**study_fields(group), "nickname": "fh111 study"}
     ).json()
-    experiment = client.post(
-        f"/api/studies/{study['id']}/experiments", json={"fish": {**AB, "allele": [FH111]}}
-    ).json()
-    assert experiment["fish"]["fish_zfin_id"] == "ZFIN:ZDB-FISH-160602-1"
 
-    replaced = client.put(f"/api/experiments/{experiment['id']}", json={"fish": AB}).json()
-    assert replaced["fish"]["fish_zfin_id"] == "ZFIN:ZDB-FISH-150901-27842"
+    mutant = add_experiment(client, study["id"], fish={**AB, "alleles": [FH111]}).json()
+    assert only_group(mutant)["fish"]["fish_zfin_id"] == "ZFIN:ZDB-FISH-160602-1"
+
+    wild_type = add_experiment(client, study["id"], fish=AB).json()
+    assert only_group(wild_type)["fish"]["fish_zfin_id"] == "ZFIN:ZDB-FISH-150901-27842"
 
 
 # -- the names beside the ids ------------------------------------------------
@@ -77,7 +76,7 @@ def test_a_part_named_by_id_takes_zfins_name_for_it(client: TestClient, group: i
     described = {
         "background_zfin_id": AB["background_zfin_id"],
         "background_name": "Tuebingen",
-        "allele": [
+        "alleles": [
             {
                 "allele_zfin_id": "ZFIN:ZDB-ALT-980203-1091",
                 "allele_symbol": "something else",
@@ -97,7 +96,7 @@ def test_a_part_named_by_id_takes_zfins_name_for_it(client: TestClient, group: i
     fish = _tank_fish(client, group, described)
 
     assert fish["background_name"] == "AB"
-    mutant, transgenic = fish["allele"]
+    mutant, transgenic = fish["alleles"]
     assert mutant["allele_symbol"] == "ti282a"
     assert mutant["alteration_type"] == "point_mutation"
     assert mutant["affected_gene_symbol"] == "fgf8a"
@@ -112,11 +111,11 @@ def test_a_part_named_by_id_takes_zfins_name_for_it(client: TestClient, group: i
         {"background_zfin_id": "ZFIN:ZDB-GENO-000000-0"},
         # A genotype ZFIN has, which is not one of its wild-type lines.
         {"background_zfin_id": "ZFIN:ZDB-GENO-160602-1"},
-        {"allele": [{**FH111, "allele_zfin_id": "ZFIN:ZDB-ALT-000000-0"}]},
-        {"allele": [{**FH111, "affected_gene_zfin_id": "ZFIN:ZDB-GENE-000000-0"}]},
-        {"allele": [{**FH111, "construct_zfin_id": "ZFIN:ZDB-TGCONSTRCT-000000-0"}]},
+        {"alleles": [{**FH111, "allele_zfin_id": "ZFIN:ZDB-ALT-000000-0"}]},
+        {"alleles": [{**FH111, "affected_gene_zfin_id": "ZFIN:ZDB-GENE-000000-0"}]},
+        {"alleles": [{**FH111, "construct_zfin_id": "ZFIN:ZDB-TGCONSTRCT-000000-0"}]},
         {
-            "transient_reagent": [
+            "transient_reagents": [
                 {"reagent_zfin_id": "ZFIN:ZDB-MRPHLNO-000000-0", "reagent_symbol": "MO1-none"}
             ]
         },
@@ -134,7 +133,7 @@ def test_a_part_described_without_an_id_keeps_its_name(client: TestClient, group
         "affected_gene_symbol": "a gene of our own",
         "zygosity": "homozygous",
     }
-    [allele] = _tank_fish(client, group, {"allele": [novel]})["allele"]
+    [allele] = _tank_fish(client, group, {"alleles": [novel]})["alleles"]
     assert (allele["allele_symbol"], allele["affected_gene_symbol"]) == (
         "unc101",
         "a gene of our own",

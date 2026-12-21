@@ -2,7 +2,7 @@
 
 from request_examples import CLIENT_COPY, request_examples, request_examples_document
 
-from zapp_atlas.api.layout import LEVELS
+from zapp_atlas.api.layout import RESOURCES
 
 
 def test_the_clients_copy_of_the_request_examples_is_current() -> None:
@@ -16,10 +16,10 @@ def test_the_clients_copy_of_the_request_examples_is_current() -> None:
     )
 
 
-def test_every_level_has_an_example_the_server_accepts() -> None:
-    """The client is only held to the accepted examples, so each level needs some."""
-    accepted = {example["level"] for example in request_examples() if example["accepted"]}
-    assert accepted == set(LEVELS)
+def test_every_resource_has_an_example_the_server_accepts() -> None:
+    """The client is only held to the accepted examples, so each resource needs some."""
+    accepted = {example["resource"] for example in request_examples() if example["accepted"]}
+    assert accepted == set(RESOURCES)
 
 
 def test_some_examples_are_rejected() -> None:

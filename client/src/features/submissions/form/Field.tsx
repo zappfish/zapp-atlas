@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { get, useFormState } from "react-hook-form";
+import { useFormState } from "react-hook-form";
 import {
   FieldBox,
   FieldError,
@@ -9,6 +9,7 @@ import {
   FieldValueLabel,
   RequiredMark,
 } from "@/styles/elements";
+import { messageUnder } from "./fold";
 import InfoTip from "./InfoTip";
 
 /** Spread onto the control while it has an error. */
@@ -38,7 +39,7 @@ const Field = ({
   hint?: string;
   /** Rendered in an InfoTip beside the label. */
   info?: ReactNode;
-  /** The validated value, whose error shows under the control. */
+  /** The validated value, whose error shows under the control, as does any part's. */
   name?: string;
   /** A problem the control found itself, before it had a value to validate. */
   error?: string;
@@ -57,7 +58,7 @@ const Field = ({
   const errorId = `${id}-error`;
   const { errors } = useFormState({ name });
   const message: string | undefined =
-    error ?? (name ? get(errors, name)?.message : undefined);
+    error ?? (name ? messageUnder(errors, name) : undefined);
   const errorProps: ErrorProps = message
     ? { "aria-invalid": true, "aria-describedby": errorId }
     : {};

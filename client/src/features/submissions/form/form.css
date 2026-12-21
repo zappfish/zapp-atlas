@@ -242,6 +242,8 @@
 .form-section__toggle:hover { color: var(--teal); }
 
 .form-section__body { padding: 0 var(--s3) var(--s3); }
+/* What a section is for, above its cards. */
+.form-section__body > .dash-empty__text { margin: 0 0 var(--s3); }
 
 /* Taken from the sign-in, so it sits apart from what is filled in. */
 .annotator {
@@ -582,6 +584,10 @@ select.field__input {
   padding-bottom: var(--s3);
   border-bottom: 1px solid var(--entry-rule);
 }
+.form-entry__list > .substance,
+.field-grid + .form-entry__list,
+.field-grid + .form-entry { margin-top: var(--s3); }
+.form-entry__list > .substance { margin-bottom: var(--s3); }
 
 /* A card's own save, under its fields. */
 .form-entry__actions {
@@ -770,7 +776,8 @@ select.field__input {
    neither the rule nor the space. */
 .form-add--inline {
   justify-content: flex-start;
-  margin-top: var(--s2);
+  gap: var(--s2);
+  margin: var(--s2) 0 var(--s3);
   padding-top: 0;
   border-top: 0;
 }

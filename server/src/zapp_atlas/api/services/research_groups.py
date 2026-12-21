@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from zapp_atlas.api.authz import orcid_curie
 from zapp_atlas.api.persistence import commit_or_conflict
 from zapp_atlas.auth.models import OrcidIdentity
-from zapp_atlas.schema.pydantic_crud import ResearchGroupRoleEnum
+from zapp_atlas.schema.models import ResearchGroupRoleEnum
 from zapp_atlas.schema.sqla import ResearchGroup, ResearchGroupMember
 
 LAST_ADMIN_DETAIL = (
@@ -54,7 +54,6 @@ def create_group(session: Session, name: str, creator: OrcidIdentity) -> Researc
         )
     )
     commit_or_conflict(session, "Could not create research group")
-    session.refresh(group)
     return group
 
 
@@ -99,7 +98,6 @@ def add_member(
     )
     session.add(membership)
     commit_or_conflict(session, "That ORCID is already a member of this group")
-    session.refresh(membership)
     return membership
 
 
@@ -134,7 +132,6 @@ def update_member(
     for name, value in changes.items():
         setattr(membership, name, value)
     commit_or_conflict(session, "Could not update this membership")
-    session.refresh(membership)
     return membership
 
 

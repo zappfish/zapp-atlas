@@ -6,8 +6,6 @@ the group's nickname for it, which is unique within the group: a reused one
 is a 409. ``research_group`` is always path-derived.
 """
 
-from __future__ import annotations
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -22,6 +20,7 @@ from zapp_atlas.api.services.fish_tank import (
     get_entry,
     list_entries,
 )
+from zapp_atlas.schema.sqla import FishTankEntry
 
 router = APIRouter(
     prefix="/research-groups/{group_id}/fish-tank",
@@ -40,9 +39,8 @@ def list_tank_endpoint(
     _: GroupMember,
     limit: int = 50,
     offset: int = 0,
-) -> list[TankEntryOut]:
-    rows = list_entries(session, group_id, limit=limit, offset=offset)
-    return [TankEntryOut.model_validate(r) for r in rows]
+) -> list[FishTankEntry]:
+    return list_entries(session, group_id, limit=limit, offset=offset)
 
 
 @router.post("", response_model=TankEntryOut, status_code=status.HTTP_201_CREATED)
@@ -51,9 +49,8 @@ def add_tank_endpoint(
     payload: TankEntryIn,
     session: SessionDep,
     _: GroupMember,
-) -> TankEntryOut:
-    entry = add_entry(session, group_id, payload)
-    return TankEntryOut.model_validate(entry)
+) -> FishTankEntry:
+    return add_entry(session, group_id, payload)
 
 
 @router.get("/{entry_id}", response_model=TankEntryOut)
@@ -62,11 +59,11 @@ def get_tank_endpoint(
     entry_id: int,
     session: SessionDep,
     _: GroupMember,
-) -> TankEntryOut:
+) -> FishTankEntry:
     entry = get_entry(session, group_id, entry_id)
     if entry is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=_NOT_FOUND)
-    return TankEntryOut.model_validate(entry)
+    return entry
 
 
 @router.delete("/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)

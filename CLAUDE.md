@@ -41,7 +41,7 @@ files carry a `DO NOT EDIT` header.
 `schema/` is a uv project of its own, holding the YAML and the generators
 (`zapp_schema`). LinkML is its dependency, not the server's: the server reads
 only what is generated. Two generators import the server (`meta_gen` its
-`schema.metamodel` types, `crud_pydanticgen` its API layout), so `schema/`
+`schema.metamodel` types, `models_gen` its API layout), so `schema/`
 installs it as a path dependency.
 
 Two things about that codegen are easy to get wrong:
@@ -73,28 +73,27 @@ Two things about that codegen are easy to get wrong:
   ignores; `zapp_schema/json_schema_post.py` hoists those so the client enforces
   them.
 
-**A schema change is not finished until the deployed database can take it.**
-`create_all` adds missing tables but never alters an existing one, and the
-deployed app keeps its database on a persistent disk — so renaming or adding a
-column leaves production asking for columns its file does not have, and every
-query on that table fails. `db/migrate.py` runs from `init_db` and closes the
-gap: new optional columns are added generically, and anything else (a value
-rename, data moved between columns) needs its own idempotent step there. It is
-deliberately not a migration framework; if these start accumulating, that is
-the signal to adopt Alembic instead of extending it.
+**There are no database migrations yet.** `init_db` creates the tables the
+models declare and never alters one that exists, so after a schema change a
+database made before it no longer matches: delete the dev database
+(`server/src/zapp_atlas/db/data/`) and let it be recreated. Nothing is deployed
+with data to keep. Once something is, a schema change is not finished until
+that database can take it, and that is the time to adopt Alembic.
 
 **Hand-written API code names generated classes and never lists their
-fields.** The study tree is saved one level at a time (study, experiment,
-exposure event, observation, image). `api/layout.py` names the levels, and
-what each one owns is read from the schema, so a slot added to the YAML is
-accepted, stored and returned with no Python edit. If you find yourself
-copying slot names into a router or service, change the generic code in
-`api/tree.py` instead. A new class has to be placed in `api/layout.py`, or
+fields.** Three classes of the study tree are saved through routes of their
+own: a study, an experiment with everything it owns (treatment groups, their
+exposure events and observations), and an image. `api/layout.py` names those
+resources, and what each one owns is read from the schema, so a slot added to
+the YAML is accepted, stored and returned with no Python edit. If you find
+yourself copying slot names into a router or service, change the generic code
+in `api/tree.py` instead. A new class has to be placed in `api/layout.py`, or
 `tests/test_api_layout.py` fails.
 
-**Routes take the row they work on from `api/resources.py`.** `readable(...)`
-and `writable(...)` load it and apply the access rules: writes need a member
-of the study's research group, and a draft study is hidden from everyone else.
+**Routes take the row they work on from `api/resources.py`.** `readable(...)`,
+`writable(...)` and `private(...)` load it and apply the access rules: writes
+need a member of the study's research group, a draft study is hidden from
+everyone else, and a study's history is its group's alone.
 A route that fetches its own row skips those checks. Tests fail on a write
 route that does not require sign-in and on a route that bypasses the loader.
 
@@ -167,13 +166,13 @@ Start from `client/src/schema/README.md`, and read ARCHITECTURE.md, "The
 editing pages". The things that are easy to get wrong:
 
 - **A form's values are the request body.** Fields are registered under the
-  schema's slot names (`stressor.0.chemical_id`), so `toBody` makes the body,
+  schema's slot names (`treatment_groups.0.fish`), so `toBody` makes the body,
   `bodyResolver` checks it against the schema, and a refusal from the server
   lands on the field it names. Do not give a form a shape of its own and
   translate it.
 - **A control that holds more than the schema stores keeps the rest to
-  itself.** A stage is typed as a time and stored as a ZFS stage; a quantity
-  is a number and a unit. `StageField` and `useQuantity` hold what was typed
+  itself.** A quantity is a number and a unit, and an age also fills in the
+  ZFS stage it falls in. `AgeField` and `useQuantity` hold what was typed
   in component state and give the form only the schema's value. Text they
   cannot read is given as typed, so the schema refuses it and the save stops;
   given as nothing, it would be saved over the stored value. `toBody` throws
@@ -182,10 +181,17 @@ editing pages". The things that are easy to get wrong:
   the `hidden` attribute). Unmounting it drops the values of fields
   registered with `shouldUnregister`, and the next save clears them on the
   server.
-- **A card saves what its level owns.** An experiment's page saves the
-  experiment; each exposure event, observation and image beneath it is a card
-  that saves on its own. Nothing sends two levels in one request, and a card
-  for the level beneath appears once its parent is saved.
+- **An experiment is saved whole.** Its page is one form, and its treatment
+  groups, exposure events and observations are cards of that form with no save
+  of their own. Only an image saves by itself, beneath a saved observation.
+  A row left out of a save is deleted, so `toBody` keeps the ids and rows the
+  form was given.
+- **A save does not reset the form, and neither does a read.** `reset` remounts
+  every card. `givenBySave` writes the new ids in place, and the form keeps
+  the version it was opened from, which is what a save replaces.
+- **Lists of cards go through `useRows`, and values through `useWatch`.**
+  `useFieldArray`'s own keys change when a row above is removed. `watch()`
+  renders the whole page at every keystroke.
 - **A term is sent by its id.** The server checks it against the reference
   bundle and supplies its label (`api/terms.py`); a slot says which ontology
   it draws from with `id_prefixes` in the schema. Tests name only the terms
@@ -220,8 +226,10 @@ plain controls and has not been designed yet (see ARCHITECTURE.md,
 "Reference data for the fish picker"). Every `/api` write
 requires a signed-in caller, and the study tree can be written only by members
 of the study's research group. In the client, a study's page edits its own
-fields and lists its experiments, and an experiment's page saves the fish,
-rearing and controls. Beneath those, each exposure event, each observation of
-it and each image of an observation saves on its own. A study starts private
+fields and lists its experiments, and an experiment's page saves the
+experiment with its treatment groups, exposure events and observations in one
+request. Each image of an observation saves on its own. Pairing an image with
+control images and copying a treatment group are in the API or wanted, and not
+on the page yet. A study starts private
 (`status: draft`, visible to its research group only) and is made public, or
 private again, from its page.

@@ -13,8 +13,11 @@ import {
   NavProgressTrack,
   NavStep,
 } from "@/styles/elements";
+import { useWatch } from "react-hook-form";
+import type { Values } from "./draft";
 import StatusDot from "./StatusDot";
 import { SECTIONS, type SectionSlug, type SectionStatus } from "./sections";
+import { sectionStatuses } from "./status";
 
 const NavItem = ({
   slug,
@@ -59,16 +62,17 @@ const NavItem = ({
  * reads across sections while filling them.
  */
 const FormNav = ({
-  statuses,
-  complete,
   active,
   onJump,
 }: {
-  statuses: Record<SectionSlug, SectionStatus>;
-  complete: number;
   active: SectionSlug;
   onJump: (slug: SectionSlug) => void;
 }) => {
+  // Watched, so a dot answers to what has been entered rather than to a save.
+  const statuses = useWatch<Values, Values, Record<SectionSlug, SectionStatus>>({
+    compute: sectionStatuses,
+  });
+  const complete = SECTIONS.filter(({ slug }) => statuses[slug] === "complete").length;
   const percent = Math.round((complete / SECTIONS.length) * 100);
 
   return (

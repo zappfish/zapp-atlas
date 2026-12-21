@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { ApiError } from "@/api/client";
 import {
   useDeleteExperiment,
   useDeleteStudy,
   useGroupDashboard,
+  useLookAtExperiment,
   useReplaceStudy,
   useStudy,
 } from "@/api/hooks";
@@ -13,21 +15,27 @@ import RecordDetail from "@/components/RecordDetail";
 import RecordSection, { type Row } from "@/components/RecordSection";
 import RowMenu, { RowMenuItem } from "@/components/RowMenu";
 import { PencilIcon, TrashIcon } from "@/components/icons";
-import { describeFish } from "@/fish";
 import { RowActions } from "@/styles/elements";
 import EditStudyForm from "./EditStudyForm";
 import { ownFields } from "./studyFields";
 
-/** An experiment goes by its fish, with how many groups of them it treated. */
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/** An experiment goes by its name, or by its place in the study. */
 const toRows = (experiments: Experiment[]): Row[] =>
-  experiments.map((experiment, i) => {
-    const groups = experiment.exposure_event?.length ?? 0;
-    return {
-      id: experiment.id,
-      label: experiment.fish ? describeFish(experiment.fish) : `Experiment ${i + 1}`,
-      sublabel: `${groups} exposure event${groups === 1 ? "" : "s"}`,
-    };
-  });
+  experiments.map((experiment, i) => ({
+    id: experiment.id,
+    label: experiment.name ?? `Experiment ${i + 1}`,
+    sublabel: count(experiment.treatment_groups?.length ?? 0, "treatment group"),
+  }));
+
+/** What goes with an experiment that is removed. */
+const contents = (experiment: Experiment) => {
+  const groups = experiment.treatment_groups ?? [];
+  const observations = groups.flatMap((group) => group.observations ?? []);
+  const images = observations.flatMap((observation) => observation.images ?? []);
+  return `${count(groups.length, "treatment group")}, ${count(observations.length, "observation")} and ${count(images.length, "image")}`;
+};
 
 /** The study's experiments. One is opened to change it, or to add to it. */
 const Experiments = ({
@@ -41,6 +49,11 @@ const Experiments = ({
 }) => {
   const [removing, setRemoving] = useState<Row | null>(null);
   const deleteExperiment = useDeleteExperiment(studyId);
+  // The experiment as it stood when its removal was asked about. It is
+  // removed as of that version, so one saved since is not removed unseen.
+  const look = useLookAtExperiment();
+  const isStale =
+    deleteExperiment.error instanceof ApiError && deleteExperiment.error.status === 412;
   const navigate = useNavigate();
   const here = `/research-groups/${groupId}/studies/${studyId}/experiments`;
   const rows = toRows(experiments);
@@ -58,7 +71,7 @@ const Experiments = ({
         title="Experiments"
         rows={rows}
         emptyTitle="No experiments yet"
-        emptyText="Add an experiment to describe the fish and what they were exposed to."
+        emptyText="Add an experiment to describe the fish, what they were exposed to and what was seen."
         emptyAction={addLink}
         // With rows, the link moves up beside the title, as on the group's page.
         actions={rows.length > 0 ? addLink : undefined}
@@ -73,7 +86,10 @@ const Experiments = ({
               icon={<TrashIcon />}
               label="Remove"
               danger
-              onClick={() => setRemoving(row)}
+              onClick={() => {
+                setRemoving(row);
+                look.mutate(row.id);
+              }}
             />
           </RowMenu>
         )}
@@ -82,17 +98,37 @@ const Experiments = ({
       <ConfirmDialog
         open={removing !== null}
         title="Remove experiment"
-        message={`Remove ${removing?.label ?? "this experiment"}, with its exposure events and observations?`}
+        message={
+          look.data
+            ? `Remove ${removing?.label ?? "this experiment"}, with its ${contents(look.data)}? Image files are deleted too.`
+            : `Remove ${removing?.label ?? "this experiment"}?`
+        }
         isPending={deleteExperiment.isPending}
-        error={deleteExperiment.error?.message}
+        isReady={look.data !== undefined}
+        error={
+          look.error?.message ??
+          (isStale
+            ? "It has been saved since you opened this. This is what it holds now."
+            : deleteExperiment.error?.message)
+        }
         onConfirm={() =>
-          removing &&
-          deleteExperiment.mutate(removing.id, {
-            onSuccess: () => setRemoving(null),
-          })
+          look.data &&
+          deleteExperiment.mutate(
+            { id: look.data.id, version: look.data.edit_version },
+            {
+              onSuccess: () => setRemoving(null),
+              // Asked again, of the experiment as it is now.
+              onError: (error) => {
+                if (error instanceof ApiError && error.status === 412) {
+                  look.mutate(look.data.id);
+                }
+              },
+            },
+          )
         }
         onClose={() => {
           deleteExperiment.reset();
+          look.reset();
           setRemoving(null);
         }}
       />
@@ -152,13 +188,13 @@ const StudyDetail = ({
                   ? [{ label: "Description", value: data.description }]
                   : []),
                 ...(data.lab ? [{ label: "ZFIN lab", value: data.lab, mono: true }] : []),
-                ...(data.annotator?.length
+                ...(data.annotators?.length
                   ? [
                       {
                         label: "Entered by",
                         // A member's name where the group has it, and the
                         // ORCID that was recorded otherwise.
-                        value: data.annotator
+                        value: data.annotators
                           .map(
                             (orcid) =>
                               members.find((each) => each.member === orcid)
@@ -207,7 +243,7 @@ const StudyDetail = ({
         <Experiments
           groupId={groupId}
           studyId={studyId}
-          experiments={data.experiment ?? []}
+          experiments={data.experiments ?? []}
         />
       )}
 
@@ -250,7 +286,7 @@ const StudyDetail = ({
       <ConfirmDialog
         open={removing}
         title="Remove study"
-        message={`Remove ${name ?? "this study"} from this group?`}
+        message={`Remove ${name ?? "this study"}, with its experiments, observations and images?`}
         isPending={deleteStudy.isPending}
         error={deleteStudy.error?.message}
         onConfirm={confirmRemove}

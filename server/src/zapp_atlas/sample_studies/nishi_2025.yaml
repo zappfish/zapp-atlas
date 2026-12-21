@@ -1,0 +1,33 @@
+# Nishi et al. 2025, "Effects of Bisphenol A and Retinoic Acid Exposure on
+# Neuron and Brain Formation." Bisphenol A potentiates the hindbrain and
+# craniofacial defects retinoic acid induces; AB embryos given both.
+publication: PMID:40359302
+status: published
+experiments:
+  - treatment_groups:
+      - fish:
+          background_zfin_id: ZFIN:ZDB-GENO-960809-7
+        standard_rearing_condition: true
+        exposures:
+          - route: aquatic_environment
+            exposure_start_stage: ZFS:0000013
+            exposure_end_stage: ZFS:0000035
+            exposure_type:
+              term_uri: ECTO:9000057
+            comment: BPA + retinoic acid co-exposure; RA potentiation observed.
+            stressors:
+              - chemical_id: CHEBI:33216
+                cas_id: 80-05-7
+                synonyms: [bisphenol A]
+                concentration: {numeric_value: 10, unit: µM}
+              - chemical_id: CHEBI:15367
+                cas_id: 302-79-4
+                synonyms: [all-trans-retinoic acid]
+                concentration: {numeric_value: 0.1, unit: µM}
+        observations:
+          - stage: ZFS:0000044
+            phenotypes:
+              - phenotype_term_id:
+                  term_uri: ZP:0001609
+                severity: moderate
+                prevalence: 48

@@ -12,33 +12,35 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic_core import to_jsonable_python
 from sqlalchemy import Engine
+from sqlalchemy.exc import OperationalError
 
 from zapp_atlas.api.deps import AppState
 from zapp_atlas.api.errors import SchemaRuleViolation
 from zapp_atlas.api.routers.cabinet import router as cabinet_router
 from zapp_atlas.api.routers.chemicals import router as chemicals_router
+from zapp_atlas.api.routers.experiments import VERSION_HEADER, VERSION_REQUIRED
 from zapp_atlas.api.routers.experiments import router as experiments_router
-from zapp_atlas.api.routers.exposures import router as exposures_router
 from zapp_atlas.api.routers.fish_tank import router as fish_tank_router
 from zapp_atlas.api.routers.images import router as images_router
-from zapp_atlas.api.routers.observations import router as observations_router
 from zapp_atlas.api.routers.research_groups import router as research_groups_router
 from zapp_atlas.api.routers.studies import router as studies_router
 from zapp_atlas.api.routers.zfin import router as zfin_router
 from zapp_atlas.api.routers.zfin import zfin_unavailable_handler
 from zapp_atlas.api.terms import ReferenceDataMissing
 from zapp_atlas.auth.router import router as auth_router
-from zapp_atlas.db import get_session_factory, init_db
+from zapp_atlas.db import get_session_factory, init_db, is_busy
 from zapp_atlas.extdata import make_extdata_router
 from zapp_atlas.html.client_router import make_client_router
 from zapp_atlas.html.router import router as html_router
-from zapp_atlas.labels import Labels
+from zapp_atlas.reference import open_reference_data
 from zapp_atlas.seed import seed
 from zapp_atlas.settings import AppSettings
-from zapp_atlas.zfin import Zfin, ZfinUnavailable
+from zapp_atlas.zfin import ZfinUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -55,8 +57,6 @@ api = APIRouter(prefix="/api")
 for router in (
     studies_router,
     experiments_router,
-    exposures_router,
-    observations_router,
     images_router,
     research_groups_router,
     cabinet_router,
@@ -71,17 +71,18 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
         init_db(engine)
-        session_factory = get_session_factory(engine)
+        reference = open_reference_data(settings.extdata_dir)
+        write_session_factory = get_session_factory(engine, reference, writes=True)
         if not settings.skip_seed:
-            with session_factory() as session:
+            with write_session_factory() as session:
                 seed(session)
         # Each request is given a copy of this as `request.state`; nothing is
         # kept on the app itself.
         yield {
             "settings": settings,
-            "session_factory": session_factory,
-            "labels": Labels(settings.extdata_dir / "labels.db"),
-            "zfin": Zfin(settings.extdata_dir / "zfin.db"),
+            "session_factory": get_session_factory(engine, reference),
+            "write_session_factory": write_session_factory,
+            **reference,
         }
 
     app = FastAPI(
@@ -90,14 +91,32 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
         lifespan=lifespan,
     )
 
+    @app.exception_handler(RequestValidationError)
+    def _invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+        if any(
+            error["type"] == "missing" and error["loc"] == ("header", VERSION_HEADER)
+            for error in exc.errors()
+        ):
+            return JSONResponse(
+                status_code=status.HTTP_428_PRECONDITION_REQUIRED,
+                content={"detail": VERSION_REQUIRED},
+            )
+        # As FastAPI answers, except for an infinity in what was sent. A number
+        # too large to hold is read as one, and JSON cannot carry it back, so
+        # it goes back as null.
+        detail = to_jsonable_python(exc.errors(), inf_nan_mode="null", fallback=str)
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content={"detail": detail}
+        )
+
     @app.exception_handler(SchemaRuleViolation)
     def _schema_rule_violation(request: Request, exc: SchemaRuleViolation) -> JSONResponse:
         # A rule the schema declares but the generated validators cannot check.
         # It is a bad request, not a server fault, so answer like FastAPI's own
         # validation errors rather than letting it escape as a 500.
+        error = {"type": "schema_rule", "loc": ["body", *exc.loc], "msg": str(exc)}
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            content={"detail": [{"type": "schema_rule", "msg": str(exc)}]},
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content={"detail": [error]}
         )
 
     app.add_exception_handler(ZfinUnavailable, zfin_unavailable_handler)
@@ -108,6 +127,18 @@ def create_app(settings: AppSettings, engine: Engine) -> FastAPI:
         # against, and will not store one unchecked.
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content={"detail": str(exc)}
+        )
+
+    @app.exception_handler(OperationalError)
+    def _database_busy(request: Request, exc: OperationalError) -> JSONResponse:
+        # Another request held the database for longer than this one would
+        # wait. Nothing of this one was stored, and it can be sent again.
+        if not is_busy(exc):
+            raise exc
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": {"code": "database_busy"}},
+            headers={"Retry-After": "1"},
         )
 
     @app.get("/health")

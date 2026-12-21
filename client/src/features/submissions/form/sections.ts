@@ -1,16 +1,15 @@
 /** The experiment page's sections, in the order they are filled. */
 export const SECTIONS = [
-  { slug: "fish", label: "Fish Information" },
   { slug: "experiment", label: "Experiment Information" },
-  { slug: "control", label: "Control" },
-  { slug: "exposures", label: "Exposure Events" },
+  { slug: "groups", label: "Treatment Groups" },
+  { slug: "controls", label: "Controls" },
 ] as const;
 
 export type SectionSlug = (typeof SECTIONS)[number]["slug"];
 
 /**
- * Where a section stands. Derived from its fields once they exist; the rail
- * and the section headers read it, and nothing else decides it.
+ * Where a section stands. Derived from its fields; the rail reads it, and
+ * nothing else decides it. It is a guide: none of them stops a save.
  */
 export type SectionStatus =
   | "not-started"

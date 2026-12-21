@@ -60,7 +60,7 @@ server/src/zapp_atlas/
 ├── settings.py        AppSettings (pydantic-settings, ZAPP_ env prefix, .env)
 ├── html/              Server-rendered HTML: every document the app returns
 │   ├── router.py      GET / , /login , /partials/hello (Jinja2)
-│   ├── atlas.py       the home page's records: published observation sets
+│   ├── atlas.py       the home page's records: published observations
 │   ├── client_router.py  the React client's paths — its host document
 │   ├── templating.py  the shared Jinja2 environment (all HTML renders here)
 │   ├── vite.py        resolves the client's JS/CSS (dev server or manifest)
@@ -73,19 +73,21 @@ server/src/zapp_atlas/
 │   └── models.py      OrcidIdentity (SQLAlchemy)
 ├── api/               Read-write JSON API (mounted under /api)
 │   ├── deps.py        get_session / get_app_settings dependencies
-│   ├── layout.py      which classes the API saves as a unit (the "levels")
-│   ├── tree.py        stores any level from its request body, using layout
+│   ├── layout.py      which classes the API saves through routes of their
+│   │                  own (the "resources"), and what holds what
+│   ├── tree.py        stores any resource from its request body, using layout
 │   ├── resources.py   loads the row a path names and checks who may use it
 │   ├── authz.py       research-group membership checks
-│   ├── models.py      hand-written request/response models (groups, history)
+│   ├── models.py      hand-written request/response models (groups, history,
+│   │                  a study's listing, an experiment's own response)
 │   ├── openapi.py     writes the OpenAPI document the client's types come from
-│   ├── routers/       studies, experiments, exposures, observations, images,
-│   │                  research groups, cabinet, fish tank, chemicals
-│   │                  (read-only lookups for the chemical picker), and
-│   │                  zfin (read-only lookups for the fish picker)
-│   └── services/      levels.py (create, replace and delete any level, and
-│                      store the revision), plus one module per standalone
-│                      resource
+│   ├── routers/       studies, experiments, images, research groups, cabinet,
+│   │                  fish tank, chemicals (read-only lookups for the
+│   │                  chemical picker), and zfin (read-only lookups for the
+│   │                  fish picker)
+│   └── services/      study_tree.py (create, replace and delete any resource of
+│                      the study tree, and store the revision), plus one
+│                      module per standalone resource
 ├── chem/              NodeNorm client + the ChEBI lookup cache
 │                      (read side, and the offline tools that build it)
 ├── db/                Persistence
@@ -95,7 +97,11 @@ server/src/zapp_atlas/
 │   ├── image_storage.py  local-dir or S3-compatible image storage
 │   └── data/          SQLite db + uploads (gitignored)
 ├── schema/            LinkML schema + generated models (see below)
-└── seed.py            example data for the dev database
+├── reference.py       the term labels and ZFIN records a save is checked
+│                      against, as every session carries them
+├── sample_studies/    three published studies, as YAML documents
+└── seed.py            the dev group and the sample studies, for the dev
+                       database
 ```
 
 ### Request surfaces (routing map)
@@ -110,8 +116,8 @@ server/src/zapp_atlas/
 | `GET /assets/*` | `StaticFiles` | the client's built JS/CSS |
 | `/auth/orcid/*`, `GET /registered` | `auth` router | ORCID OAuth + status |
 | `POST /auth/dev/login` | `auth` router | dev-only fake sign-in (see below) |
-| `/api/{studies,experiments,exposures,observations,images}` | `api` routers | the study tree, one resource per level (see below) |
-| `/api/studies/{id}/revisions` | `api` studies router | a study's history |
+| `/api/{studies,experiments,images}` | `api` routers | the study tree's three resources (see below) |
+| `/api/studies/{id}/revisions` | `api` studies router | a study's history, for its research group |
 | `/api/research-groups/…` | `api` routers | groups, members, chemical cabinet, fish tank |
 | `/api/chemicals/{autocomplete,normalize,vehicle-info}` | `api` chemicals router | read-only chemical lookups (NodeNorm + ChEBI cache) |
 | `GET /api/zfin/{stages,wildtypes,status}`, `GET /api/zfin/alleles?q=`, `GET /api/zfin/{alleles,genotypes,fish}/{id}` | `api` zfin router | read-only ZFIN lookups from the bundle's `zfin.db` (503 without it) |
@@ -129,43 +135,107 @@ If the client is neither built nor pointed at a dev server, its pages return a
 503 page explaining how to start it — a missing build is a setup problem, not a
 404.
 
-### The study tree: one resource per level
+### The study tree: three resources
 
-A study contains experiments, an experiment contains exposure events, an
-exposure event contains observations, and an observation has images. The API
-saves each of those **levels** as a unit:
+A study contains experiments. An experiment contains treatment groups, and a
+group holds the exposure events its fish went through beside the observations
+made of them. An observation has images.
 
-| Level | Create under its parent | Read / replace / delete |
-|---|---|---|
-| Study | `POST /api/studies` | `/api/studies/{study_id}` |
-| Experiment | `POST /api/studies/{study_id}/experiments` | `/api/experiments/{experiment_id}` |
-| Exposure event | `POST /api/experiments/{experiment_id}/exposures` | `/api/exposures/{exposure_id}` |
-| Observation | `POST /api/exposures/{exposure_id}/observations` | `/api/observations/{observation_id}` |
-| Image | `POST /api/observations/{observation_id}/images` (multipart) | `/api/images/{image_id}` |
+```
+Study
+└── Experiment[]
+    └── TreatmentGroup[]
+        ├── ExposureEvent[]
+        └── Observation[]
+            └── Image[]
+```
 
-- A request body carries the level's own fields and the parts it owns, and
-  never the level below. An exposure event's body holds its stressors, vehicles
-  and regimen. Its observations are saved through their own routes.
-- `PUT` replaces the level. A value the body leaves out is cleared. The parts
-  the level owns are deleted and recreated, so their ids change on every save.
-  The level below is not touched.
+Three of those classes are **resources**, saved through routes of their own:
+
+| Resource | Create | Read / delete | Replace |
+|---|---|---|---|
+| Study | `POST /api/studies` | `/api/studies/{study_id}` | `PUT`, the study's own fields |
+| Experiment | `POST /api/studies/{study_id}/experiments` | `/api/experiments/{experiment_id}` | `PUT`, everything it owns |
+| Image | `POST /api/observations/{observation_id}/images` (multipart) | `/api/images/{image_id}` | `PUT`, its description |
+
+- A request body carries the resource's own fields and everything it owns, and
+  never the resource beneath it. An experiment's body holds its treatment
+  groups with their exposure events and observations, so a whole experiment
+  is created in one request. An observation's images are uploaded afterwards,
+  under the id the experiment's response gives it.
+- An experiment's body always lists its treatment groups, and each group its
+  exposure events and observations, if only as `[]`. Each list is stored and
+  returned in the order it was given.
+- `PUT` replaces a resource with what the body says. A value the body leaves
+  out is cleared. The resources beneath are not touched: a study's
+  experiments, an observation's images.
+- An experiment's `PUT` keeps the ids of its treatment groups, exposure events
+  and observations. An entry that carries the `id` of a row its list holds
+  changes that row in place, an entry without one is a new row, and a row no
+  entry names is deleted with everything in it. An id is good only in the
+  list it was read from. Everything else a row owns (a fish, a stressor, a
+  phenotype) is a value of that row with no id of its own in the API, and is
+  stored again on every save.
+- An experiment counts its saves as `edit_version`, returned by its own
+  routes and not by its study's. Its `PUT` and `DELETE` take the count the
+  caller last read in an `If-Experiment-Version` header: 428 without it, 412
+  if the experiment has been saved since. An accepted `PUT` adds one, whether
+  or not it changed anything. An image's routes do not count.
+- A `PUT` never deletes an image. One that leaves out an observation holding
+  images, or a group that has one, is refused with 409 and
+  `{"code": "images_would_be_deleted", "observation_ids": [...]}`. The images
+  are deleted by their own route first, or the whole experiment is deleted.
+- An image's `control_images` are not part of an experiment's body, and a
+  `PUT` leaves them as they are. One that would leave an image beside one it
+  may not be compared against (its group is no longer a control, or the
+  observation now names other controls) is refused with 409 and
+  `{"code": "control_pairing_invalid", "pairings": [{"image_id": ...,
+  "control_image_id": ...}]}`.
+- `DELETE` takes everything beneath the resource with it, including the files
+  of its images.
 - `GET /api/studies/{id}` returns the whole tree. `GET /api/images/{id}`
   returns the file itself.
 - `GET /api/studies` lists summaries, optionally for one research group.
+- A body the schema's rules refuse is answered 422, and each problem says
+  where it is with a `loc` such as
+  `["body", "treatment_groups", 2, "exposures", 0, "stressors", 0, "chemical_id"]`.
+  That holds for a check the server makes itself (a term the reference data
+  does not have, a rule about several fields) as for one Pydantic makes. A
+  rule about several fields is placed at the object that holds them.
+- An observation names the groups it is compared against (`controls`) and an
+  image the control images it is paired with (`control_images`). Both are
+  links to rows that exist in their own right, not parts of the row that
+  names them.
+- A control is a treatment group of the same experiment that has a
+  `control_type`, named by its id. A group the request itself creates has no
+  id yet, so its entry gives itself a key below zero (`"id": -1`) and
+  `controls` names that. The key means nothing outside the request: the
+  response carries the ids the database assigned. No other new row takes an
+  `id`.
+- A control image is an image of a control group of the same experiment, other
+  than the image's own group, named by its id. Once the image's observation
+  names controls, it is an image of one of those. An upload sends
+  `control_images` as a form field for each id, and an image's `PUT` as a
+  list; either gives the whole set, and naming none clears it. Both links
+  read back as ids in ascending order. `api/controls.py` makes them.
+- Deleting an image that others name as a control image is refused with 409
+  and `{"code": "image_referenced", "referenced_by": [...]}`. With
+  `?remove_references=true` it is deleted and every image naming it at that
+  moment is unpaired from it, in the one save.
 
 `api/layout.py` is the only hand-written statement of this structure. It names
-the levels and the classes that have routes of their own. What a level owns,
-what it refers to and where it stops are read from the LinkML schema.
-`api/tree.py` stores a level by going through those slots, so no slot is named
-in Python. The routers are written by hand, but they only name the generated
-models and never list fields.
+the resources and the classes outside the study tree. What a resource owns,
+what it refers to, where it stops and what holds what are read from the LinkML
+schema. `api/tree.py` stores a resource by going through those slots, so no
+slot is named in Python. The routers are written by hand, but they only name
+the generated models and never list fields.
 
 These tests keep the hand-written parts consistent with the schema:
 
 | Problem | Test that catches it |
 |---|---|
 | A class is added to the schema but not placed in the layout | `tests/test_api_layout.py` |
-| A level is missing a route, or a route takes the wrong model | `tests/test_api_routes.py` |
+| A resource is missing a route, or a route takes the wrong model | `tests/test_api_routes.py` |
 | The save code drops a slot, or leaves rows behind | `tests/test_api_tree.py` (bodies built from the schema) |
 | A write route does not require sign-in | `tests/test_api_routes.py` |
 | The client's API types are out of date | `tests/test_api_openapi.py`, and a CI check on the generated types |
@@ -173,24 +243,31 @@ These tests keep the hand-written parts consistent with the schema:
 
 ### Who may read and write
 
-- Writing to any level requires a signed-in member of the research group the
-  study belongs to: 401 when signed out, 403 from another group. Every study
+- Writing anywhere in the tree requires a signed-in member of the research
+  group the study belongs to: 401 when signed out, 403 from another group. Every study
   belongs to a group.
 - Anyone may read a published study.
 - A draft study (`status: draft`), with everything under it including its
-  images and history, is visible only to its group. Anyone else gets a 404,
-  the same as for a record that does not exist, on write routes too.
+  images, is visible only to its group. Anyone else gets a 404, the same as
+  for a record that does not exist, on write routes too.
+- A study's history is visible only to its group, published or not.
 
 A route gets the row it works on from `api/resources.py` (`readable` /
-`writable`), which loads it and applies these rules using the study that
-contains it. Do not fetch a row in a route directly.
+`writable` / `private`), which loads it and applies these rules using the
+study that contains it. Do not fetch a row in a route directly.
 
 ### History
 
-Every create, replace and delete at any level stores a copy of the whole study
+Every create, replace and delete of a resource stores a copy of the whole study
 in `StudyRevision`, numbered from 1, with the ORCID of whoever made the change.
 The table is written by hand in `db/revisions.py` and is not part of the LinkML
 schema.
+
+A study's history is read by members of its research group only, published or
+not (`private` in `api/resources.py`). Publishing a study makes the study as it
+stands public, not the saves that led to it: a revision made while it was a
+draft may hold what was taken out before publication. Everyone else gets 404
+from both history routes.
 
 ### Persistence
 
@@ -198,8 +275,40 @@ SQLite via SQLAlchemy 2.0. `create_app` is given its settings and engine, and
 its lifespan sets up the database and yields the settings, the session factory
 and the reference data as lifespan state (`AppState` in `api/deps.py`), which
 each request receives as `request.state`. Nothing is stored on the app itself.
-Request handlers get a session via the `get_session` dependency. Images are stored either on the local filesystem
-or in an S3-compatible bucket, selected by settings. All configuration is
+Request handlers get a session via the `get_session` dependency. Every session
+carries the reference data as its `info`.
+
+A request that may change something (anything but a GET) gets a session whose
+transaction begins with SQLite's write lock (`BEGIN IMMEDIATE`), before the
+caller is looked up or a row is loaded. Saves therefore take turns, and what
+one checked is still true when it writes. A save waits up to 30 seconds for
+the lock and is answered 503, to be sent again, if it cannot have it. A GET
+reads one state of the database in a transaction of its own, without the lock.
+
+Every save is one transaction. For the study tree the rows, the study's new
+revision and the response are all made before the one commit. Elsewhere a
+row keeps what it held when its session commits (`expire_on_commit=False`),
+so the response is made from it without reading it back.
+
+An upload writes the image's file inside that transaction, after the row has
+its id and before the commit, so a write the storage refuses leaves no row. A
+commit that fails afterwards leaves a file no row names; nothing serves it,
+and the next upload given that id writes over it.
+
+Unless `ZAPP_SKIP_SEED` is set, startup seeds the database (`seed.py`, also
+`just seed`): a research group for the dev identity with a tank and a
+cabinet, and three sample studies. A sample study is a YAML document of a
+study with its experiments, each built as a request's body is, so it is
+checked against the reference data and saved with a revision. Without the
+bundle the sample studies are skipped with a warning. One whose publication
+is already stored is left as it is.
+
+Images are stored either on the local filesystem
+or in an S3-compatible bucket, selected by settings. Either is private: an
+image's file is reached only through `GET /api/images/{id}`, which applies the
+study's read rule and then sends the file or, from a bucket, redirects to a
+URL signed for a minute. The bucket itself must not be publicly readable, and
+the upload directory is not one the app serves. All configuration is
 environment-driven (`ZAPP_`-prefixed, see `settings.py` / `server/.env.default`).
 
 ## Schema and code generation — the single source of truth
@@ -220,8 +329,8 @@ and regenerate, never edit the outputs.
 | Output | Generator | Used by |
 |--------|-----------|---------|
 | `schema/_gen/meta.py` | `meta_gen.py` (custom) | what the server reads of the schema: each class's slots, identifier, unique keys and rules, and each enum's values |
-| `schema/_gen/pydantic_crud.py` | `crud_pydanticgen.py` (custom) | request/response validation: the Pydantic models, plus the API's `Input` / `Read` / `Summary` variants |
-| `schema/_gen/sqla.py` | `gen-sqla` | ORM tables |
+| `schema/_gen/models.py` | `models_gen.py` (custom) | request/response validation: the Pydantic models, plus the API's `Input` variants |
+| `schema/_gen/sqla.py` | `gen-sqla` + `sqla_post` | ORM tables |
 | `client/src/schema/index.ts` | `gen-typescript` + `typescript_post` | React app's types |
 
 ```sh
@@ -234,10 +343,21 @@ pages plus a diagram page, drawn as `schema/docs/diagram-layout.yaml` lays it
 out. Every concrete class has to be drawn or excluded there, so a new class
 fails `schema/tests/test_diagram_gen.py` until it is placed.
 
-The custom generator emits three variants of each class. `Input` is what the
-API accepts: no `id`, and for a level, no slot for the level below. `Read` is
-what it returns, with everything below it. `Summary` is a `Read` without the
-level below.
+The API returns LinkML's own model of a class, read from ORM rows; the same
+model is what a study's revisions are recorded as. A number in it is finite,
+since JSON could not return any other. The custom generator adds an
+`Input` variant, which is what the API accepts, for each class whose body
+differs from that model. It has the slots the layout says a body carries, so
+no resource beneath and nothing the server sets. Two things in it are the
+API's own rules, not the schema's, and both come from `RECONCILED` in
+`api/layout.py`, the rows that keep their ids from one save to the next: a
+list of such rows is required, and each entry may give its `id`. A row
+elsewhere is named by a strict id (`schema/ids.py`). A response
+that is not a class as the schema has it is modelled by hand in
+`api/models.py`: `StudySummary` is a study without its experiments, for
+listing, and `ExperimentOut` is an experiment with its `edit_version`, the
+count of its saves, which the experiment's own routes return and a study's
+tree does not.
 
 Two more generated files come from the running API, not from the schema:
 `client/src/api/openapi.json`, the server's OpenAPI document, and
@@ -248,7 +368,7 @@ client's API types (`client/src/api/types.ts`) are aliases of these.
 just api-types                # regenerate both after changing a route or model
 ```
 
-The thin wrappers `schema/{meta,pydantic_crud,sqla}.py` re-export the `_gen/`
+The thin wrappers `schema/{meta,models,sqla}.py` re-export the `_gen/`
 modules so application code imports a stable path.
 
 ### Types across the boundary
@@ -331,26 +451,39 @@ SPA sit inside the shared shell. Consequences:
 
 ### The editing pages
 
-The pages follow the API's levels, so each save is one request:
+Each save is one request:
 
 | Page | Saves | Lists |
 |---|---|---|
 | A research group | its tank, cabinet and members, each through a dialog | its studies |
 | A study (`features/groups/StudyDetail.tsx`) | the study's own fields, in a dialog | its experiments |
-| An experiment (`features/submissions/form/ExperimentForm.tsx`) | the experiment: fish, rearing, controls | its exposure events |
+| An experiment (`features/submissions/form/ExperimentForm.tsx`) | the experiment, with its treatment groups and everything in them | |
 
-Beneath the experiment, on the same page, each level is a card that saves on
-its own, set in under the one it belongs to:
+The experiment's page is one form with one Save button. Its treatment groups
+are cards (`TreatmentGroupCard.tsx`), the controls among them in a section of
+their own, and each holds its fish, its rearing, and cards for its exposure
+events and its observations. Adding or removing one changes the form, and
+nothing is stored until the experiment is saved.
 
-| Card | Saves | Beneath it |
-|---|---|---|
-| An exposure event (`ExposureEventCard.tsx`) | the stressor, vehicle, route, regimen and stages | its observations |
-| An observation (`ObservationCard.tsx`) | the phenotypes seen at one look | its images |
-| An image (`ImageCard.tsx`) | a new image's file with its description; a saved one's description | |
+An image is the exception. `ImageCard.tsx` is a form of its own inside an
+observation's card, since a file is uploaded by itself, and to an observation
+that has an id. Neither save sends what the other form holds.
 
-A record is saved before anything can be added beneath it, since the level
-beneath is created under its id. Opening a saved record loads what was stored,
-and saving replaces it.
+`ExperimentForm.tsx` reads the experiment, and `ExperimentEditor.tsx` edits
+what was read:
+
+- A save replaces the version the form was opened from or last saved as, and
+  sends that version's number. A later read of the experiment, such as the one
+  that follows an upload, changes neither the form nor that number. A save over
+  someone else's is refused (412), and the page offers to read the experiment
+  again.
+- A save does not reset the form, which would make every card anew and drop a
+  chosen file. `givenBySave` (`draft.ts`) writes the ids of new rows into the
+  values in place.
+- A new treatment group has a negative number for an id until it is saved, so
+  that an observation can name a new control in `controls`.
+- `useRows` (`rows.ts`) lists the rows of a list, with keys that stay with
+  them when a row above is removed.
 
 A form's values are the body it sends. Fields are registered under the
 schema's slot names, so three generic pieces do the rest, with no code per
@@ -358,8 +491,10 @@ class:
 
 - `toBody` (`schema/bodies.ts`) makes the body from the form's values, or
   from a record as it was read. It leaves out what the schema marks
-  `readOnly`, which is every id and every slot the server sets, and whatever
-  is blank.
+  `readOnly`, which is every slot the server sets, and whatever is blank. The
+  ids of treatment groups, exposure events and observations are kept, as are
+  blank ones of these and empty lists of them: leaving one out of a save
+  deletes it.
 - `bodyResolver` (`problems.ts`) checks that body against the JSON Schema as
   the form is filled in, and puts each problem on its field. A check the
   schema cannot make, such as an end stage preceding a start stage, is passed
@@ -368,8 +503,8 @@ class:
   what is accepted; the client's check is for early feedback.
 
 Where a control takes more than the schema stores, it keeps the rest in its
-own state and gives the form the schema's value: `StageField` takes a time and
-holds the stage it falls in, by the table the server serves, `useQuantity`
+own state and gives the form the schema's value: `AgeField` takes an age and
+fills in the stage it falls in, by the table the server serves, `useQuantity`
 takes a number and a unit and holds a quantity, and an image's `Measure` holds
 the two as the one text its slot stores. Text one of them cannot read is given
 to the form as typed, so the schema refuses it and the save stops. An image's
@@ -450,7 +585,8 @@ by its ZFS id. `zfin.db` has each stage's hours post fertilization, served at
 `GET /api/zfin/stages`. The form takes a time and stores the stage it falls
 in, and the server refuses an exposure whose end stage is before its start
 stage (`api/stages.py`), a rule about two slots that the schema cannot
-state.
+state. It refuses one whose end age is before its start age too, whatever
+units the two are in: a month is counted as 30 days and a year as 365.
 
 ### Reference data for the fish picker
 
