@@ -439,6 +439,19 @@ export const RowMenuAction = ({
 
 const MenuItem = styled("button", "sub-menu__item");
 
+/** An action shown on the row itself, as an icon. Viewing is a link, so it opens in a new tab too. */
+export const RowIconLink = styled(Link, "dash-icon-btn");
+
+/** `isDanger` marks the destructive one. */
+export const RowIconButton = ({
+  isDanger = false,
+  ...rest
+}: ComponentPropsWithoutRef<"button"> & { isDanger?: boolean }) => (
+  <IconButton type="button" className={modifier(isDanger, "dash-icon-btn--danger")} {...rest} />
+);
+
+const IconButton = styled("button", "dash-icon-btn");
+
 /* ---- choosing an exposure's chemical ---- */
 
 export const SubstanceCard = styled("div", "substance");

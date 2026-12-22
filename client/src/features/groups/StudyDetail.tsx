@@ -15,7 +15,7 @@ import RecordDetail from "@/components/RecordDetail";
 import RecordSection, { type Row } from "@/components/RecordSection";
 import RowMenu, { RowMenuItem } from "@/components/RowMenu";
 import { PencilIcon, TrashIcon } from "@/components/icons";
-import { RowActions } from "@/styles/elements";
+import { RowActions, RowIconButton, RowIconLink } from "@/styles/elements";
 import EditStudyForm from "./EditStudyForm";
 import { ownFields } from "./studyFields";
 
@@ -55,7 +55,6 @@ const Experiments = ({
   const look = useLookAtExperiment();
   const isStale =
     deleteExperiment.error instanceof ApiError && deleteExperiment.error.status === 412;
-  const navigate = useNavigate();
   const here = `/research-groups/${groupId}/studies/${studyId}/experiments`;
   const rows = toRows(here, experiments);
 
@@ -77,22 +76,22 @@ const Experiments = ({
         // With rows, the link moves up beside the title, as on the group's page.
         actions={rows.length > 0 ? addLink : undefined}
         rowActions={(row) => (
-          <RowMenu label={`Actions for ${row.label}`}>
-            <RowMenuItem
-              icon={<PencilIcon />}
-              label="Open"
-              onClick={() => row.href && navigate(row.href)}
-            />
-            <RowMenuItem
-              icon={<TrashIcon />}
-              label="Remove"
-              danger
+          <>
+            <RowIconLink to={row.href ?? ""} aria-label={`Open ${row.label}`} title="Open">
+              <PencilIcon />
+            </RowIconLink>
+            <RowIconButton
+              isDanger
               onClick={() => {
                 setRemoving(row);
                 look.mutate(row.id);
               }}
-            />
-          </RowMenu>
+              aria-label={`Remove ${row.label}`}
+              title="Remove"
+            >
+              <TrashIcon />
+            </RowIconButton>
+          </>
         )}
       />
 

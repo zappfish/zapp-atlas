@@ -1,13 +1,12 @@
 import { useCallback, useState } from "react";
-import { useNavigate } from "react-router";
 import type { FishTankEntry } from "@/api/types";
 import { useDeleteFish } from "@/api/hooks";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import RowMenu, { RowMenuItem } from "@/components/RowMenu";
 import { EyeIcon, TrashIcon } from "@/components/icons";
 import { describeFish, zfinStatus } from "@/fish";
 import AddFishForm from "./AddFishForm";
 import RecordSection, { type Row } from "@/components/RecordSection";
+import { RowIconButton, RowIconLink } from "@/styles/elements";
 
 const toRows = (groupId: number, entries: FishTankEntry[]): Row[] =>
   entries.map((entry) => ({
@@ -24,19 +23,21 @@ const RowActions = ({
   row: Row;
   onRemove: (row: Row) => void;
 }) => {
-  const navigate = useNavigate();
-
-  const view = useCallback(
-    () => row.href && navigate(row.href),
-    [navigate, row.href],
-  );
   const remove = useCallback(() => onRemove(row), [onRemove, row]);
 
   return (
-    <RowMenu label={`Actions for ${row.label}`}>
-      <RowMenuItem icon={<EyeIcon />} label="View details" onClick={view} />
-      <RowMenuItem icon={<TrashIcon />} label="Remove" danger onClick={remove} />
-    </RowMenu>
+    <>
+      <RowIconLink
+        to={row.href ?? ""}
+        aria-label={`View details for ${row.label}`}
+        title="View details"
+      >
+        <EyeIcon />
+      </RowIconLink>
+      <RowIconButton isDanger onClick={remove} aria-label={`Remove ${row.label}`} title="Remove">
+        <TrashIcon />
+      </RowIconButton>
+    </>
   );
 };
 

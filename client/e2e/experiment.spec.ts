@@ -679,8 +679,7 @@ test("an experiment saved since its removal was asked about is asked about again
   const study = await newStudy(page, "Removing");
   const experiment = await study.addExperiment({ name: "Doomed", treatment_groups: [group()] });
   await page.goto(study.path);
-  await page.getByLabel("Actions for Doomed").click();
-  await page.getByRole("menuitem", { name: "Remove" }).click();
+  await page.getByRole("button", { name: "Remove Doomed" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/1 treatment group, 0 observations and 0 images/)).toBeVisible();
 

@@ -197,6 +197,9 @@
 .dash-icon-btn { border: none; background: none; color: var(--muted); cursor: pointer; padding: 0.25rem; }
 .dash-icon-btn .icon { width: 1rem; height: 1rem; }
 .dash-icon-btn:hover { color: var(--teal); }
+/* At least 24px, so a row's icons are easy to hit. */
+.dash-row__actions .dash-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 1.75rem; min-height: 1.75rem; }
+.dash-icon-btn--danger:hover { color: var(--status-retracted); }
 
 /* ---- Submissions ---- */
 /* Framed like the record sections, so the page reads as a stack of cards. */

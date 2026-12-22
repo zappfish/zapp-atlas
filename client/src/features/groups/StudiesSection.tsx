@@ -1,9 +1,8 @@
-import { useCallback, useState } from "react";
-import { useNavigate } from "react-router";
+import { useState } from "react";
 import { useGroupStudies } from "@/api/hooks";
 import type { StudySummary } from "@/api/types";
 import RecordSection, { type Row } from "@/components/RecordSection";
-import RowMenu, { RowMenuItem } from "@/components/RowMenu";
+import { RowIconLink } from "@/styles/elements";
 import { EyeIcon } from "@/components/icons";
 import AddStudyForm from "./AddStudyForm";
 
@@ -17,16 +16,14 @@ const toRows = (groupId: number, studies: StudySummary[]): Row[] =>
   }));
 
 const RowActions = ({ row }: { row: Row }) => {
-  const navigate = useNavigate();
-  const view = useCallback(
-    () => row.href && navigate(row.href),
-    [navigate, row.href],
-  );
-
   return (
-    <RowMenu label={`Actions for ${row.label}`}>
-      <RowMenuItem icon={<EyeIcon />} label="View details" onClick={view} />
-    </RowMenu>
+    <RowIconLink
+      to={row.href ?? ""}
+      aria-label={`View details for ${row.label}`}
+      title="View details"
+    >
+      <EyeIcon />
+    </RowIconLink>
   );
 };
 
