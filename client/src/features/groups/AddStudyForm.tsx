@@ -14,7 +14,7 @@ import {
   ModalInput,
   ModalLabel,
   ModalSelect,
-  ModalText,
+  ModalError,
   ModalTextArea,
   ModalTitle,
 } from "@/styles/elements";
@@ -134,12 +134,12 @@ const AddStudyForm = ({
         )}
 
         {formatError && (
-          <ModalText id="study-format-error" role="alert">
+          <ModalError id="study-format-error" role="alert">
             {formatError}
-          </ModalText>
+          </ModalError>
         )}
         {createStudy.error && (
-          <ModalText role="alert">{createStudy.error.message}</ModalText>
+          <ModalError role="alert">{createStudy.error.message}</ModalError>
         )}
 
         <ModalActions>

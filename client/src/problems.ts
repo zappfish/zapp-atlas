@@ -34,7 +34,7 @@ interface WithExamples {
 function wording(error: ErrorObject): string {
   const [example] = (error.parentSchema as WithExamples).examples ?? [];
   if (error.keyword === "pattern" && example !== undefined) {
-    return `Enter this in the form ${String(example)}.`;
+    return `Use the format ${String(example)}.`;
   }
   if (error.keyword === "type" && /number|integer/.test(String(error.params.type))) {
     return "Enter a number.";

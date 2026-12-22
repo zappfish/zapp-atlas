@@ -103,6 +103,8 @@ export const RowMain = styled("div", "dash-row__main");
 export const RowLabel = styled("span", "dash-row__label");
 export const RowSub = styled("span", "dash-row__sub");
 export const RowActions = styled("div", "dash-row__actions");
+/* Covers the row, so a click anywhere on it opens the record. */
+export const RowLink = styled(Link, "dash-row__link");
 export const MoreButton = styled("button", "dash-more");
 export const SkeletonRow = styled("div", "dash-row dash-row--skeleton");
 
@@ -118,6 +120,7 @@ export const SkeletonText = ({ width }: { width: string }) => (
 export const Empty = styled("div", "dash-empty dash-empty--panel");
 export const EmptyTitle = styled("p", "dash-empty__title");
 export const EmptyText = styled("p", "dash-empty__text");
+export const EmptyError = styled("p", "dash-empty__text error-text");
 
 /* ---- submissions ---- */
 
@@ -346,12 +349,28 @@ export const ModalBody = styled("div", "modal__body");
 export const ModalFoot = styled("footer", "modal__foot");
 export const ModalTitle = styled("h2", "modal__title");
 export const ModalText = styled("p", "modal__text");
+export const ModalError = styled("p", "modal__text error-text");
 export const ModalField = styled("label", "modal__field");
 export const ModalLabel = styled("span", "modal__label");
 export const ModalInput = styled("input", "modal__input");
 export const ModalSelect = styled("select", "modal__input");
 export const ModalTextArea = styled("textarea", "modal__input");
 export const ModalActions = styled("div", "modal__actions");
+
+/* ---- describing a fish line ---- */
+
+export const FishPanel = styled("div", "modal__panel modal__panel--flush fish-form");
+export const FishStatus = styled("div", "fish-form__status");
+export const FishEntry = styled("div", "fish-form__entry");
+export const AlleleList = styled("ul", "fish-form__alleles");
+export const AlleleItem = styled("li", "fish-allele");
+export const AlleleSummary = styled("div", "fish-allele__summary");
+export const AlleleTop = styled("div", "fish-allele__top");
+export const AlleleName = styled("div", "fish-allele__name");
+export const AlleleSymbol = styled("h3", "fish-allele__symbol");
+export const AlleleDescription = styled("p", "fish-allele__description");
+export const AlleleMeta = styled("p", "fish-allele__meta");
+export const AlleleChoices = styled("div", "fish-allele__choices");
 
 /* ---- searching a reference database ---- */
 
@@ -419,6 +438,19 @@ export const RowMenuAction = ({
 );
 
 const MenuItem = styled("button", "sub-menu__item");
+
+/** An action shown on the row itself, as an icon. Viewing is a link, so it opens in a new tab too. */
+export const RowIconLink = styled(Link, "dash-icon-btn");
+
+/** `isDanger` marks the destructive one. */
+export const RowIconButton = ({
+  isDanger = false,
+  ...rest
+}: ComponentPropsWithoutRef<"button"> & { isDanger?: boolean }) => (
+  <IconButton type="button" className={modifier(isDanger, "dash-icon-btn--danger")} {...rest} />
+);
+
+const IconButton = styled("button", "dash-icon-btn");
 
 /* ---- choosing an exposure's chemical ---- */
 

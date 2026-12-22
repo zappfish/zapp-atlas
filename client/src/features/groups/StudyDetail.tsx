@@ -14,18 +14,20 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import RecordDetail from "@/components/RecordDetail";
 import RecordSection, { type Row } from "@/components/RecordSection";
 import RowMenu, { RowMenuItem } from "@/components/RowMenu";
-import { EyeIcon, PencilIcon, TrashIcon } from "@/components/icons";
+import { PencilIcon, TrashIcon } from "@/components/icons";
+import { RowActions, RowIconButton, RowIconLink } from "@/styles/elements";
 import EditStudyForm from "./EditStudyForm";
 import { ownFields } from "./studyFields";
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** An experiment goes by its name, or by its place in the study. */
-const toRows = (experiments: Experiment[]): Row[] =>
+const toRows = (here: string, experiments: Experiment[]): Row[] =>
   experiments.map((experiment, i) => ({
     id: experiment.id,
     label: experiment.name ?? `Experiment ${i + 1}`,
     sublabel: count(experiment.treatment_groups?.length ?? 0, "treatment group"),
+    href: `${here}/${experiment.id}`,
   }));
 
 /** What goes with an experiment that is removed. */
@@ -53,9 +55,8 @@ const Experiments = ({
   const look = useLookAtExperiment();
   const isStale =
     deleteExperiment.error instanceof ApiError && deleteExperiment.error.status === 412;
-  const navigate = useNavigate();
   const here = `/research-groups/${groupId}/studies/${studyId}/experiments`;
-  const rows = toRows(experiments);
+  const rows = toRows(here, experiments);
 
   const addLink = (
     <Link className="btn btn--secondary" to={`${here}/new`}>
@@ -75,22 +76,22 @@ const Experiments = ({
         // With rows, the link moves up beside the title, as on the group's page.
         actions={rows.length > 0 ? addLink : undefined}
         rowActions={(row) => (
-          <RowMenu label={`Actions for ${row.label}`}>
-            <RowMenuItem
-              icon={<PencilIcon />}
-              label="Open"
-              onClick={() => navigate(`${here}/${row.id}`)}
-            />
-            <RowMenuItem
-              icon={<TrashIcon />}
-              label="Remove"
-              danger
+          <>
+            <RowIconLink to={row.href ?? ""} aria-label={`Open ${row.label}`} title="Open">
+              <PencilIcon />
+            </RowIconLink>
+            <RowIconButton
+              isDanger
               onClick={() => {
                 setRemoving(row);
                 look.mutate(row.id);
               }}
-            />
-          </RowMenu>
+              aria-label={`Remove ${row.label}`}
+              title="Remove"
+            >
+              <TrashIcon />
+            </RowIconButton>
+          </>
         )}
       />
 
@@ -213,24 +214,28 @@ const StudyDetail = ({
             : []
         }
         actions={
-          <RowMenu label={`Actions for ${name ?? "this study"}`}>
-            <RowMenuItem
-              icon={<PencilIcon />}
-              label="Edit"
-              onClick={() => setEditing(true)}
-            />
-            <RowMenuItem
-              icon={<EyeIcon />}
-              label={visibilityAction}
+          <RowActions>
+            <button
+              className="btn btn--secondary"
+              type="button"
               onClick={() => setChangingVisibility(true)}
-            />
-            <RowMenuItem
-              icon={<TrashIcon />}
-              label="Remove"
-              danger
-              onClick={() => setRemoving(true)}
-            />
-          </RowMenu>
+            >
+              {visibilityAction}
+            </button>
+            <RowMenu label={`Actions for ${name ?? "this study"}`}>
+              <RowMenuItem
+                icon={<PencilIcon />}
+                label="Edit"
+                onClick={() => setEditing(true)}
+              />
+              <RowMenuItem
+                icon={<TrashIcon />}
+                label="Remove"
+                danger
+                onClick={() => setRemoving(true)}
+              />
+            </RowMenu>
+          </RowActions>
         }
       />
 

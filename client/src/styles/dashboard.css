@@ -197,6 +197,9 @@
 .dash-icon-btn { border: none; background: none; color: var(--muted); cursor: pointer; padding: 0.25rem; }
 .dash-icon-btn .icon { width: 1rem; height: 1rem; }
 .dash-icon-btn:hover { color: var(--teal); }
+/* At least 24px, so a row's icons are easy to hit. */
+.dash-row__actions .dash-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 1.75rem; min-height: 1.75rem; }
+.dash-icon-btn--danger:hover { color: var(--status-retracted); }
 
 /* ---- Submissions ---- */
 /* Framed like the record sections, so the page reads as a stack of cards. */
@@ -281,6 +284,10 @@
 }
 .mysub__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .mysub__title { font-weight: 400; }
+/* The title's link covers the row, as on the group page. */
+.mysub { position: relative; }
+.mysub__title a::after { content: ""; position: absolute; inset: 0; }
+.mysub:hover { background: var(--nav-row-hover); }
 .mysub__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: var(--text-sm); color: var(--muted); }
 .mysub__status { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; }
 .mysub__status--public { color: var(--status-published); }
@@ -322,8 +329,8 @@
 }
 .sub-menu__item:hover { background: var(--surface-sunken); }
 .sub-menu__item .icon { width: 0.85rem; height: 0.85rem; color: var(--muted); }
-.sub-menu__item--danger { color: #b91c1c; }
-.sub-menu__item--danger .icon { color: #b91c1c; }
+.sub-menu__item--danger { color: var(--status-retracted); }
+.sub-menu__item--danger .icon { color: var(--status-retracted); }
 .sub-menu__item--danger:hover { background: var(--danger-tint); }
 
 @media (max-width: 720px) {
@@ -437,7 +444,9 @@
 .dash-row:has(.sub-menu[open]) { position: relative; z-index: 20; }
 /* Stretched link: covers the row so it is clickable, sitting under the action
    buttons so those still receive their own clicks. */
+.dash-row--linked { position: relative; }
 .dash-row__link { position: absolute; inset: 0; z-index: 0; }
+.dash-row__link:focus-visible { outline-offset: -2px; }
 .dash-row__actions { position: relative; z-index: 1; }
 .dash-row--linked .dash-row__main { pointer-events: none; }
 .dash-row--linked .dash-row__main a { pointer-events: auto; }

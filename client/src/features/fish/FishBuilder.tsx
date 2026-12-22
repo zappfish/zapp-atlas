@@ -8,7 +8,14 @@ import {
   toFishBody,
   type AlleleChoice,
 } from "@/fish";
-import { ModalField, ModalLabel, ModalSelect, ModalText, ModalTextArea } from "@/styles/elements";
+import {
+  AlleleList,
+  FishStatus,
+  ModalField,
+  ModalLabel,
+  ModalSelect,
+  ModalTextArea,
+} from "@/styles/elements";
 import AlleleCard from "./AlleleCard";
 import AlleleSearch from "./AlleleSearch";
 
@@ -64,6 +71,10 @@ const FishBuilder = ({
         : resolution.data
           ? resolutionText(resolution.data)
           : "";
+  const isMatched =
+    isComplete &&
+    !resolution.isPending &&
+    Boolean(resolution.data?.fish ?? resolution.data?.genotype);
 
   return (
     <>
@@ -95,26 +106,18 @@ const FishBuilder = ({
         onPick={add}
       />
 
-      {alleles.map((choice, i) => (
-        <AlleleCard
-          key={choice.allele.allele_id}
-          choice={choice}
-          isDisabled={isDisabled}
-          onChange={(next) => replace(i, next)}
-          onRemove={() => remove(i)}
-        />
-      ))}
-
-      <ModalText role="status">{status}</ModalText>
-      {resolution.data && resolution.data.candidates.length > 1 && (
-        <ul>
-          {resolution.data.candidates.map((c) => (
-            <li key={c.genotype.genotype_id}>
-              {c.genotype.name_plain} ({c.genotype.genotype_id})
-              {c.backgrounds.length > 0 && ` on ${c.backgrounds.map((b) => b.name).join(", ")}`}
-            </li>
+      {alleles.length > 0 && (
+        <AlleleList>
+          {alleles.map((choice, i) => (
+            <AlleleCard
+              key={choice.allele.allele_id}
+              choice={choice}
+              isDisabled={isDisabled}
+              onChange={(next) => replace(i, next)}
+              onRemove={() => remove(i)}
+            />
           ))}
-        </ul>
+        </AlleleList>
       )}
 
       <ModalField>
@@ -127,6 +130,20 @@ const FishBuilder = ({
           placeholder="A line ZFIN does not have, or how this fish differs from the record it matched"
         />
       </ModalField>
+
+      <FishStatus role="status" className={isMatched ? "is-matched" : undefined}>
+        {status}
+        {resolution.data && resolution.data.candidates.length > 1 && (
+          <ul>
+            {resolution.data.candidates.map((c) => (
+              <li key={c.genotype.genotype_id}>
+                {c.genotype.name_plain} ({c.genotype.genotype_id})
+                {c.backgrounds.length > 0 && ` on ${c.backgrounds.map((b) => b.name).join(", ")}`}
+              </li>
+            ))}
+          </ul>
+        )}
+      </FishStatus>
     </>
   );
 };

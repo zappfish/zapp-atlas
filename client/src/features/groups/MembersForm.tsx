@@ -35,6 +35,7 @@ import {
   ModalHead,
   ModalInput,
   ModalSelect,
+  ModalError,
   ModalText,
   ModalTitle,
 } from "@/styles/elements";
@@ -293,9 +294,9 @@ const MembersForm = ({
                   </button>
                 </MembersAdd>
                 {problem && (
-                  <ModalText id="member-problem" role="alert">
+                  <ModalError id="member-problem" role="alert">
                     {problem}
-                  </ModalText>
+                  </ModalError>
                 )}
               </>
             )}

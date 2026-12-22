@@ -11,7 +11,7 @@ import {
   ModalForm,
   ModalInput,
   ModalLabel,
-  ModalText,
+  ModalError,
   ModalTextArea,
   ModalTitle,
 } from "@/styles/elements";
@@ -76,7 +76,7 @@ const EditStudyForm = ({
             {...register("publication")}
           />
           {errors.publication && (
-            <ModalText role="alert">{errors.publication.message}</ModalText>
+            <ModalError role="alert">{errors.publication.message}</ModalError>
           )}
         </ModalField>
 
@@ -89,7 +89,7 @@ const EditStudyForm = ({
             {...register("nickname")}
           />
           {errors.nickname && (
-            <ModalText role="alert">{errors.nickname.message}</ModalText>
+            <ModalError role="alert">{errors.nickname.message}</ModalError>
           )}
         </ModalField>
 
@@ -109,11 +109,11 @@ const EditStudyForm = ({
             aria-invalid={errors.lab ? true : undefined}
             {...register("lab")}
           />
-          {errors.lab && <ModalText role="alert">{errors.lab.message}</ModalText>}
+          {errors.lab && <ModalError role="alert">{errors.lab.message}</ModalError>}
         </ModalField>
 
         {replaceStudy.error && (
-          <ModalText role="alert">{replaceStudy.error.message}</ModalText>
+          <ModalError role="alert">{replaceStudy.error.message}</ModalError>
         )}
 
         <ModalActions>

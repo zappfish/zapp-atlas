@@ -1,4 +1,5 @@
 import type { ParentZygosity, Zygosity } from "@/api/types";
+import { TrashIcon } from "@/components/icons";
 import {
   PARENT_ZYGOSITIES,
   ZYGOSITIES,
@@ -8,12 +9,14 @@ import {
   type AlleleChoice,
 } from "@/fish";
 import {
-  EntryBody,
-  EntryCard,
-  EntryHead,
-  EntryMeta,
-  EntryRemove,
-  EntryTitle,
+  AlleleChoices,
+  AlleleDescription,
+  AlleleItem,
+  AlleleMeta,
+  AlleleName,
+  AlleleSummary,
+  AlleleSymbol,
+  AlleleTop,
   ModalField,
   ModalLabel,
   ModalSelect,
@@ -36,27 +39,39 @@ const AlleleCard = ({
   const constructs = allele.constructs.map((c) => `${c.name} (${c.construct_id})`).join(", ");
 
   return (
-    <EntryCard>
-      <EntryHead>
-        <EntryTitle>
-          {allele.symbol}
-          {allele.is_transgenic && " · Tg"}
-        </EntryTitle>
-        <a href={zfinUrl(allele.allele_id)} target="_blank" rel="noopener noreferrer">
-          View on ZFIN ↗
-        </a>
-        <EntryRemove type="button" onClick={onRemove} disabled={isDisabled}>
-          Remove
-        </EntryRemove>
-      </EntryHead>
+    <AlleleItem>
+      <AlleleSummary>
+        <AlleleTop>
+          <AlleleName>
+            <AlleleSymbol>
+              {allele.symbol}
+              {allele.is_transgenic && " · Tg"}
+            </AlleleSymbol>
+            <a href={zfinUrl(allele.allele_id)} target="_blank" rel="noopener noreferrer">
+              View on ZFIN ↗
+            </a>
+          </AlleleName>
+          <button
+            className="btn btn--neutral"
+            type="button"
+            onClick={onRemove}
+            disabled={isDisabled}
+          >
+            <TrashIcon />
+            Remove
+          </button>
+        </AlleleTop>
 
-      <EntryBody>
-        <EntryMeta>{alleleDescription(allele)}</EntryMeta>
-        {gene && <EntryMeta>Gene: {gene}</EntryMeta>}
-        {constructs && <EntryMeta>Construct: {constructs}</EntryMeta>}
-        {allele.mutagen && <EntryMeta>Made with: {mutagenGloss(allele.mutagen)}</EntryMeta>}
-        <EntryMeta>Allele id: {allele.allele_id}</EntryMeta>
+        <AlleleDescription>{alleleDescription(allele)}</AlleleDescription>
+        <AlleleMeta>
+          {gene && <span>Gene: {gene}</span>}
+          {constructs && <span>Construct: {constructs}</span>}
+          {allele.mutagen && <span>Made with: {mutagenGloss(allele.mutagen)}</span>}
+          <span>Allele id: {allele.allele_id}</span>
+        </AlleleMeta>
+      </AlleleSummary>
 
+      <AlleleChoices>
         <ModalField>
           <ModalLabel>Zygosity in this fish</ModalLabel>
           <ModalSelect
@@ -75,40 +90,46 @@ const AlleleCard = ({
             ))}
           </ModalSelect>
         </ModalField>
-
-        <details open={choice.motherZygosity !== "" || choice.fatherZygosity !== ""}>
-          <summary>Parents' zygosity, if known</summary>
-          <ModalField>
-            <ModalLabel>Mother</ModalLabel>
-            <ModalSelect
-              value={choice.motherZygosity}
-              onChange={(e) => onChange({ ...choice, motherZygosity: e.target.value as ParentZygosity | "" })}
-              disabled={isDisabled}
-            >
-              {PARENT_ZYGOSITIES.map((z) => (
-                <option key={z.value} value={z.value}>
-                  {z.label}
-                </option>
-              ))}
-            </ModalSelect>
-          </ModalField>
-          <ModalField>
-            <ModalLabel>Father</ModalLabel>
-            <ModalSelect
-              value={choice.fatherZygosity}
-              onChange={(e) => onChange({ ...choice, fatherZygosity: e.target.value as ParentZygosity | "" })}
-              disabled={isDisabled}
-            >
-              {PARENT_ZYGOSITIES.map((z) => (
-                <option key={z.value} value={z.value}>
-                  {z.label}
-                </option>
-              ))}
-            </ModalSelect>
-          </ModalField>
-        </details>
-      </EntryBody>
-    </EntryCard>
+        <ModalField>
+          <ModalLabel>Mother's zygosity</ModalLabel>
+          <ModalSelect
+            value={choice.motherZygosity}
+            onChange={(e) =>
+              onChange({
+                ...choice,
+                motherZygosity: e.target.value as ParentZygosity | "",
+              })
+            }
+            disabled={isDisabled}
+          >
+            {PARENT_ZYGOSITIES.map((z) => (
+              <option key={z.value} value={z.value}>
+                {z.label}
+              </option>
+            ))}
+          </ModalSelect>
+        </ModalField>
+        <ModalField>
+          <ModalLabel>Father's zygosity</ModalLabel>
+          <ModalSelect
+            value={choice.fatherZygosity}
+            onChange={(e) =>
+              onChange({
+                ...choice,
+                fatherZygosity: e.target.value as ParentZygosity | "",
+              })
+            }
+            disabled={isDisabled}
+          >
+            {PARENT_ZYGOSITIES.map((z) => (
+              <option key={z.value} value={z.value}>
+                {z.label}
+              </option>
+            ))}
+          </ModalSelect>
+        </ModalField>
+      </AlleleChoices>
+    </AlleleItem>
   );
 };
 

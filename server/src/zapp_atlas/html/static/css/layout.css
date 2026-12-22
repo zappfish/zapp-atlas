@@ -147,12 +147,14 @@
   display: flex;
 }
 
-.site-nav .nav-menu__dropdown .nav-menu__item {
+.site-nav .nav-menu__dropdown .nav-menu__item,
+.user-dropdown .user-dropdown__item {
   display: flex;
   align-items: center;
   height: 2.125rem;
   padding: 0 1rem;
   font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
@@ -166,9 +168,12 @@
   flex-shrink: 0;
 }
 
-.site-nav .nav-menu__dropdown .nav-menu__item:hover {
-  background: var(--nav-row-hover);
-  color: var(--ink);
+.site-nav .nav-menu__dropdown .nav-menu__item:hover,
+.site-nav .nav-menu__dropdown .nav-menu__item:focus-visible,
+.user-dropdown .user-dropdown__item:hover,
+.user-dropdown .user-dropdown__item:focus-visible {
+  background: var(--teal-tint);
+  color: var(--teal-dark);
 }
 
 
@@ -266,17 +271,33 @@
   background: var(--white);
 }
 
-.site-nav .btn--outline {
-  border-color: var(--on-teal-strong);
-  background: transparent;
-  color: var(--white);
+/* Signed-out account menu: wide enough for the sign-in button; otherwise the
+   shared panel style. */
+.sign-in-menu {
+  width: 17.5rem;
 }
 
-.btn--outline:not(:disabled):hover {
-  background: var(--on-teal-line);
+.sign-in-menu__button,
+.sign-in-menu__hint {
+  margin-inline: 1rem;
 }
 
-/* ---- User menu (signed-in header chip + dropdown) ----------------------- */
+.sign-in-menu__button {
+  justify-content: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.sign-in-menu__hint {
+  margin-block: 0.5rem 0.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---- User menu (account chip + dropdown) ------------------------------- */
 
 .user-menu {
   position: relative;
@@ -287,18 +308,20 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.35rem 0.6rem;
-  border: 1px solid var(--on-teal-fill);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--on-teal-line);
+  background: none;
   color: var(--white);
   font-family: inherit;
-  font-size: var(--text-sm);
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.user-chip:hover {
-  background: var(--on-teal-fill);
+.user-chip:hover,
+.user-chip:focus-visible,
+.is-user-open .user-chip {
+  border-color: var(--on-teal-muted);
+  background: var(--on-teal-line);
 }
 
 .user-chip__avatar {
@@ -313,19 +336,13 @@
   font-weight: 600;
 }
 
-.user-chip__text {
-  display: flex;
-  align-items: baseline;
-  gap: 0.3rem;
-}
-
-.user-chip__greeting {
-  font-size: var(--text-sm);
-  color: var(--on-teal-strong);
-}
-
+/* Same type as the nav links beside it. */
 .user-chip__name {
-  font-size: var(--text-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--text-base);
+  color: var(--on-teal-strong);
 }
 
 /* Same treatment as the nav chevron: flips while the menu is open. */
@@ -348,22 +365,13 @@
   display: flex;
 }
 
-/* Scoped under .user-dropdown so these win over `.site-nav a` white text. */
+/* Styled with the nav dropdown's items above; this adds what a <button> needs. */
 .user-dropdown .user-dropdown__item {
-  display: block;
   width: 100%;
-  text-align: left;
-  padding: 0.65rem 1rem;
-  font-size: var(--text-sm);
-  color: var(--ink);
-  text-decoration: none;
   background: none;
   border: none;
+  font-family: inherit;
   cursor: pointer;
-}
-
-.user-dropdown .user-dropdown__item:hover {
-  background: var(--btn-bg);
 }
 
 /* Non-clickable info line (ORCID iD) above the actions. */
@@ -372,12 +380,10 @@
   flex-direction: column;
   gap: 0.15rem;
   padding: 0.75rem 1rem;
+  /* The panel widens to fit the ORCID iD rather than breaking it. */
+  white-space: nowrap;
   border-bottom: 1px solid var(--line);
   background: var(--surface-sunken);
-}
-
-.user-dropdown__info + .user-dropdown__info {
-  border-top: none;
 }
 
 .user-dropdown__label {
@@ -393,11 +399,9 @@
 
 .user-dropdown form {
   margin: 0;
+  border-top: 1px solid var(--line);
 }
 
-.user-dropdown .user-dropdown__item[type="submit"] {
-  font: inherit;
-}
 
 
 /* ---- Footer ------------------------------------------------------------- */
@@ -627,12 +631,6 @@
 
   .site-nav .btn--primary {
     margin-top: 1rem;
-  }
-
-  .site-nav .btn--outline {
-    margin-top: 0.75rem;
-    /* Brighten the border so it reads against the teal panel. */
-    border-color: var(--white);
   }
 
   .site-footer {

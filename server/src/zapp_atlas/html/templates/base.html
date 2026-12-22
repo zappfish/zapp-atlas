@@ -62,40 +62,44 @@
           </span>
         {% endif %}
 
-        {% if current_identity %}
-          {% set _parts = (current_identity.name or "").split() %}
-          {% set _initials = (_parts[0][:1] ~ (_parts[-1][:1] if _parts|length > 1 else "")) | upper or "?" %}
+        {# Signed out, it is hidden on the login page itself, where it would
+           just link back here. #}
+        {% if current_identity or request.url.path != "/login" %}
           <div class="user-menu">
             <button class="user-chip" type="button"
                     aria-expanded="false" aria-controls="user-dropdown">
-              <span class="user-chip__avatar">{{ _initials }}</span>
-              <span class="user-chip__text">
-                <span class="user-chip__greeting">Hello,</span>
-                <span class="user-chip__name">{{ _parts[0] if _parts else "there" }}</span>
+              {% if current_identity %}
+                {% set _parts = (current_identity.name or "").split() %}
+                {% set _initials = (_parts[0][:1] ~ (_parts[-1][:1] if _parts|length > 1 else "")) | upper or "?" %}
+                <span class="user-chip__avatar">{{ _initials }}</span>
+              {% endif %}
+              <span class="user-chip__name">
+                {% if current_identity %}Hello, {{ _parts[0] if _parts else "there" }}{% else %}Sign in{% endif %}
+                {% include "icons/chevron-down.svg" %}
               </span>
-              {% include "icons/chevron-down.svg" %}
             </button>
 
-            <div class="panel user-dropdown" id="user-dropdown">
-              <div class="user-dropdown__info">
-                <span class="user-dropdown__label">Signed in as</span>
-                <span class="user-dropdown__value">
-                  {{ current_identity.name or "ORCID user" }}
-                </span>
+            {% if current_identity %}
+              <div class="panel user-dropdown" id="user-dropdown">
+                <div class="user-dropdown__info">
+                  <span class="user-dropdown__value">
+                    {{ current_identity.name or "ORCID user" }}
+                  </span>
+                  <span class="user-dropdown__label">{{ current_identity.orcid_id }}</span>
+                </div>
+                <a class="user-dropdown__item" href="/my-submissions">Dashboard</a>
+                <form method="post" action="/auth/orcid/logout">
+                  <button type="submit" class="user-dropdown__item">Sign out</button>
+                </form>
               </div>
-              <div class="user-dropdown__info">
-                <span class="user-dropdown__label">ORCID iD</span>
-                <span class="user-dropdown__value">{{ current_identity.orcid_id }}</span>
+            {% else %}
+              <div class="panel user-dropdown sign-in-menu" id="user-dropdown">
+                <a class="btn btn--orcid sign-in-menu__button" href="/login">Sign in</a>
+                <p class="sign-in-menu__hint">Sign in with your ORCID iD</p>
+                <a class="user-dropdown__item" href="/login">Dashboard</a>
               </div>
-              <form method="post" action="/auth/orcid/logout">
-                <button type="submit" class="user-dropdown__item">Sign out</button>
-              </form>
-            </div>
+            {% endif %}
           </div>
-        {% elif request.url.path != "/login" %}
-          {# Hide the Login button on the login page itself — it would just
-             link back here. #}
-          <a class="btn btn--outline" href="/login">Login</a>
         {% endif %}
       </nav>
     </header>

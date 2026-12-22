@@ -11,8 +11,9 @@ const wireToggle = (root, trigger, openClass) => {
     trigger.setAttribute("aria-expanded", String(open));
   };
 
-  trigger.addEventListener("click", (e) => {
-    e.stopPropagation();
+  // Not stopped here: the click reaching the document is what closes the
+  // other open menus.
+  trigger.addEventListener("click", () => {
     setOpen(!root.classList.contains(openClass));
   });
   document.addEventListener("click", (e) => {

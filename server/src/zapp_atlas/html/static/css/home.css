@@ -6,6 +6,8 @@
 /* ---- Banner ------------------------------------------------------------- */
 
 .atlas-banner {
+  /* Full-bleed: undoes main's gutter. */
+  margin-inline: calc(-1 * var(--page-gutter));
   background: var(--card-dark);
   color: var(--white);
   padding: 3rem 1.5rem 3.5rem;

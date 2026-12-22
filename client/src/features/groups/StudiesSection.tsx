@@ -1,31 +1,29 @@
-import { useCallback, useState } from "react";
-import { useNavigate } from "react-router";
+import { useState } from "react";
 import { useGroupStudies } from "@/api/hooks";
 import type { StudySummary } from "@/api/types";
 import RecordSection, { type Row } from "@/components/RecordSection";
-import RowMenu, { RowMenuItem } from "@/components/RowMenu";
+import { RowIconLink } from "@/styles/elements";
 import { EyeIcon } from "@/components/icons";
 import AddStudyForm from "./AddStudyForm";
 
 /** A study goes by its nickname when it has one, and its publication otherwise. */
-const toRows = (studies: StudySummary[]): Row[] =>
+const toRows = (groupId: number, studies: StudySummary[]): Row[] =>
   studies.map((study) => ({
     id: study.id,
     label: study.nickname ?? study.publication ?? `Study ${study.id}`,
     sublabel: study.nickname ? (study.publication ?? undefined) : undefined,
+    href: `/research-groups/${groupId}/studies/${study.id}`,
   }));
 
-const RowActions = ({ row, groupId }: { row: Row; groupId: number }) => {
-  const navigate = useNavigate();
-  const view = useCallback(
-    () => navigate(`/research-groups/${groupId}/studies/${row.id}`),
-    [navigate, groupId, row.id],
-  );
-
+const RowActions = ({ row }: { row: Row }) => {
   return (
-    <RowMenu label={`Actions for ${row.label}`}>
-      <RowMenuItem icon={<EyeIcon />} label="View details" onClick={view} />
-    </RowMenu>
+    <RowIconLink
+      to={row.href ?? ""}
+      aria-label={`View details for ${row.label}`}
+      title="View details"
+    >
+      <EyeIcon />
+    </RowIconLink>
   );
 };
 
@@ -33,7 +31,7 @@ const RowActions = ({ row, groupId }: { row: Row; groupId: number }) => {
 const StudiesSection = ({ groupId }: { groupId: number }) => {
   const [adding, setAdding] = useState(false);
   const studies = useGroupStudies(groupId);
-  const rows = toRows(studies.data ?? []);
+  const rows = toRows(groupId, studies.data ?? []);
 
   const addButton = (
     <button
@@ -60,7 +58,7 @@ const StudiesSection = ({ groupId }: { groupId: number }) => {
         // With rows, the button moves up beside the title, as in the fish
         // tank; in the empty box it would otherwise appear twice.
         actions={rows.length > 0 ? addButton : undefined}
-        rowActions={(row) => <RowActions row={row} groupId={groupId} />}
+        rowActions={(row) => <RowActions row={row} />}
       />
 
       <AddStudyForm

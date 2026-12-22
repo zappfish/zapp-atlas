@@ -148,6 +148,11 @@ a {
   outline-color: var(--white);
 }
 
+/* …except inside the header's white dropdown panels. */
+.site-header .panel :focus-visible {
+  outline-color: var(--teal);
+}
+
 main {
   flex: 1;
   display: flex;
